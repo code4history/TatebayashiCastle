@@ -54,6 +54,7 @@ export class Labels {
     this.scale = 1; // 出しはじめる距離に掛ける倍率（歩くときは小さくする）
     this.viewDist = null; // 見ている点までの距離（m。歩くときは 0）。近くを見ているときに、地平線のあたりの遠い名を出さない
     this.topOf = null; // 物の番号 → 物のいちばん高い所の高さ（m）。あれば、屋根の上に名札を立てる
+    this.formatText = null; // 名札の表示文字列を言語等に合わせて変換する関数（省略時は it.text）
     this.selected = null; // 選んでいる名札（いつも出す）
     this._was = new Set();
     this._pool = [];
@@ -104,17 +105,23 @@ export class Labels {
     this.layerOff = new Set(off);
   }
 
+  /** 表示用の名札文字列。 */
+  _labelText(it) {
+    return this.formatText ? this.formatText(it) : it.text;
+  }
+
   /** 名札の文字の幅（px）。 */
   _width(it) {
-    if (it._w && it._wText === it.text) return it._w;
+    const text = this._labelText(it);
+    if (it._w && it._wText === text) return it._w;
     const s = LOOKS[it.look] || LOOKS.plain;
     if (!this._ctx) {
       this._ctx = document.createElement('canvas').getContext('2d');
       this._family = getComputedStyle(this.layer).fontFamily || 'sans-serif';
     }
     this._ctx.font = `${s.weight} ${s.px}px ${this._family}`;
-    it._w = Math.ceil(this._ctx.measureText(it.text).width + [...it.text].length * s.space + s.pad * 2 + 2);
-    it._wText = it.text;
+    it._w = Math.ceil(this._ctx.measureText(text).width + [...text].length * s.space + s.pad * 2 + 2);
+    it._wText = text;
     return it._w;
   }
 
@@ -209,7 +216,8 @@ export class Labels {
         el.hidden = true;
         continue;
       }
-      if (el.textContent !== p.it.text) el.textContent = p.it.text;
+      const text = this._labelText(p.it);
+      if (el.textContent !== text) el.textContent = text;
       const look = p.it.look || 'plain';
       if (el.dataset.look !== look) el.dataset.look = look;
       el.dataset.group = p.it.group || p.it.category || '';

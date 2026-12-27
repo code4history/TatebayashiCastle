@@ -41,7 +41,7 @@ function table(rows) {
 let recordOpen = false;
 const closed = (title, ...body) => el('details', { open: recordOpen, ontoggle: (e) => { recordOpen = e.currentTarget.open; } }, el('summary', {}, title), ...body);
 
-/** 場所の行（緯度経度・現地の座標・標高）。 */
+/** 場所の行（緯度経度・外部地図リンク・現地の座標・標高）。 */
 function placeRows(env, x, y, z) {
   const lang = getLang();
   const offset = lang === 'en'
@@ -49,7 +49,17 @@ function placeRows(env, x, y, z) {
     : lang === 'zh'
       ? `东 ${x.toFixed(1)} m・北 ${y.toFixed(1)} m`
       : `東 ${x.toFixed(1)} m・北 ${y.toFixed(1)} m`;
-  const rows = [[t('cardLatLon'), env.lonLat(x, y)], [t('cardOriginDist'), offset]];
+  const mapUrls = env.mapUrls ? env.mapUrls(x, y) : null;
+  const latLonCell = mapUrls
+    ? el('span', {},
+      env.lonLat(x, y),
+      el('div', { class: 'card-maps' },
+        el('a', { href: mapUrls.google, target: '_blank', rel: 'noopener' }, 'Google Maps ↗'),
+        el('a', { href: mapUrls.osm, target: '_blank', rel: 'noopener' }, 'OSM ↗'),
+      ),
+    )
+    : env.lonLat(x, y);
+  const rows = [[t('cardLatLon'), latLonCell], [t('cardOriginDist'), offset]];
   if (z !== undefined && z !== null) rows.push([t('cardElev'), `${z.toFixed(1)} m`]);
   return rows;
 }

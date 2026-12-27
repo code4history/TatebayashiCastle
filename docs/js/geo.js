@@ -155,3 +155,15 @@ export function tileXYToLonLat(x, y, z) {
 export function formatLonLat(lon, lat, digits = 5) {
   return `北緯 ${lat.toFixed(digits)}°・東経 ${lon.toFixed(digits)}°`;
 }
+
+/** 現在の座標とカメラ距離（または歩行モード）に対応する Google Maps / OpenStreetMap の URL を返す。 */
+export function externalMapUrls(lon, lat, distM = 60, isWalk = false) {
+  const z = isWalk ? 19 : Math.round(Math.max(14, Math.min(19, 24.5 - Math.log2(Math.max(20, distM || 60)))));
+  const la = lat.toFixed(6);
+  const lo = lon.toFixed(6);
+  return {
+    zoom: z,
+    google: `https://www.google.com/maps?q=${la},${lo}&ll=${la},${lo}&z=${z}`,
+    osm: `https://www.openstreetmap.org/?mlat=${la}&mlon=${lo}#map=${z}/${la}/${lo}`,
+  };
+}

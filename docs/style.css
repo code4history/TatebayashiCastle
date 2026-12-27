@@ -287,7 +287,7 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
 
 /* ---- 幅の狭い PC・タブレット: 見どころの説明を、左下の「いる所」と右下のボタンの上へ ---- */
 @media (max-width: 1380px) and (min-height: 501px) {
-  #guide { bottom: calc(var(--gap) + 78px + var(--safe-b)); width: min(560px, calc(100% - 2 * var(--gap))); }
+  #guide { bottom: calc(var(--gap) + 102px + var(--safe-b)); width: min(560px, calc(100% - 2 * var(--gap))); }
 }
 @media (min-width: 1100px) and (max-width: 1380px) and (min-height: 501px) {
   #guide { left: calc(var(--gap) + var(--safe-l)); transform: none; }
@@ -423,3 +423,23 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
   #lang-select { flex: 0 0 auto; padding: 0 6px; font-size: 12px; }
   #bar button { font-size: 12.5px; padding: 0 8px; }
 }
+
+/* ---- 外部地図（Google Maps / OpenStreetMap）リンク ---- */
+#hud-maps {
+  display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 11px;
+  pointer-events: auto;
+}
+#hud-maps a, .map-links a, .card-maps a {
+  display: inline-block; padding: 1px 7px; border-radius: 5px;
+  border: 1px solid #9aa5b0; background: #fff; color: var(--accent);
+  text-decoration: none; font-weight: 600; line-height: 1.45; white-space: nowrap;
+}
+@media (hover: hover) {
+  #hud-maps a:hover, .map-links a:hover, .card-maps a:hover { background: var(--accent-soft); border-color: var(--accent); }
+}
+.share-maps {
+  margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line);
+  font-size: 12px; color: var(--ink-soft); display: flex; flex-direction: column; gap: 6px;
+}
+.map-links, .card-maps { display: flex; flex-wrap: wrap; gap: 6px; }
+.card-maps { margin-top: 4px; }

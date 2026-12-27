@@ -2,6 +2,7 @@
 // 対象範囲: UI・見どころ名称/説明・物の分類名・データの根拠レベルの説明・主要地名。
 // 根拠資料（書誌・頁・絵図の字の原本）は日本語のまま残す。
 import { SPOT_I18N, PLACE_NAMES_I18N, PLACE_NOTE_I18N } from './spots_i18n.js';
+import { EXTRA_LABEL_I18N } from './labels_i18n.js';
 
 export const LANGS = ['ja', 'en', 'zh'];
 export const LANG_LABELS = { ja: '日本語', en: 'EN', zh: '中文' };
@@ -29,8 +30,8 @@ export function t(key, vars = null, lang = currentLang) {
 
 export const UI = {
   title: { ja: '館林の復元 3D', en: 'Tatebayashi Castle 3D', zh: '馆林城 3D 复原' },
-  versionBadge: { ja: 'v1', en: 'v1', zh: 'v1' },
-  pageTitle: { ja: '館林の復元 3D（v1）', en: 'Tatebayashi Castle 3D Reconstruction (v1)', zh: '馆林城 3D 复原（v1）' },
+  versionBadge: { ja: 'v1.1', en: 'v1.1', zh: 'v1.1' },
+  pageTitle: { ja: '館林の復元 3D（v1.1）', en: 'Tatebayashi Castle 3D Reconstruction (v1.1)', zh: '馆林城 3D 复原（v1.1）' },
   canvasAria: {
     ja: '館林の復元 3D の絵。矢印のキーで動かし、クリックで説明を出す',
     en: '3D reconstruction of Tatebayashi Castle. Use arrow keys to move and click to inspect.',
@@ -131,6 +132,8 @@ export const UI = {
     en: 'Select and copy the link below to share this exact viewpoint.',
     zh: '请选中下方链接进行复制，以分享当前视角。',
   },
+  openInMaps: { ja: '今の場所をほかの地図で開く', en: 'Open this location in', zh: '在其他地图中打开此处' },
+  openMapsShort: { ja: '地図で開く:', en: 'Maps:', zh: '地图:' },
   navNorth: { ja: '北を上', en: 'North', zh: '指北' },
   navFaceNorth: { ja: '北を向く', en: 'North', zh: '朝北' },
   navLeft: { ja: '左回り', en: 'Left', zh: '左转' },
@@ -416,7 +419,7 @@ export const GROUND_I18N = {
 export function localizeName(jaName, lang = currentLang) {
   if (lang === 'ja' || !jaName) return jaName;
   const s = String(jaName);
-  const direct = PLACE_NAMES_I18N[s];
+  const direct = PLACE_NAMES_I18N[s] || EXTRA_LABEL_I18N[s];
   if (direct && direct[lang]) return `${direct[lang]} (${s})`;
   // 部分一致（例: "法輪寺 本堂" など）
   for (const [k, v] of Object.entries(PLACE_NAMES_I18N)) {
@@ -427,6 +430,40 @@ export function localizeName(jaName, lang = currentLang) {
     }
   }
   return s;
+}
+
+/** 3D 浮遊名札向けの簡潔な対訳（括弧の日本語重複を付けず、画面上で重なりにくくする）。 */
+export function localizeLabel(jaText, lang = currentLang) {
+  if (lang === 'ja' || !jaText) return jaText;
+  const raw = String(jaText);
+  const direct = EXTRA_LABEL_I18N[raw]?.[lang] || PLACE_NAMES_I18N[raw]?.[lang];
+  if (direct) return direct;
+
+  // 末尾の注記（（推定）・（位置は推定）・（形は推定）・（？））を剥がして辞書引き
+  const suffixRules = [
+    ['（位置は推定）', { en: ' (est.)', zh: '（推定）' }],
+    ['（形は推定）', { en: ' (est.)', zh: '（推定）' }],
+    ['（推定）', { en: ' (est.)', zh: '（推定）' }],
+    ['（？）', { en: ' (?)', zh: '（？）' }],
+  ];
+  for (const [suf, trSuf] of suffixRules) {
+    if (raw.endsWith(suf)) {
+      const base = raw.slice(0, -suf.length);
+      const baseTr = EXTRA_LABEL_I18N[base]?.[lang] || PLACE_NAMES_I18N[base]?.[lang];
+      if (baseTr) return `${baseTr}${trSuf[lang]}`;
+    }
+  }
+
+  // スペース区切り（例: "法輪寺 本堂" / "〇〇 鳥居"）
+  const sp = raw.indexOf(' ');
+  if (sp > 0) {
+    const head = raw.slice(0, sp);
+    const tail = raw.slice(sp + 1);
+    const hTr = EXTRA_LABEL_I18N[head]?.[lang] || PLACE_NAMES_I18N[head]?.[lang];
+    const tTr = PART_NAMES_I18N[tail]?.[lang] || EXTRA_LABEL_I18N[tail]?.[lang];
+    if (hTr && tTr) return lang === 'zh' ? `${hTr}${tTr}` : `${hTr} ${tTr}`;
+  }
+  return raw;
 }
 
 const PART_NAMES_I18N = {

@@ -2,7 +2,7 @@
 // manifest.json を読み、全域の粗い版を出してから、見ている点の近くのタイルを読む。
 // URL: index.html?data=<データの置き場所>&tiles=<同時に持つタイルの上限>#<視点と切り替え（state.js）>
 import * as THREE from 'three';
-import { Site, checkTestVectors, formatLonLat } from './geo.js';
+import { Site, checkTestVectors, formatLonLat, externalMapUrls } from './geo.js';
 import { defaultState, decodeState, encodeState, overviewOrbit, LAYERS } from './state.js';
 import { openSource } from './source.js';
 import { Materials } from './materials.js';
@@ -19,7 +19,7 @@ import { resolveSpots, spotOrbit, spotWalk } from './spots.js';
 import { Guide } from './guide.js';
 import { cardOf } from './card.js';
 import { $, el } from './dom.js';
-import { setLang, getLang, t, LAYER_I18N, LABEL_GROUP_I18N, EV_CLASS_I18N, EV_GROUP_I18N, SPEED_I18N, localizeName } from './i18n.js';
+import { setLang, getLang, t, LAYER_I18N, LABEL_GROUP_I18N, EV_CLASS_I18N, EV_GROUP_I18N, SPEED_I18N, localizeName, localizeLabel } from './i18n.js';
 import { GpsCompass } from './gps.js';
 import { FeedbackModal } from './feedback.js';
 
@@ -115,6 +115,7 @@ async function main() {
   const labels = new Labels($('labels'), camera);
   labels.setItems(items);
   labels.topOf = (n) => world.topOf(n);
+  labels.formatText = (it) => localizeLabel(it.text, getLang());
   const spots = resolveSpots(objects, items);
   const spotOf = new Map(spots.filter((s) => s.n && s.id !== 'castle').map((s) => [s.n, s]));
   /** 名札 → 見どころ（通りの名で結んだものと、「善導寺」のように本堂を代わりに立てた名も）。 */
@@ -516,6 +517,10 @@ async function main() {
     const card = cardOf(sel, {
       legend, rules, detail: sel.row && details ? details[sel.row.id] || {} : null, // null は、まだ読んでいる途中
       lonLat: (x, y) => formatLonLat(...site.toWgs(x, y)),
+      mapUrls: (x, y) => {
+        const [lo, la] = site.toWgs(x, y);
+        return externalMapUrls(lo, la, 50, false);
+      },
       guided: guide.spot ? guide.spot.id : null,
       actions: {
         near: () => {
@@ -551,6 +556,11 @@ async function main() {
   // ---- 共有 ----
   async function copyLink() {
     const hash = `#${encodeState(currentState())}`;
+    const focus = controls.focus();
+    const [lo, la] = site.toWgs(focus.x, focus.y);
+    const urls = externalMapUrls(lo, la, controls.orbit.dist, controls.mode === 'walk');
+    $('share-gmaps').href = urls.google;
+    $('share-osm').href = urls.osm;
     const file = location.protocol === 'file:';
     // 手もとのファイルを開いているときは、その場所（ファイルの置き場所）は渡さず、# から後ろだけを渡す
     const text = file ? hash : `${location.href.split('#')[0]}${hash}`;
@@ -1039,6 +1049,9 @@ async function main() {
       }
       pos.textContent = `${formatLonLat(lon, lat)}・${t('hudEye', { h: EYE_HEIGHT })}${feet}`;
     } else pos.textContent = `${formatLonLat(lon, lat)}・${t('hudDist', { d: Math.round(controls.orbit.dist) })}`;
+    const mapUrls = externalMapUrls(lon, lat, controls.orbit.dist, walk);
+    $('hud-gmaps').href = mapUrls.google;
+    $('hud-osm').href = mapUrls.osm;
     // 北の針: 眺めるときは、画面の上から見た北の向き
     const turn = walk ? -controls.walk.heading : 180 - controls.orbit.az;
     $('needle').setAttribute('transform', `rotate(${turn.toFixed(1)} 12 12)`);
