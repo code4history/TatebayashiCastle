@@ -93,7 +93,7 @@ export const SPOTS = [
     view: [-6, 1, 44, 292, 24], walk: [-20, 6, 107, 1],
   },
   {
-    id: 'tomogi_tenno', group: '武家の町', name: '外伴木の天王',
+    id: 'bangi_tenno', group: '武家の町', name: '外伴木の天王',
     text: '弘化3年に山形城内十日町口から加法師の天王と対で遷座した家中の鎮守（合殿に顕照稲荷、明治43年合祀）。秋元図の位置へ仮社殿を補いました。',
     source: '秋元図・『尾曳之跡』35〜36 頁', doc: 'docs/research/obiki-no-ato.md',
     find: { type: /^temple\.edo/, name: /^外伴木の天王/, near: [1123, -275], r: 20 },

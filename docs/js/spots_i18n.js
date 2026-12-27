@@ -98,7 +98,7 @@ export const SPOT_I18N = {
   },
   nagaya: {
     en: {
-      name: 'Nagaya Row House in Soto-tomogi',
+      name: 'Nagaya Row House in Soto-bangi',
       text: 'A row house for domain retainers. Each unit is a single room 2 ken wide and 3 ken deep, with a veranda and an earthen-floored entrance. This block of eight units follows the floor plan in the "Retainers\' Housing Drawings".',
     },
     zh: {
@@ -109,16 +109,16 @@ export const SPOT_I18N = {
   tenno: {
     en: {
       name: 'Tenno Shrine of Kaboshi',
-      text: 'A tutelary shrine of the retainers, moved from within Yamagata Castle together with the Soto-tomogi Tenno Shrine when the domain entered Tatebayashi in Koka 3 (1846) (merged into another shrine in Meiji 43, 1910). A provisional shrine building is placed at the position of the torii and small shrine on the Akimoto map.',
+      text: 'A tutelary shrine of the retainers, moved from within Yamagata Castle together with the Soto-bangi Tenno Shrine when the domain entered Tatebayashi in Koka 3 (1846) (merged into another shrine in Meiji 43, 1910). A provisional shrine building is placed at the position of the torii and small shrine on the Akimoto map.',
     },
     zh: {
       name: '加法师的天王社',
       text: '藩士们的镇守神社，弘化3年（1846年）入城时与外伴木天王社成对地从山形城内迁座而来（明治43年即1910年合祀）。在秋元图中鸟居和祠的位置放置了暂定的社殿。',
     },
   },
-  tomogi_tenno: {
+  bangi_tenno: {
     en: {
-      name: 'Tenno Shrine of Soto-tomogi',
+      name: 'Tenno Shrine of Soto-bangi',
       text: 'A tutelary shrine of the retainers, moved in Koka 3 (1846) from Tokamachi-guchi within Yamagata Castle together with the Kaboshi Tenno Shrine (Kensho Inari was enshrined in the same hall; merged in Meiji 43, 1910). A provisional shrine building has been added at the position shown on the Akimoto map.',
     },
     zh: {
@@ -129,7 +129,7 @@ export const SPOT_I18N = {
   otsuji: {
     en: {
       name: 'Otsuji (Great Crossroads)',
-      text: 'The crossroads where the streets of Yagoe-machi, Ashikaga-machi, Tate-machi and Renjaku-machi meet. It was also called "Fuda-no-tsuji" (noticeboard crossroads), and a kosatsuba (official noticeboard) stood here. A box-type fire lookout built after the fire of Bunsei 7 (1824) is also placed (its shape is provisional).',
+      text: 'The crossroads where the streets of Yagoe-cho, Ashikaga-cho, Tatsu-machi and Renjaku-cho meet. It was also called "Fuda-no-tsuji" (noticeboard crossroads), and a kosatsuba (official noticeboard) stood here. A box-type fire lookout built after the fire of Bunsei 7 (1824) is also placed (its shape is provisional).',
     },
     zh: {
       name: '大辻（大十字路口）',
@@ -139,7 +139,7 @@ export const SPOT_I18N = {
   honjin: {
     en: {
       name: 'Honjin (Official Lodging Inn)',
-      text: 'The honjin on the east side of Ashikaga-machi, run by the Oshima family. The floor plan records a "total floor area of 78 tsubo 7 go 5 shaku and 102.5 tatami mats", and it is built to that plan. The board roofing follows a contract document of Meiji 32 (1899).',
+      text: 'The honjin on the east side of Ashikaga-cho, run by the Oshima family. The floor plan records a "total floor area of 78 tsubo 7 go 5 shaku and 102.5 tatami mats", and it is built to that plan. The board roofing follows a contract document of Meiji 32 (1899).',
     },
     zh: {
       name: '本阵（官方指定旅馆）',
@@ -148,7 +148,7 @@ export const SPOT_I18N = {
   },
   sakana: {
     en: {
-      name: 'Fishmonger in Sakana-machi (inferred from the town)',
+      name: 'Fishmonger in Sakana-cho (inferred from the town)',
       text: 'A town where fish merchants lived. A handover document of Tenpo 7 (1836) records that Minatoya Kichizo delivered fish. The position and number of fish shops are estimates. The kinds of fish and the way of selling are unknown; the storefront was drawn with reference to Kyoto book illustrations and records from the neighboring Oshi castle town.',
     },
     zh: {
@@ -159,7 +159,7 @@ export const SPOT_I18N = {
   marukiya: {
     en: {
       name: 'Marukiya (Bunbuku Sake Brewery; approximate location)',
-      text: 'A sake brewery on the south side of Hon-konya-machi, with a frontage of about 9.1 m. Its location is estimated from the present position of the Kezuka Memorial Hall and records of relocation. The dye shops along the street are estimates based on the town name and the record of nine dyers in the whole castle town in Koka 3 (1846).',
+      text: 'A sake brewery on the south side of Hon-konya-cho, with a frontage of about 9.1 m. Its location is estimated from the present position of the Kezuka Memorial Hall and records of relocation. The dye shops along the street are estimates based on the town name and the record of nine dyers in the whole castle town in Koka 3 (1846).',
     },
     zh: {
       name: '丸木屋（分福酒造，位置为大致范围）',
@@ -168,8 +168,8 @@ export const SPOT_I18N = {
   },
   konya: {
     en: {
-      name: 'Hon-konya-machi and Shin-konya-machi (inferred from the town names)',
-      text: 'Hon-konya-machi, where dyers lived, and Shin-konya-machi, which extended westward. The number of shops is narrowed to match the nine dyers in the whole castle town in Koka 3 (1846). Cloth drying under the eaves, indigo vats, hanks of yarn and tall drying racks are depicted with reference to Edo-period illustrations and the Higeta residence. Positions and displays are estimates.',
+      name: 'Hon-konya-cho and Shin-konya-cho (inferred from the town names)',
+      text: 'Hon-konya-cho, where dyers lived, and Shin-konya-cho, which extended westward. The number of shops is narrowed to match the nine dyers in the whole castle town in Koka 3 (1846). Cloth drying under the eaves, indigo vats, hanks of yarn and tall drying racks are depicted with reference to Edo-period illustrations and the Higeta residence. Positions and displays are estimates.',
     },
     zh: {
       name: '本绀屋町与新绀屋町（据町名推定）',
@@ -178,8 +178,8 @@ export const SPOT_I18N = {
   },
   namikimachi_kashi: {
     en: {
-      name: 'Confectioner in Namiki-machi (inferred from the town)',
-      text: 'A sample based on the tradition of the Mimasuya shop, which traded in Namiki-machi on the way to the Ote-mon gate. It is recorded as having devised mugi-rakugan (barley sweets) in the early Bunsei era (c. 1818). The location of the premises in Kaei 1 (1848) is unknown, so it is placed with reference to the vicinity of the present Mimasuya. The storefront is imagined.',
+      name: 'Confectioner in Namiki-cho (inferred from the town)',
+      text: 'A sample based on the tradition of the Mimasuya shop, which traded in Namiki-cho on the way to the Ote-mon gate. It is recorded as having devised mugi-rakugan (barley sweets) in the early Bunsei era (c. 1818). The location of the premises in Kaei 1 (1848) is unknown, so it is placed with reference to the vicinity of the present Mimasuya. The storefront is imagined.',
     },
     zh: {
       name: '并木町的点心铺（据町推定）',
@@ -188,8 +188,8 @@ export const SPOT_I18N = {
   },
   izumiya: {
     en: {
-      name: 'Izumiya (Kaji-machi; approximate location)',
-      text: 'Izumiya, which moved from Omi in the mid-Edo period and ran a sake brewery (presumed to be the predecessor of the Tonoike Shoten). A record of Tenpo 7 (1836) also lists Izumiya Kyubei (soy sauce) of Kaji-machi. The house on the Kaei map has not been identified; the location is estimated from the vicinity of the present site.',
+      name: 'Izumiya (Kaji-cho; approximate location)',
+      text: 'Izumiya, which moved from Omi in the mid-Edo period and ran a sake brewery (presumed to be the predecessor of the Tonoike Shoten). A record of Tenpo 7 (1836) also lists Izumiya Kyubei (soy sauce) of Kaji-cho. The house on the Kaei map has not been identified; the location is estimated from the vicinity of the present site.',
     },
     zh: {
       name: '和泉屋（锻冶町，位置为大致范围）',
@@ -198,7 +198,7 @@ export const SPOT_I18N = {
   },
   shoda: {
     en: {
-      name: 'Shoda Family House (Meguruma-machi)',
+      name: 'Shoda Family House (Meguruma-cho)',
       text: 'Rice merchants and pawnbrokers. The residence, with a ridge-raising plaque dated Kaei 6 (1853), still survives as the Shoda Memorial Hall. The arrangement of the storehouses and garden at the back follows a kaso-zu (house-fortune plan) drawn the year before construction.',
     },
     zh: {
@@ -209,7 +209,7 @@ export const SPOT_I18N = {
   edoguchi: {
     en: {
       name: 'Edo-guchi (Edo Entrance)',
-      text: 'One of the five entrances to the castle town (south end of Yagoe-machi). The turret gate and stone ramparts of the Enpo era had become a roofed gate and wooden palisade by the Kaei era, with a guardhouse and a row house for five gatekeepers to the east. The road turns in a dog-leg.',
+      text: 'One of the five entrances to the castle town (south end of Yagoe-cho). The turret gate and stone ramparts of the Enpo era had become a roofed gate and wooden palisade by the Kaei era, with a guardhouse and a row house for five gatekeepers to the east. The road turns in a dog-leg.',
     },
     zh: {
       name: '江户口',
@@ -219,7 +219,7 @@ export const SPOT_I18N = {
   sanoguchi: {
     en: {
       name: 'Sano-guchi (Sano Entrance)',
-      text: 'One of the five entrances to the castle town (north end of Daijuku-machi). The stone ramparts and great gate of the Enpo era had become a wooden palisade and a tile-roofed gate by the Kaei era, with a guardhouse and a row house for five gatekeepers to the east. The road turns at the gate.',
+      text: 'One of the five entrances to the castle town (north end of Daishuku-cho). The stone ramparts and great gate of the Enpo era had become a wooden palisade and a tile-roofed gate by the Kaei era, with a guardhouse and a row house for five gatekeepers to the east. The road turns at the gate.',
     },
     zh: {
       name: '佐野口',
@@ -229,7 +229,7 @@ export const SPOT_I18N = {
   otaguchi: {
     en: {
       name: 'Ota-guchi (Ota Entrance)',
-      text: 'One of the five entrances to the castle town (west end of Tsukaba-machi). In the Kaei era it had a two-leaf kabukimon gate, with a north-facing guardhouse to the south and a row house for five gatekeepers nearby. Turning left outside led to the highway toward Ota.',
+      text: 'One of the five entrances to the castle town (west end of Tsukaba-cho). In the Kaei era it had a two-leaf kabukimon gate, with a north-facing guardhouse to the south and a row house for five gatekeepers nearby. Turning left outside led to the highway toward Ota.',
     },
     zh: {
       name: '太田口',
@@ -239,7 +239,7 @@ export const SPOT_I18N = {
   koizumiguchi: {
     en: {
       name: 'Koizumi-guchi (Koizumi Entrance)',
-      text: 'One of the five entrances to the castle town (south end of Meguruma-machi). In the Kaei era it was a kabukimon gate flanked by wooden palisades, with a post station and a row house for five gatekeepers to the south. Just outside the gate, the road sloped down to the south.',
+      text: 'One of the five entrances to the castle town (south end of Meguruma-cho). In the Kaei era it was a kabukimon gate flanked by wooden palisades, with a post station and a row house for five gatekeepers to the south. Just outside the gate, the road sloped down to the south.',
     },
     zh: {
       name: '小泉口',
@@ -298,7 +298,7 @@ export const SPOT_I18N = {
   },
   nagara: {
     en: {
-      name: 'Nagara Shrine (Daikan-machi)',
+      name: 'Nagara Shrine (Daikan-cho)',
       text: 'A single-bay nagare-zukuri honden of Genroku 9 (1696). The main body is about 1.2 × 1.1 m, with a double cut-stone podium, a tamagaki fence, a chidori gable and a curved eave gable; it faces east.',
     },
     zh: {
@@ -309,7 +309,7 @@ export const SPOT_I18N = {
   atago: {
     en: {
       name: 'Atago Shrine',
-      text: 'A single-bay irimoya honden of the mid-18th century (frontage 1.05 m) standing on a round burial mound at the west end of Kobiki-machi. The small subsidiary shrine halfway up and the old cedars around it are estimates based on the present state and gazetteers.',
+      text: 'A single-bay irimoya honden of the mid-18th century (frontage 1.05 m) standing on a round burial mound at the west end of Kobiki-cho. The small subsidiary shrine halfway up and the old cedars around it are estimates based on the present state and gazetteers.',
     },
     zh: {
       name: '爱宕神社',
@@ -328,8 +328,8 @@ export const SPOT_I18N = {
   },
   daimyo_inari: {
     en: {
-      name: 'Kotobuki Inari (Daimyo-koji)',
-      text: 'A combined hall of three shrines invited from Yamagata by Akimoto Yukitomo in Koka 3 (1846) (from the east: Hachiman, Kotobuki Inari, Akiba; no longer extant). The worship hall, three-sided corridor, old cedars and cherry trees are modeled from the drawings in "Obiki no Ato".',
+      name: 'Ju-Inari (Daimyo-koji)',
+      text: 'A combined hall of three shrines invited from Yamagata by Akimoto Yukitomo in Koka 3 (1846) (from the east: Hachiman, Ju-Inari, Akiba; no longer extant). The worship hall, three-sided corridor, old cedars and cherry trees are modeled from the drawings in "Obiki no Ato".',
     },
     zh: {
       name: '寿稻荷（大名小路）',
@@ -349,7 +349,7 @@ export const SPOT_I18N = {
   taianji: {
     en: {
       name: 'Taian-ji Temple (Takajo-machi)',
-      text: 'The temple holding the memorial tablets of the successive Akimoto lords (Tendai sect, temple stipend of 100 koku; abolished after the domain was dissolved). The main hall and priests\' quarters are placed by estimation behind the two gates shown on the Akimoto map. The Urinai Inari now on the site is excluded because it dates from the Meiji era or later.',
+      text: 'The temple holding the memorial tablets of the successive Akimoto lords (Tendai sect, temple stipend of 100 koku; abolished after the domain was dissolved). The main hall and priests\' quarters are placed by estimation behind the two gates shown on the Akimoto map. The Tonai Inari now on the site is excluded because it dates from the Meiji era or later.',
     },
     zh: {
       name: '泰安寺（鹰匠町）',
@@ -368,8 +368,8 @@ export const SPOT_I18N = {
   },
   tenno_yagoe: {
     en: {
-      name: 'Tenno Shrine of Yagoe-machi (Enzo-in)',
-      text: 'One of the three Tenno shrines of the towns, divided from the market deity of Renjaku-machi. It was enshrined in the precincts of Enzo-in, its betto temple, and a portable shrine went out at the Tenno Festival on the 7th day of the 6th lunar month. The position follows the Akimoto map; the shape of the building is provisional.',
+      name: 'Tenno Shrine of Yagoe-cho (Enzo-in)',
+      text: 'One of the three Tenno shrines of the towns, divided from the market deity of Renjaku-cho. It was enshrined in the precincts of Enzo-in, its betto temple, and a portable shrine went out at the Tenno Festival on the 7th day of the 6th lunar month. The position follows the Akimoto map; the shape of the building is provisional.',
     },
     zh: {
       name: '谷越町的天王社（圆藏院）',
@@ -378,8 +378,8 @@ export const SPOT_I18N = {
   },
   tenno_ashikaga: {
     en: {
-      name: 'Tenno Shrine of Ashikaga-machi (Mitsuzo-in)',
-      text: 'One of the three Tenno shrines of the towns, divided from the market deity of Renjaku-machi. It was enshrined in the precincts of Mitsuzo-in, its betto temple, and its subsidiary Kotohira shrine still remains on the old site. The position follows the Akimoto map; the shape of the building is provisional.',
+      name: 'Tenno Shrine of Ashikaga-cho (Mitsuzo-in)',
+      text: 'One of the three Tenno shrines of the towns, divided from the market deity of Renjaku-cho. It was enshrined in the precincts of Mitsuzo-in, its betto temple, and its subsidiary Kotohira shrine still remains on the old site. The position follows the Akimoto map; the shape of the building is provisional.',
     },
     zh: {
       name: '足利町的天王社（密藏院）',
@@ -388,8 +388,8 @@ export const SPOT_I18N = {
   },
   tenno_tate: {
     en: {
-      name: 'Tenno Shrine of Tate-machi (Zaimoku-machi, Hossho-in)',
-      text: 'One of the three Tenno shrines of the towns, divided from the market deity of Renjaku-machi. Although it was the Tenno of Tate-machi, it stood in the precincts of its betto temple, Hossho-in in Zaimoku-machi. The position and shape of the building are estimates.',
+      name: 'Tenno Shrine of Tatsu-machi (Zaimoku-cho, Hossho-in)',
+      text: 'One of the three Tenno shrines of the towns, divided from the market deity of Renjaku-cho. Although it was the Tenno of Tatsu-machi, it stood in the precincts of its betto temple, Hossho-in in Zaimoku-cho. The position and shape of the building are estimates.',
     },
     zh: {
       name: '竖町的天王社（材木町·法性院）',
@@ -399,7 +399,7 @@ export const SPOT_I18N = {
   aoume: {
     en: {
       name: 'Aoume Tenmangu Shrine (Hodo-ji)',
-      text: 'A Tenjin shrine that styled itself one of the "four shrines of Japan". Its betto temple was Hodo-ji, and in Kan\'ei 18 (1641) the precinct was enlarged and a main approach gate opened onto Yagoe-machi. The worship hall, offering hall, main sanctuary and a marker post of Kansei 6 (1794) are assembled.',
+      text: 'A Tenjin shrine that styled itself one of the "four shrines of Japan". Its betto temple was Hodo-ji, and in Kan\'ei 18 (1641) the precinct was enlarged and a main approach gate opened onto Yagoe-cho. The worship hall, offering hall, main sanctuary and a marker post of Kansei 6 (1794) are assembled.',
     },
     zh: {
       name: '青梅天满宫（宝幢寺）',
@@ -408,8 +408,8 @@ export const SPOT_I18N = {
   },
   kanayama: {
     en: {
-      name: 'Kanayama Shrine (behind Kaji-machi, south side)',
-      text: 'The Kaei and Akimoto maps show a pocket-shaped plot entering from the east behind the south side of Kaji-machi, with a shrine and torii; the map in the city history labels it Kanayama Gongen. It was the tutelary shrine of the smiths and was merged into Nagara Shrine in Meiji 43 (1910).',
+      name: 'Kanayama Shrine (behind Kaji-cho, south side)',
+      text: 'The Kaei and Akimoto maps show a pocket-shaped plot entering from the east behind the south side of Kaji-cho, with a shrine and torii; the map in the city history labels it Kanayama Gongen. It was the tutelary shrine of the smiths and was merged into Nagara Shrine in Meiji 43 (1910).',
     },
     zh: {
       name: '金山神社（锻冶町南侧后方）',
@@ -418,8 +418,8 @@ export const SPOT_I18N = {
   },
   royashiki: {
     en: {
-      name: 'Prison Compound (Saya-machi)',
-      text: 'A prison compound of 4,128 tsubo at the back of Saya-machi on the west side. The jail on the Kaei map, a single building divided into three (East Cell, West Cell and Agariya), is enclosed with a bamboo stockade, with jailers\' buildings on both sides outside the gate. Its shape is provisional.',
+      name: 'Prison Compound (Saya-cho)',
+      text: 'A prison compound of 4,128 tsubo at the back of Saya-cho on the west side. The jail on the Kaei map, a single building divided into three (East Cell, West Cell and Agariya), is enclosed with a bamboo stockade, with jailers\' buildings on both sides outside the gate. Its shape is provisional.',
     },
     zh: {
       name: '牢房宅地（鞘町）',
@@ -428,8 +428,8 @@ export const SPOT_I18N = {
   },
   daijingu: {
     en: {
-      name: 'Daijingu Shrine (Shin-konya-machi)',
-      text: 'The tutelary Shinmei shrine of Shin-konya-machi. Being small, it is not marked on the Kaei map, but after the merger of Meiji 43 (1910) it was re-enshrined on the old site (Nakamachi 7-3). The position and the shape of the small shrine are estimates.',
+      name: 'Daijingu Shrine (Shin-konya-cho)',
+      text: 'The tutelary Shinmei shrine of Shin-konya-cho. Being small, it is not marked on the Kaei map, but after the merger of Meiji 43 (1910) it was re-enshrined on the old site (Nakacho 7-3). The position and the shape of the small shrine are estimates.',
     },
     zh: {
       name: '太神宫（新绀屋町）',
@@ -438,8 +438,8 @@ export const SPOT_I18N = {
   },
   nogi: {
     en: {
-      name: 'Nogi Shrine (Hon-konya-machi)',
-      text: 'The tutelary shrine of Hon-konya-machi. Being small, it is not marked on the Kaei map, but after the merger of Meiji 43 (1910) it was re-enshrined on the old site (Nakamachi 5-46, a plot held in common by the town on the Kaei map). Its shape is an estimate.',
+      name: 'Nogi Shrine (Hon-konya-cho)',
+      text: 'The tutelary shrine of Hon-konya-cho. Being small, it is not marked on the Kaei map, but after the merger of Meiji 43 (1910) it was re-enshrined on the old site (Nakacho 5-46, a plot held in common by the town on the Kaei map). Its shape is an estimate.',
     },
     zh: {
       name: '野木神社（本绀屋町）',
@@ -495,7 +495,7 @@ export const PLACE_NAMES_I18N = {
   '内下馬': n('Uchi-geba (Inner Dismounting Area)', '内下马'),
   // 門・橋
   '大手門': n('Ote-mon (Main Front Gate)', '大手门'),
-  '追手門': n('Oute-mon (Main Front Gate)', '追手门'),
+  '追手門': n('Ote-mon (Main Front Gate)', '追手门'),
   '追手の内の門': n('Inner Main Front Gate', '追手内门'),
   '追手の外の門': n('Outer Main Front Gate', '追手外门'),
   '千貫門': n('Sengan-mon Gate', '千贯门'),
@@ -507,7 +507,7 @@ export const PLACE_NAMES_I18N = {
   '不明門': n('Akazu-no-mon (Closed Gate)', '不明门'),
   '丸戸張門': n('Marutobari-mon Gate', '丸户张门'),
   '加法師門': n('Kaboshi-mon Gate', '加法师门'),
-  '伴木門': n('Tomogi-mon Gate', '伴木门'),
+  '伴木門': n('Bangi-mon Gate', '伴木门'),
   '大門': n('Daimon (Great Gate)', '大门'),
   '千貫橋': n('Sengan Bridge', '千贯桥'),
   // 城の建物
@@ -540,30 +540,30 @@ export const PLACE_NAMES_I18N = {
   '大名小路': n('Daimyo-koji Street', '大名小路'),
   '廣小路': n('Hirokoji (Broad Street)', '广小路'),
   '鷹匠町': n('Takajo-machi', '鹰匠町'),
-  '内伴木': n('Uchi-tomogi', '内伴木'),
-  '外伴木': n('Soto-tomogi', '外伴木'),
+  '内伴木': n('Uchi-bangi', '内伴木'),
+  '外伴木': n('Soto-bangi', '外伴木'),
   '裏宿': n('Urajuku', '里宿'),
-  '代官町': n('Daikan-machi', '代官町'),
+  '代官町': n('Daikan-cho', '代官町'),
   // 町
-  '谷越町': n('Yagoe-machi', '谷越町'),
-  '足利町': n('Ashikaga-machi', '足利町'),
-  '台宿町': n('Daijuku-machi', '台宿町'),
-  '連雀町': n('Renjaku-machi', '连雀町'),
-  '竪町': n('Tate-machi', '竖町'),
-  '材木町': n('Zaimoku-machi', '材木町'),
-  '鍛冶町': n('Kaji-machi', '锻冶町'),
-  '本紺屋町': n('Hon-konya-machi', '本绀屋町'),
-  '新紺屋町': n('Shin-konya-machi', '新绀屋町'),
-  '紺屋町': n('Konya-machi', '绀屋町'),
+  '谷越町': n('Yagoe-cho', '谷越町'),
+  '足利町': n('Ashikaga-cho', '足利町'),
+  '台宿町': n('Daishuku-cho', '台宿町'),
+  '連雀町': n('Renjaku-cho', '连雀町'),
+  '竪町': n('Tatsu-machi', '竖町'),
+  '材木町': n('Zaimoku-cho', '材木町'),
+  '鍛冶町': n('Kaji-cho', '锻冶町'),
+  '本紺屋町': n('Hon-konya-cho', '本绀屋町'),
+  '新紺屋町': n('Shin-konya-cho', '新绀屋町'),
+  '紺屋町': n('Konya-cho', '绀屋町'),
   '片町': n('Kata-machi', '片町'),
-  '並木町': n('Namiki-machi', '并木町'),
-  '塚場町': n('Tsukaba-machi', '塚场町'),
-  '大工町': n('Daiku-machi', '大工町'),
-  '肴町': n('Sakana-machi', '肴町'),
+  '並木町': n('Namiki-cho', '并木町'),
+  '塚場町': n('Tsukaba-cho', '塚场町'),
+  '大工町': n('Daiku-cho', '大工町'),
+  '肴町': n('Sakana-cho', '肴町'),
   '横町': n('Yoko-machi', '横町'),
-  '鞘町': n('Saya-machi', '鞘町'),
-  '木挽町': n('Kobiki-machi', '木挽町'),
-  '目車町': n('Meguruma-machi', '目车町'),
+  '鞘町': n('Saya-cho', '鞘町'),
+  '木挽町': n('Kobiki-cho', '木挽町'),
+  '目車町': n('Meguruma-cho', '目车町'),
   '加法師': n('Kaboshi', '加法师'),
   '内加法師': n('Uchi-kaboshi', '内加法师'),
   '給田地': n('Kyudenchi', '给田地'),
@@ -604,7 +604,7 @@ export const PLACE_NAMES_I18N = {
   '金山神社': n('Kanayama Shrine', '金山神社'),
   '野木神社': n('Nogi Shrine', '野木神社'),
   '太神宮': n('Daijingu Shrine', '太神宫'),
-  '壽稲荷': n('Kotobuki Inari Shrine', '寿稻荷'),
+  '壽稲荷': n('Ju-Inari Shrine', '寿稻荷'),
   '宵稲荷': n('Yoi Inari Shrine', '宵稻荷'),
   '天王': n('Tenno Shrine', '天王社'),
   '連雀子育て観音': n('Renjaku Child-Rearing Kannon', '连雀育儿观音'),

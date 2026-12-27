@@ -30,8 +30,8 @@ export function t(key, vars = null, lang = currentLang) {
 
 export const UI = {
   title: { ja: '館林の復元 3D', en: 'Tatebayashi Castle 3D', zh: '馆林城 3D 复原' },
-  versionBadge: { ja: 'v1.1', en: 'v1.1', zh: 'v1.1' },
-  pageTitle: { ja: '館林の復元 3D（v1.1）', en: 'Tatebayashi Castle 3D Reconstruction (v1.1)', zh: '馆林城 3D 复原（v1.1）' },
+  versionBadge: { ja: 'v1.2', en: 'v1.2', zh: 'v1.2' },
+  pageTitle: { ja: '館林の復元 3D（v1.2）', en: 'Tatebayashi Castle 3D Reconstruction (v1.2)', zh: '馆林城 3D 复原（v1.2）' },
   canvasAria: {
     ja: '館林の復元 3D の絵。矢印のキーで動かし、クリックで説明を出す',
     en: '3D reconstruction of Tatebayashi Castle. Use arrow keys to move and click to inspect.',
