@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="tb-data" content="data/v1/">
+<meta name="tb-version" content="v1">
+<title>館林の復元 3D（v1）</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="館林の復元 3D の絵。矢印のキーで動かし、クリックで説明を出す"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<header id="bar">
+  <h1><span data-i18n="title">館林の復元 3D</span><small data-i18n="versionBadge">v1</small></h1>
+  <button id="spots-toggle" type="button" aria-expanded="false" aria-controls="spots" data-i18n="btnSpots">見どころ</button>
+  <div id="mode" role="group" aria-label="動かし方">
+    <button type="button" data-mode="orbit" aria-pressed="true" data-i18n="btnOrbit">眺める</button>
+    <button type="button" data-mode="walk" aria-pressed="false" data-i18n="btnWalk">歩く</button>
+  </div>
+  <button id="gps-toggle" type="button" aria-pressed="false" title="現地で GPS＋コンパス連動" data-i18n="btnGps">現地</button>
+  <button id="panel-toggle" type="button" aria-expanded="false" aria-controls="panel" data-i18n="btnPanel">見せ方</button>
+  <button id="feedback-toggle" type="button" aria-expanded="false" aria-controls="feedback" data-i18n="btnFeedback">情報提供</button>
+  <button id="share" type="button" aria-expanded="false" aria-controls="sharebox" title="この見え方のリンクを写す" data-i18n="btnShare">共有</button>
+  <select id="lang-select" aria-label="Language" title="Language / 言語 / 语言">
+    <option value="ja">日本語</option>
+    <option value="en">EN</option>
+    <option value="zh">中文</option>
+  </select>
+  <button id="help-toggle" type="button" aria-expanded="false" aria-controls="help" aria-label="操作のしかた" title="操作のしかた" data-i18n="btnHelp">？</button>
+</header>
+
+<div id="gps-bar" hidden role="status">
+  <span id="gps-text"></span>
+  <div class="gps-actions">
+    <button type="button" id="gps-compass-only" hidden data-i18n="gpsUseCompassOnly">コンパスだけ試す</button>
+    <button type="button" id="gps-compass-toggle" aria-pressed="true" data-i18n="gpsLockHeading">方位連動</button>
+    <button type="button" id="gps-stop" data-i18n="gpsStop">終了</button>
+  </div>
+</div>
+
+<nav id="spots" class="sheet" hidden aria-label="見どころへ飛ぶ">
+  <div class="sheet-head"><h2 data-i18n="spotsTitle">見どころへ飛ぶ</h2><button type="button" class="x" data-close="spots" aria-label="見どころの一覧を閉じる">×</button></div>
+  <div id="find-box">
+    <input id="find" type="search" autocomplete="off" enterkeyhint="search" placeholder="名前で探す（町・寺社・門・藩士の名）" aria-label="名前で探す" aria-controls="find-list">
+    <ul id="find-list" hidden></ul>
+  </div>
+  <div id="spots-list"></div>
+</nav>
+
+<aside id="panel" class="sheet" hidden aria-label="見せ方">
+  <div class="sheet-head"><h2 data-i18n="panelTitle">見せ方</h2><button type="button" class="x" data-close="panel" aria-label="見せ方の板を閉じる">×</button>
+    <div id="panel-jump" role="group" aria-label="見せ方の欄へ移る"><button type="button" data-jump="sec-color" data-i18n="jumpColor">色分け</button><button type="button" data-jump="sec-label" data-i18n="jumpLabel">名札</button><button type="button" data-jump="sec-base" data-i18n="jumpBase">いまの地図</button><button type="button" data-jump="sec-more" data-i18n="jumpMore">そのほか</button></div>
+  </div>
+  <section id="sec-color">
+    <h3 data-i18n="secLight">通りの光</h3>
+    <div class="choices row" role="radiogroup" aria-label="通りの光">
+      <label><input type="radio" name="light" value="day" checked><span data-i18n="lightDay">昼</span></label>
+      <label><input type="radio" name="light" value="night"><span data-i18n="lightNight">夜</span></label>
+      <label><input type="radio" name="light" value="plain"><span data-i18n="lightPlain">演出なし</span></label>
+    </div>
+    <p class="light-note" data-i18n="lightNote">暖簾の絵や文字・灯り・荷姿は想像で補っています。町家を選ぶと、商いの根拠を読めます。色分けと地図の表示中は、演出を外します。</p>
+    <h3 data-i18n="secEvidence">どこまでが資料か（色分け）</h3>
+    <div class="choices" id="color-mode" role="radiogroup" aria-label="どこまでが資料か（色分け）">
+      <label><input type="radio" name="color" value="normal" checked> <span data-i18n="colorNormal">色分けしない</span></label>
+      <label><input type="radio" name="color" value="plan"> <span data-i18n="colorPlan">場所を、何から決めたか</span></label>
+      <label><input type="radio" name="color" value="form"> <span data-i18n="colorForm">高さと屋根を、何から決めたか</span></label>
+    </div>
+    <div class="choices" id="ev-group-box">
+      <label><input type="checkbox" id="ev-fine"> <span data-i18n="evFine">くわしく 10 に分ける</span></label>
+    </div>
+  </section>
+  <section id="sec-label">
+    <h3 data-i18n="secLabel">名札</h3>
+    <div class="choices" id="label-kinds"></div>
+  </section>
+  <section id="sec-base">
+    <h3 data-i18n="secBase">いまの地図を地面に重ねる</h3>
+    <div class="choices row" id="basemap" role="radiogroup" aria-label="いまの地図">
+      <label><input type="radio" name="base" value="none" checked> <span data-i18n="baseNone">重ねない</span></label>
+      <label><input type="radio" name="base" value="pale"> <span data-i18n="basePale">地図</span></label>
+      <label><input type="radio" name="base" value="photo"> <span data-i18n="basePhoto">空中写真</span></label>
+    </div>
+    <label class="slider" id="base-opacity-box"><span data-i18n="baseOpacity">濃さ</span>
+      <input type="range" id="base-opacity" min="0" max="1" step="0.05" value="0.6" aria-label="いまの地図の濃さ">
+      <output id="base-opacity-out">60%</output>
+    </label>
+    <p class="note" data-i18n="baseNote">重ねている間だけ、国土地理院のサーバーから地図を取り寄せます。</p>
+  </section>
+  <section id="sec-more">
+    <details>
+      <summary data-i18n="secMoreSum">出す物・足もとの高さ</summary>
+      <h3 data-i18n="secLayers">出す物</h3>
+      <div class="choices row" id="layers"></div>
+      <div id="walk-ground-box">
+        <h3 data-i18n="secWalkGround">歩くときの足もと</h3>
+        <div class="choices" id="walk-ground" role="radiogroup" aria-label="歩くときの足もと">
+          <label><input type="radio" name="walkground" value="restored" checked> <span data-i18n="walkRestored">幕末の地面の上を歩く</span></label>
+          <label><input type="radio" name="walkground" value="modern"> <span data-i18n="walkModern">いまの地面の高さから見る</span><small data-i18n="walkModernSmall">現地に立ったときの目の高さ。堀の上や土居の中に、目が来る所もある</small></label>
+        </div>
+      </div>
+    </details>
+    <details>
+      <summary data-i18n="aboutSum">この 3D について</summary>
+      <p class="note" id="about"></p>
+      <p class="note"><a href="https://github.com/code4history/TatebayashiCastle" target="_blank" rel="noopener" data-i18n="cc0Link">CC0 データ・変更履歴（GitHub）</a></p>
+      <p class="note" id="hud-tiles"></p>
+    </details>
+  </section>
+</aside>
+
+<aside id="feedback" class="sheet" hidden aria-label="情報提供フォーム">
+  <div class="sheet-head"><h2 data-i18n="fbTitle">情報提供・ご意見フォーム</h2><button type="button" class="x" data-close="feedback" aria-label="情報提供フォームを閉じる">×</button></div>
+  <div id="feedback-body"></div>
+</aside>
+
+<div id="sharebox" class="sheet" hidden>
+  <p id="share-done" role="status"></p>
+  <input id="share-url" type="text" readonly aria-label="この見え方のリンク">
+  <div class="row"><button type="button" id="share-send" hidden data-i18n="shareSend">ほかのアプリで送る</button><button type="button" id="share-copy" data-i18n="shareCopy">もう一度写す</button><button type="button" class="x" data-close="sharebox" aria-label="共有の板を閉じる">×</button></div>
+</div>
+
+<div id="help" class="sheet" hidden role="region" aria-label="操作のしかた">
+  <div class="sheet-head"><h2 data-i18n="helpTitle">操作のしかた</h2><button type="button" class="x" data-close="help" aria-label="操作のしかたを閉じる">×</button></div>
+  <div id="help-body"></div>
+</div>
+
+<div id="legend" hidden>
+  <div class="legend-head">
+    <h2 data-i18n="legendTitle">どこまでが資料か</h2>
+    <div id="legend-mode" role="group" aria-label="何の根拠を見るか">
+      <button type="button" data-color="plan" data-i18n="legendPlan">場所</button><button type="button" data-color="form" data-i18n="legendForm">高さと屋根</button>
+    </div>
+    <button type="button" class="x" id="legend-close" aria-label="色分けをやめる" title="色分けをやめる">×</button>
+  </div>
+  <ul id="legend-list"></ul>
+</div>
+
+<section id="guide" hidden aria-live="polite" aria-label="見どころの説明">
+  <div class="guide-head">
+    <span id="guide-no"></span>
+    <h2 id="guide-name"></h2>
+    <button type="button" class="x" id="guide-close" aria-label="見どころの説明を閉じる">×</button>
+  </div>
+  <p id="guide-text"></p>
+  <p id="guide-source"></p>
+  <div id="guide-actions">
+    <button type="button" id="guide-start" class="main" data-i18n="guideStart">見どころをめぐる</button>
+    <button type="button" id="guide-prev" data-i18n="guidePrev">◀ 前へ</button>
+    <button type="button" id="guide-view"></button>
+    <button type="button" id="guide-next" class="main" data-i18n="guideNext">次へ ▶</button>
+  </div>
+</section>
+
+<div id="info" hidden role="dialog" aria-label="選んだ物の説明">
+  <button id="info-close" class="x" type="button" aria-label="説明を閉じる">×</button>
+  <div id="info-body"></div>
+</div>
+
+<div id="stick" hidden aria-label="歩く棒（上へ倒すと前へ、横へ倒すと向きを変える）"><div id="stick-knob"></div></div>
+
+<div id="nav" role="group" aria-label="視点の操作">
+  <button type="button" data-nav="north" title="北を上にする"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="needle"><path d="M12 2.5 15.6 12H8.4Z" fill="#b5342a"/><path d="M12 21.5 8.4 12h7.2Z" fill="#8b97a3"/></g></svg><span>北を上</span></button>
+  <button type="button" data-nav="left" title="左へ回す（Q）"><i aria-hidden="true">⟲</i><span data-i18n="navLeft">左回り</span></button>
+  <button type="button" data-nav="right" title="右へ回す（E）"><i aria-hidden="true">⟳</i><span data-i18n="navRight">右回り</span></button>
+  <button type="button" data-nav="up" title="上から見る（R）"><i aria-hidden="true">▲</i><span>上から</span></button>
+  <button type="button" data-nav="down" title="横から見る（F）"><i aria-hidden="true">▼</i><span>横から</span></button>
+  <button type="button" data-nav="in" title="寄る（＋）"><i aria-hidden="true">＋</i><span data-i18n="navIn">寄る</span></button>
+  <button type="button" data-nav="out" title="離れる（−）"><i aria-hidden="true">－</i><span data-i18n="navOut">離れる</span></button>
+  <button type="button" data-nav="home" title="城と町の全体に戻る（Home）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4.5h5M15 4.5h5V9M20 15v4.5h-5M9 19.5H4V15" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 9.5h7v5h-7z" fill="currentColor"/></svg><span data-i18n="navHome">全体</span></button>
+  <button type="button" data-nav="speed" title="歩く速さを変える" hidden><i aria-hidden="true">»</i><span>速さ</span></button>
+</div>
+
+<div id="hud">
+  <div id="hud-place"></div>
+  <div id="hud-pos"></div>
+</div>
+<div id="credits">
+  <span id="credit-dem" hidden></span>
+  <span id="credit" hidden><span data-i18n="creditMap">地図: </span><a id="credit-link" target="_blank" rel="noopener"></a></span>
+</div>
+
+<div id="toast" role="status" hidden></div>
+<div id="notice" hidden role="alert"></div>
+
+<div id="loading"><span id="loading-text">読み込んでいます…</span><progress id="loading-bar" max="100" hidden></progress></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
