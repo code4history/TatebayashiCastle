@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="tb-data" content="data/v1/">
-<meta name="tb-version" content="v1.2">
-<title>館林の復元 3D（v1.2）</title>
+<meta name="tb-data" content="data/v2/">
+<meta name="tb-version" content="v2">
+<title>館林の復元 3D（v2）</title>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
@@ -16,7 +16,7 @@
 <div id="labels" aria-hidden="true"></div>
 
 <header id="bar">
-  <h1><span data-i18n="title">館林の復元 3D</span><small data-i18n="versionBadge">v1.2</small></h1>
+  <h1><span data-i18n="title">館林の復元 3D</span><small data-i18n="versionBadge">v2</small></h1>
   <button id="spots-toggle" type="button" aria-expanded="false" aria-controls="spots" data-i18n="btnSpots">見どころ</button>
   <div id="mode" role="group" aria-label="動かし方">
     <button type="button" data-mode="orbit" aria-pressed="true" data-i18n="btnOrbit">眺める</button>
@@ -63,7 +63,7 @@
       <label><input type="radio" name="light" value="night"><span data-i18n="lightNight">夜</span></label>
       <label><input type="radio" name="light" value="plain"><span data-i18n="lightPlain">演出なし</span></label>
     </div>
-    <p class="light-note" data-i18n="lightNote">暖簾の絵や文字・灯り・荷姿は想像で補っています。町家を選ぶと、商いの根拠を読めます。色分けと地図の表示中は、演出を外します。</p>
+    <p class="light-note" data-i18n="lightNote">暖簾の絵や文字・灯り・荷姿は想像で補っています。町家を選ぶと、商いの根拠を読めます。町を歩く人・働く人・遊ぶ子どもも演出です（人数・役柄・男女・着物・動きに、資料の裏づけはありません）。色分けと地図の表示中、「演出なし」では、演出を外します。</p>
     <h3 data-i18n="secEvidence">どこまでが資料か（色分け）</h3>
     <div class="choices" id="color-mode" role="radiogroup" aria-label="どこまでが資料か（色分け）">
       <label><input type="radio" name="color" value="normal" checked> <span data-i18n="colorNormal">色分けしない</span></label>

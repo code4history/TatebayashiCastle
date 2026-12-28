@@ -30,8 +30,8 @@ export function t(key, vars = null, lang = currentLang) {
 
 export const UI = {
   title: { ja: '館林の復元 3D', en: 'Tatebayashi Castle 3D', zh: '馆林城 3D 复原' },
-  versionBadge: { ja: 'v1.2', en: 'v1.2', zh: 'v1.2' },
-  pageTitle: { ja: '館林の復元 3D（v1.2）', en: 'Tatebayashi Castle 3D Reconstruction (v1.2)', zh: '馆林城 3D 复原（v1.2）' },
+  versionBadge: { ja: 'v2', en: 'v2', zh: 'v2' },
+  pageTitle: { ja: '館林の復元 3D（v2）', en: 'Tatebayashi Castle 3D Reconstruction (v2)', zh: '馆林城 3D 复原（v2）' },
   canvasAria: {
     ja: '館林の復元 3D の絵。矢印のキーで動かし、クリックで説明を出す',
     en: '3D reconstruction of Tatebayashi Castle. Use arrow keys to move and click to inspect.',
@@ -62,9 +62,9 @@ export const UI = {
   lightNight: { ja: '夜', en: 'Night', zh: '夜晚' },
   lightPlain: { ja: '演出なし', en: 'Plain', zh: '无特效' },
   lightNote: {
-    ja: '暖簾の絵や文字・灯り・荷姿は想像で補っています。町家を選ぶと、商いの根拠を読めます。色分けと地図の表示中は、演出を外します。',
-    en: 'Shop curtains, lanterns, and wares are conjectural visual cues. Select a townhouse to inspect its historical basis. Effects pause during evidence coloring or modern map overlay.',
-    zh: '暖帘图案、灯笼与货物为推测表现。点击町家可查看商业考证依据。开启考证色标或现代地图叠加时将暂时关闭特效。',
+    ja: '暖簾の絵や文字・灯り・荷姿は想像で補っています。町家を選ぶと、商いの根拠を読めます。町を歩く人・働く人・遊ぶ子どもも演出です（人数・役柄・男女・着物・動きに、資料の裏づけはありません）。色分けと地図の表示中、「演出なし」では、演出を外します。',
+    en: 'Shop curtains, lanterns, and wares are conjectural visual cues. Select a townhouse to inspect its historical basis. The people walking, working, and playing in the town are also staged: their numbers, roles, gender, clothing, and movements are not based on historical records. Effects are hidden in Plain mode and during evidence coloring or modern map overlay.',
+    zh: '暖帘图案、灯笼与货物为推测表现。点击町家可查看商业考证依据。街上行走、劳作、玩耍的人物同样是演出（人数、身份、性别、服饰与动作均无史料依据）。选择“无特效”，或开启考证色标、现代地图叠加时，将关闭这些特效。',
   },
   secEvidence: { ja: 'どこまでが資料か（色分け）', en: 'Evidence Level (Color Coding)', zh: '考证依据分级（色标）' },
   colorNormal: { ja: '色分けしない', en: 'Natural colors', zh: '不着色（自然色）' },

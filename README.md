@@ -12,11 +12,12 @@ A 3D historical reconstruction of late-Edo Tatebayashi Castle and Castle Town (1
 
 ## 主な機能 / Features
 
-- **「どこまでが資料か」の可視化（根拠色分け）**: 2,399 オブジェクトすべてに平面・立体の根拠階級（絵図／文献・調査図／推定／仮の値／現代測量）を記録し、色分けとクリック詳細で確認できます。
-- **日・英・中の 3 言語切替**: 画面上部の言語メニュー（`日本語` / `EN` / `中文`）または `#lang=en` / `#lang=zh` で、UI・3D 空間内の浮遊名札・見どころ 47 件・分類名・根拠レベル説明を切り替えられます。
+- **「どこまでが資料か」の可視化（根拠色分け）**: 2,432 オブジェクトすべてに平面・立体の根拠階級（絵図／文献・調査図／推定／仮の値／現代測量）を記録し、色分けとクリック詳細で確認できます。
+- **日・英・中の 3 言語切替**: 画面上部の言語メニュー（`日本語` / `EN` / `中文`）または `#lang=en` / `#lang=zh` で、UI・3D 空間内の浮遊名札・見どころ・分類名・根拠レベル説明を切り替えられます。
 - **Google Maps / OpenStreetMap 連携**: 左下の現在地表示・「共有」パネル・選択した建物の説明カードから、現在見ている地点と同じ場所・ズームで Google Maps や OpenStreetMap を開けます。
 - **現地モード（GPS＋コンパス）**: スマートフォンで「現地」ボタンを押すと、現在地（WGS84 → 現地座標）と端末コンパスの方位・傾きに合わせて、その場所の幕末の景色を見回せます（範囲外からもコンパス連動の試用が可能）。
-- **情報提供フォーム**: ビューワーの「情報提供」ボタン（または建物説明カード内「情報を寄せる」）から、現在の視点・自動撮影スクリーンショット・文章・根拠文書（画像・PDF 等）を寄せることができます。いただいた情報は今後のバージョン（v2 以降）の改訂に活かします。
+- **町の人（演出）**: 町人・商人・職人・武士・旅人・子どもなど、昼は約 790 人が歩き、働き、遊びます。人の数・役柄・男女・着物・動きは町の性格から置いた演出で、館林の資料の裏づけはありません（建物や地形の根拠の色分けとは別の扱いです）。
+- **情報提供フォーム**: ビューワーの「情報提供」ボタン（または建物説明カード内「情報を寄せる」）から、現在の視点・自動撮影スクリーンショット・文章・根拠文書（画像・PDF 等）を寄せることができます。いただいた情報は今後のバージョンの改訂に活かします。
 
 ## バージョン運用 / Versioning
 
@@ -25,17 +26,18 @@ A 3D historical reconstruction of late-Edo Tatebayashi Castle and Castle Town (1
 
 ## オープンデータ（CC0 1.0） / Open Data
 
-すべての `.glb`・手続き生成テクスチャ `.png` ファイルにはバージョン番号（`v1`〜）を付けて公開しています。
+すべての `.glb`・手続き生成テクスチャ `.png` ファイルにはバージョン番号（`v1`〜）を付けて公開しています。最新は `v2` です（`v1` のデータも `docs/data/v1/` と [GitHub Release v1](https://github.com/code4history/TatebayashiCastle/releases/tag/v1) に残しています）。
 
-| ファイル（`v1`） | 内容 | 入手先 |
+| ファイル（`v2`） | 内容 | 入手先 |
 |---|---|---|
-| `docs/data/v1/overview_v1.glb` / `tatebayashi-castle-overview-v1.glb` | 全域概観 GLB（約 36 MB） | [GitHub Release v1](https://github.com/code4history/TatebayashiCastle/releases/tag/v1) |
-| `docs/data/v1/textures/*_v1.png` / `tatebayashi-castle-textures-v1.zip` | 手続き生成テクスチャ全 21 種（約 2.7 MB） | [GitHub Release v1](https://github.com/code4history/TatebayashiCastle/releases/tag/v1) |
-| `docs/data/v1/tiles/*_v1.glb` / `tatebayashi-castle-tiles-v1.zip` | 高精細 128 m タイル GLB 全 368 枚＋遠景タイル＋属性 JSON | [GitHub Release v1](https://github.com/code4history/TatebayashiCastle/releases/tag/v1) |
-| `tatebayashi-castle-viewer-v1.html` | オフライン単一ファイル HTML ビューワー（約 75.6 MB） | [GitHub Release v1](https://github.com/code4history/TatebayashiCastle/releases/tag/v1) |
+| `docs/data/v2/overview_v2.glb` / `tatebayashi-castle-overview-v2.glb` | 全域概観 GLB | [GitHub Release v2](https://github.com/code4history/TatebayashiCastle/releases/tag/v2) |
+| `docs/data/v2/textures/*_v2.png` / `tatebayashi-castle-textures-v2.zip` | 手続き生成テクスチャ全 21 種 | [GitHub Release v2](https://github.com/code4history/TatebayashiCastle/releases/tag/v2) |
+| `docs/data/v2/tiles/*_v2.glb` / `tatebayashi-castle-tiles-v2.zip` | 高精細 128 m タイル GLB 全 368 枚＋遠景タイル＋属性 JSON | [GitHub Release v2](https://github.com/code4history/TatebayashiCastle/releases/tag/v2) |
+| `tatebayashi-castle-viewer-v2.html` | オフライン単一ファイル HTML ビューワー（約 76.5 MB。町の人を含む） | [GitHub Release v2](https://github.com/code4history/TatebayashiCastle/releases/tag/v2) |
 
 - 形式: glTF 2.0 バイナリ（`.glb`）、単位はメートル（m）、Y-up（+X=東、−Z=北、+Y=上）
-- 座標系: 原点付近を中心とした横メルカトル図法（GRS80、詳細は `docs/data/v1/manifest.json`）
+- 座標系: 原点付近を中心とした横メルカトル図法（GRS80、詳細は `docs/data/v2/manifest.json`）
+- 町の人の配置と経路（`docs/data/v2/people.json`）は演出のデータで、史料に基づく復元ではありません。
 
 ## 権利とライセンス / Licenses
 

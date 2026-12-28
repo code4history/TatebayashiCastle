@@ -7,6 +7,8 @@ import { defaultState, decodeState, encodeState, overviewOrbit, LAYERS } from '.
 import { openSource } from './source.js';
 import { Materials } from './materials.js';
 import { Street } from './street.js';
+import { Lore } from './lore.js';
+import { People } from './people.js';
 import { Sky } from './sky.js';
 import { World } from './world.js';
 import { Controls, FOV, EYE_HEIGHT, SPEEDS } from './controls.js';
@@ -102,6 +104,10 @@ async function main() {
   });
   scene.add(world.group);
   const street = new Street(scene);
+  const lore = new Lore(scene);
+  const people = new People(scene);
+  // 通行人（演出）の置き場所。無くても動く
+  source.json('people.json', true).then((d) => { people.load(d); street.setManned(people.manned); requestRender(); }).catch(() => {});
   const byId = new Map(objects.map((o) => [o.id, o]));
 
   // ---- 名札・見どころ ----
@@ -1081,6 +1087,7 @@ async function main() {
   let hashAt = 0;
   let quiet = 0;
   let frames = 0;
+  let peopleFrame = 0, peopleShadow = 0;
   function frame(t) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, (t - last) / 1000);
@@ -1098,13 +1105,22 @@ async function main() {
       basemap.update(focus, dist);
     }
     const blank = !world.overview && !world.tiles.size; // まだ何も読めていない（描いても空だけなので、読み込みに時間を回す）
-    if ((needsRender || moving || sliding) && !blank) {
+    // 伝説の演出（近くにあるときだけ動く）。動いている間は描き続けるが、「落ち着いた」の判定には入れない
+    const loreAlive = lore.update(world, controls.focus(), sky.active && (controls.mode === 'walk' || controls.orbit.dist < 80), t);
+    const walking = people.alive && !people.paused && t - peopleFrame >= 32;
+    if ((needsRender || moving || sliding || loreAlive || walking) && !blank) {
       needsRender = false;
       const walk = controls.mode === 'walk';
       sky.update(world, controls.focus(), walk ? 0 : controls.orbit.dist, walk);
       const near = sky.active && (walk || controls.orbit.dist < 80);
       if (near) loadDetails();
       street.update(world, controls.focus(), near, sky.night);
+      people.update(world, controls.focus(), near, sky.night, camera, Math.max(0, Math.min(.1, (t - peopleFrame) / 1000)));
+      peopleFrame = t;
+      if (people.alive && t - peopleShadow > 100) {
+        sky.sun.shadow.needsUpdate = true;
+        peopleShadow = t;
+      }
       renderer.render(scene, camera);
       frames++;
       // 歩くときは、目の前の名だけ（遠くの名は、家並みの向こうに重なって読めない）
@@ -1171,6 +1187,28 @@ async function main() {
       applyState(withSpotView(decodeState(hash, defaultState())));
     },
     getState: () => encodeState(currentState()),
+    // 同じ経過時刻の動作を比較できるようにする。通常の移動では時刻を戻さない。
+    setPeopleTime(seconds, paused = true) {
+      if (Number.isFinite(seconds)) people.seconds = Math.max(0, seconds);
+      people.paused = paused;
+      peopleFrame = performance.now();
+      peopleShadow = -Infinity;
+      requestRender();
+    },
+    getPeopleTime: () => people.seconds,
+    // 人の時計を、決まった刻みで seconds 秒だけ進めて止める（撮影と確かめ用）。
+    // 待つ・ぶつかる動きは、流した時刻の積み重ねで起きるので、時刻を飛ばす setPeopleTime では再現できない。
+    stepPeople(seconds, dt = 1 / 30) {
+      const walk = controls.mode === 'walk',
+        near = sky.active && (walk || controls.orbit.dist < 80);
+      people.paused = false;
+      for (let n = Math.round(seconds / dt); n > 0; n--) people.update(world, controls.focus(), near, sky.night, camera, dt);
+      people.paused = true;
+      peopleFrame = performance.now();
+      peopleShadow = -Infinity;
+      requestRender();
+      return people.seconds;
+    },
     geoCheck,
     /** 地面の表から引いた高さ（field は 'modern' か 'restored'）。 */
     tableZ: (x, y, field) => world.tableZ(x, y, field),

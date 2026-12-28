@@ -32,6 +32,8 @@ function noiseMap() {
 const _foliageCache = new Map();
 function foliageTexture(kind) {
   if (_foliageCache.has(kind)) return _foliageCache.get(kind);
+  // 画面の無い所（Node での形の試験）では絵を作らない
+  if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const ctx = c.getContext('2d');
@@ -142,6 +144,146 @@ function foliageTexture(kind) {
   tex.anisotropy = 4;
   tex.needsUpdate = true;
   _foliageCache.set(kind, tex);
+  return tex;
+}
+
+// 薬師堂の小絵馬（ema_me）。観性寺の薬師堂に残る絵馬（人間の写真 2026-12-27）にならい、「め」の字と目の絵を板に描く。
+// 4 つの絵柄を 2 × 2 に並べた 1 枚（1 コマは 4:3）。字は筆の線で描き、書体のファイルは使わない。
+let _emaTexture = null;
+function drawMe(ctx, x, y, s, color, lw) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw / s;
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0.30, 0.20);
+  ctx.quadraticCurveTo(0.34, 0.48, 0.44, 0.72);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0.64, 0.12);
+  ctx.bezierCurveTo(0.60, 0.42, 0.42, 0.76, 0.24, 0.76);
+  ctx.bezierCurveTo(0.08, 0.76, 0.08, 0.46, 0.30, 0.36);
+  ctx.bezierCurveTo(0.56, 0.24, 0.90, 0.34, 0.88, 0.60);
+  ctx.bezierCurveTo(0.87, 0.78, 0.72, 0.88, 0.56, 0.88);
+  ctx.stroke();
+  ctx.restore();
+}
+function drawEye(ctx, x, y, w, ink, white) {
+  const h = w * 0.5;
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, y);
+  ctx.quadraticCurveTo(x, y - h, x + w / 2, y);
+  ctx.quadraticCurveTo(x, y + h, x - w / 2, y);
+  ctx.closePath();
+  ctx.fillStyle = white;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.5, w * 0.07);
+  ctx.strokeStyle = ink;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, h * 0.46, 0, Math.PI * 2);
+  ctx.fillStyle = ink;
+  ctx.fill();
+}
+function emaTexture() {
+  if (_emaTexture) return _emaTexture;
+  if (typeof document === 'undefined') return null;
+  const W = 256, H = 192;
+  const c = document.createElement('canvas');
+  c.width = W * 2;
+  c.height = H * 2;
+  const ctx = c.getContext('2d');
+  let seed = 7351;
+  const rand = () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const ink = '#17130f', white = '#ddd6c6';
+  const woods = ['#75604a', '#5d4a3a', '#927c62', '#84786a'];
+  for (let k = 0; k < 4; k++) {
+    // 板の絵柄 k は、UV の左下から (k % 2, k >> 1)。画面の絵は上が 0 なので、行を入れ替える
+    const ox = (k % 2) * W, oy = (1 - (k >> 1)) * H;
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    ctx.clip();
+    ctx.fillStyle = woods[k];
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 46; i++) { // 木目
+      ctx.strokeStyle = `rgba(${rand() < 0.5 ? '30,22,16' : '210,196,170'},${0.05 + rand() * 0.10})`;
+      ctx.lineWidth = 0.6 + rand() * 1.4;
+      const y = rand() * H;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(W * 0.3, y + (rand() - 0.5) * 6, W * 0.7, y + (rand() - 0.5) * 6, W, y + (rand() - 0.5) * 4);
+      ctx.stroke();
+    }
+    if (k === 0) {
+      // 黒い「め」3 つと、向かい合う目 4 段。上に、あせた朱の帯
+      ctx.fillStyle = 'rgba(196,96,72,0.55)';
+      ctx.fillRect(W * 0.22, H * 0.06, W * 0.56, H * 0.14);
+      for (let r = 0; r < 4; r++) for (const fx of [0.37, 0.66]) drawEye(ctx, W * fx, H * (0.30 + r * 0.185), W * 0.13, ink, white);
+      for (const fx of [0.04, 0.42, 0.73]) drawMe(ctx, W * fx, H * 0.40, H * 0.34, ink, 7);
+    } else if (k === 1) {
+      // 上を白く塗り残した山形と、白い「め」3 つ。目はうすい墨と朱
+      ctx.fillStyle = 'rgba(226,220,206,0.9)';
+      ctx.fillRect(0, 0, W, H * 0.34);
+      ctx.fillStyle = woods[k];
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.36);
+      ctx.quadraticCurveTo(W * 0.34, H * 0.30, W * 0.5, H * 0.10);
+      ctx.quadraticCurveTo(W * 0.66, H * 0.30, W, H * 0.36);
+      ctx.closePath();
+      ctx.fill();
+      for (let r = 0; r < 3; r++) for (const fx of [0.32, 0.72]) {
+        drawEye(ctx, W * fx, H * (0.50 + r * 0.17), W * 0.15, 'rgba(23,19,15,0.55)', 'rgba(150,128,104,0.5)');
+        ctx.strokeStyle = 'rgba(190,70,54,0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(W * (fx - 0.09), H * (0.55 + r * 0.17));
+        ctx.lineTo(W * (fx + 0.09), H * (0.55 + r * 0.17));
+        ctx.stroke();
+      }
+      for (const fx of [0.02, 0.38, 0.72]) drawMe(ctx, W * fx, H * 0.42, H * 0.36, 'rgba(240,236,226,0.95)', 8);
+    } else if (k === 2) {
+      // 大きな向かい目
+      for (const fx of [0.28, 0.72]) {
+        drawEye(ctx, W * fx, H * 0.52, W * 0.36, ink, white);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(W * (fx - 0.19), H * 0.30);
+        ctx.quadraticCurveTo(W * fx, H * 0.14, W * (fx + 0.19), H * 0.30);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(23,19,15,0.6)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(7, 7, W - 14, H - 14);
+    } else {
+      // 大きな「め」ひと文字
+      drawMe(ctx, W * 0.5 - H * 0.42, H * 0.06, H * 0.86, ink, 15);
+      ctx.fillStyle = 'rgba(190,70,54,0.75)';
+      ctx.fillRect(W * 0.84, H * 0.72, W * 0.08, H * 0.14);
+    }
+    // 吊り穴と、板の縁の汚れ
+    ctx.fillStyle = 'rgba(20,14,10,0.9)';
+    ctx.beginPath();
+    ctx.arc(W * 0.5, H * 0.055, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(28,20,14,0.45)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(0, 0, W, H);
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  _emaTexture = tex;
   return tex;
 }
 
@@ -349,8 +491,9 @@ export class Materials {
   convert(src, o) {
     const ground = GROUND_LAYERS.has(o.layer);
     const foliage = src.name === 'cedar_leaf' || src.name === 'broad_leaf';
+    const ema = src.name === 'ema_me';
     const bark = src.name === 'tree_trunk';
-    const double = src.side === THREE.DoubleSide || foliage;
+    const double = src.side === THREE.DoubleSide || foliage || ema;
     const opacity = src.opacity ?? 1;
     const key = src.map
       ? null
@@ -358,15 +501,15 @@ export class Materials {
     if (key && this._cache.has(key)) return this._cache.get(key);
     const m = new THREE.MeshLambertMaterial({
       name: src.name,
-      color: foliage ? new THREE.Color(1, 1, 1) : src.color.clone(),
-      map: foliage ? foliageTexture(src.name) : (src.map || null),
+      color: foliage || ema ? new THREE.Color(1, 1, 1) : src.color.clone(),
+      map: foliage ? foliageTexture(src.name) : ema ? emaTexture() : (src.map || null),
       alphaTest: foliage ? 0.40 : 0,
-      flatShading: foliage ? false : o.flat,
+      flatShading: foliage || ema ? false : o.flat,
       side: double ? THREE.DoubleSide : THREE.FrontSide,
       transparent: opacity < 1,
       opacity,
     });
-    const tex = !foliage && !src.map && o.hasUv && this._registry ? this._textureFor(src.name) : null;
+    const tex = !foliage && !ema && !src.map && o.hasUv && this._registry ? this._textureFor(src.name) : null;
     if (tex) {
       tex.ready.then((t) => {
         m.map = t;

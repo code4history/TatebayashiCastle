@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { fishGeometry, driedGeometry, fishCounter } from './fish.js';
 import { dyeFront, boltGeometry, skeinGeometry } from './dye.js';
+import { craftFront, isCraftTrade, sawBladeGeometry, moundGeometry, shavingGeometry, katanaGeometry, sickleGeometry } from './crafts.js';
 import { frontage } from './frontage.js';
 
 const cloths = [0x233f53, 0x2f536b, 0x7e4336, 0x635067, 0x575e48, 0x9e7843];
@@ -26,7 +27,8 @@ function curtain(trade) {
   const ctx = canvas.getContext('2d');
   const isDye = trade === '染物' || trade === '染紺屋・質';
   const isRakugan = trade === '菓子（落雁）';
-  ctx.fillStyle = trade === '魚' ? '#183b53' : isDye ? '#18304d' : isRakugan ? '#203349' : '#763c2d';
+  const isKake = trade === '質屋・掛屋';
+  ctx.fillStyle = trade === '魚' ? '#183b53' : (isDye || isKake) ? '#18304d' : isRakugan ? '#203349' : '#763c2d';
   ctx.fillRect(0,0,256,256);
   ctx.strokeStyle = ctx.fillStyle = '#f2e5c8';
   if (isRakugan) {
@@ -84,7 +86,7 @@ function curtain(trade) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = 'bold 126px "Yu Mincho", "Hiragino Mincho ProN", serif';
-    ctx.fillText(({ '米穀・質':'米', '造り酒':'酒', '野菜':'菜' })[trade] || trade[0],128,123);
+    ctx.fillText(({ '米穀・質':'米', '造り酒':'酒', '野菜':'菜', '質屋・掛屋':'質' })[trade] || trade[0],128,123);
   }
   if (!isDye && !isRakugan) {
     for (const y of [228,240]) {
@@ -147,6 +149,9 @@ class Batch {
   }
 }
 
+// 店ごとの番号（品の数や色のばらつきに使う）。model3d/people_scenes.py の seed_of と同じ。
+export const frontSeed = (f) => Math.abs(Math.round(f.x * 371 + f.y * 113));
+
 export class Street {
   constructor(scene) {
     this.group = new THREE.Group();
@@ -172,11 +177,24 @@ export class Street {
       skein: new Batch(this.group, skeinGeometry(), mat),
       round: new Batch(this.group, new THREE.SphereGeometry(.5, 16, 10), mat),
       drum: new Batch(this.group, new THREE.CylinderGeometry(.5, .5, 1, 18), mat),
+      saw: new Batch(this.group, sawBladeGeometry(), mat),
+      mound: new Batch(this.group, moundGeometry(), mat),
+      shaving: new Batch(this.group, shavingGeometry(), cloth, false),
+      katana: new Batch(this.group, katanaGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true })),
+      sickle: new Batch(this.group, sickleGeometry(), mat),
+      ember: new Batch(this.group, box, new THREE.MeshBasicMaterial(), false),
       light: new Batch(this.group, box, this.paper, false),
     };
     this.lights = Array.from({ length: 8 }, () => new THREE.PointLight(0xff9d49, 0, 6.5, 1.65));
     this.group.add(...this.lights);
     this.fronts = [];
+    this.manned = new Set();
+  }
+
+  // 職人（通行人の演出）が道具を持って働いている店。置いてある同じ道具（鉋・大鋸・鉄鎚）は描かない。
+  setManned(lots) {
+    this.manned = lots || new Set();
+    this.last = null;
   }
 
   load(objects, details) {
@@ -187,12 +205,12 @@ export class Street {
       for (const it of params?.items || []) {
         const f = frontage(it);
         if (!f) continue;
-        const seed = Math.abs(Math.round(f.x * 371 + f.y * 113));
-        this.fronts.push({ ...f, seed, tile: row.tile, trade: params.storefront?.trade, display: params.storefront?.display, yardBack: params.storefront?.yard_back_m });
+        const seed = frontSeed(f);
+        this.fronts.push({ ...f, seed, id: row.id, tile: row.tile, trade: params.storefront?.trade, display: params.storefront?.display, yardBack: params.storefront?.yard_back_m, sideYard: params.storefront?.side_yard });
       }
     }
     for (const f of this.fronts) {
-      if (f.trade && !this.batches['mark-' + f.trade]) {
+      if (f.trade && !isCraftTrade(f.trade) && !this.batches['mark-' + f.trade]) {
         this.batches['mark-' + f.trade] = new Batch(this.group, fabric(), curtain(f.trade));
       }
     }
@@ -213,6 +231,7 @@ export class Street {
       if (distance > 85 || (f.tile && !world.tiles.has(f.tile))) continue;
       const z = world.groundZ(f.x, f.y);
       if (z == null) continue;
+      f.manned = !night && this.manned.has(f.id);
       const lamp = decorate(f, z, this.batches, distance < 42, night);
       if (lamp) lamps.push({ lamp, distance });
     }
@@ -241,7 +260,10 @@ function decorate(f, z, batches, near, night) {
   const fish = trade === '魚';
   const dye = trade === '染物' || trade === '染紺屋・質';
   const rakugan = trade === '菓子（落雁）';
+  const kakeya = trade === '質屋・掛屋';
+  const craft = isCraftTrade(trade);
   const openVat = dye && f.display === '開けた土間の藍場と結桶';
+  const openCraft = trade === '鍛冶' || trade === '鞘・刀装具';
   const edge = height - pitch * eave;
   box(0, edge - .052, eave - .035, w, .115, .09, timber);
   box(0, head, .095, w, .115, .135, dark);
@@ -255,7 +277,7 @@ function decorate(f, z, batches, near, night) {
       box(x, head/2, .08, .13, head, .13, timber);
       box(x, .065, .1, .18, .17, .19, 0x746c5e);
     }
-    if (lattice && ((!fish && !openVat) || night)) {
+    if (lattice && ((!fish && !openVat && !openCraft) || night)) {
       const [a,b] = lattice;
       for (const h of [.42, .88, 1.66]) box((a+b)/2, h, .091, b-a, h === .42 ? .091 : .032, .082, timber);
       box((a+b)/2, .39, .155, b-a, .07, .27, cedar);
@@ -271,24 +293,24 @@ function decorate(f, z, batches, near, night) {
       }
     }
   }
-  const active = trade || f.shop || seed % 5 < 2;
-  const hung = (dye || rakugan) ? !night : active;
+  const active = (trade && !craft) || f.shop || seed % 5 < 2;
+  const hung = craft ? false : (dye || rakugan || kakeya) ? !night : active;
   if (night && active && lattice && (trade || seed % 3 !== 1)) {
     const [a,b] = lattice;
     // 格子の裏面 (3 cm) と桟 (5.5 cm) の間だけを照らす。
     put('pane', (a+b)/2, (head+.32)/2, .042, b-a-.26, head-.62, 1, seed%2 ? 0xffb354 : 0xd67334);
   }
   if (hung) {
-    const fabricColor = dye ? 0x18304d : rakugan ? 0x203349 : cloths[seed % cloths.length];
+    const fabricColor = (dye || kakeya) ? 0x18304d : rakugan ? 0x203349 : cloths[seed % cloths.length];
     const pole = Math.min(head + .08, height - .2);
     box(door, pole, .275, width + .25, .045, .048, cedar);
     for (const s of [-1,1]) box(door + s * width/2, pole, .17, .043, .06, .31, timber);
-    const panels = (dye || rakugan) ? 3 : (trade ? (width > 2.45 ? 5 : 3) : Math.max(3, Math.round(width / .53)));
-    const drop = (dye || rakugan) ? .86 : (.48 + (seed % 4) * .063);
+    const panels = (dye || rakugan || kakeya) ? 3 : (trade ? (width > 2.45 ? 5 : 3) : Math.max(3, Math.round(width / .53)));
+    const drop = (dye || rakugan || kakeya) ? .86 : (.48 + (seed % 4) * .063);
     for (let j = 0; j < panels; j++) {
       const x = door + width * ((j + .5) / panels - .5);
       const mark = trade && j === Math.floor(panels/2);
-      const base = trade ? (trade === '魚' ? 0x183b53 : dye ? 0x18304d : rakugan ? 0x203349 : 0x763c2d) : fabricColor;
+      const base = trade ? (trade === '魚' ? 0x183b53 : (dye || kakeya) ? 0x18304d : rakugan ? 0x203349 : 0x763c2d) : fabricColor;
       put(mark ? 'mark-' + trade : 'cloth', x, pole - drop/2, .29, width / panels - .016, drop, 1, mark ? 0xffffff : base);
     }
   }
@@ -297,6 +319,8 @@ function decorate(f, z, batches, near, night) {
     if (!night) fishCounter(f, put, near);
   } else if (dye && lattice) {
     dyeFront(f, put, near, night);
+  } else if (kakeya) {
+    // 宮杉家（並木町の町年寄・掛屋・質屋）: 藍暖簾のみの控えめな表構え（売り台は出さない）
   } else if (rakugan && lattice) {
     // 並木町の菓子屋（三桝屋の伝えによる見本）。昼は干菓子箱と井籠、夜は取り込む。
     if (!night && near) {
@@ -335,6 +359,8 @@ function decorate(f, z, batches, near, night) {
         }
       }
     }
+  } else if (craft && lattice) {
+    craftFront(f, put, near, night);
   } else if (trade && lattice && lattice[1] - lattice[0] > 1.15) {
     const [a,b] = lattice;
     const cx = (a+b)/2, span = Math.min(2.7, b-a-.1);

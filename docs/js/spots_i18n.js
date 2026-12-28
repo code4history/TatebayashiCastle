@@ -109,11 +109,11 @@ export const SPOT_I18N = {
   tenno: {
     en: {
       name: 'Tenno Shrine of Kaboshi',
-      text: 'A tutelary shrine of the retainers, moved from within Yamagata Castle together with the Soto-bangi Tenno Shrine when the domain entered Tatebayashi in Koka 3 (1846) (merged into another shrine in Meiji 43, 1910). A provisional shrine building is placed at the position of the torii and small shrine on the Akimoto map.',
+      text: 'A tutelary shrine of the retainers, moved in Koka 3 (1846) from Kasugai-guchi within Yamagata Castle as a pair with the Tenno Shrine of Soto-bangi (merged in Meiji 43, 1910). A provisional shrine building stands where the Akimoto map draws a torii and a small shrine.',
     },
     zh: {
       name: '加法师的天王社',
-      text: '藩士们的镇守神社，弘化3年（1846年）入城时与外伴木天王社成对地从山形城内迁座而来（明治43年即1910年合祀）。在秋元图中鸟居和祠的位置放置了暂定的社殿。',
+      text: '藩士们的镇守神社，弘化3年（1846年）入城时从山形城内的鍄口（Kasugai-guchi）与外伴木天王社成对迁座而来（明治43年即1910年合祀）。在秋元图所绘鸟居与小祠的位置设置了暂定的社殿。',
     },
   },
   bangi_tenno: {
@@ -194,6 +194,116 @@ export const SPOT_I18N = {
     zh: {
       name: '和泉屋（锻冶町，位置为大致范围）',
       text: '江户中期从近江迁来经营酿酒业的和泉屋（推定为外池商店的前身）。天保7年（1836年）的记录中也有锻冶町的和泉屋九兵卫（酱油）。嘉永图上对应的房屋尚未确定，位置是根据现址附近推定的。',
+    },
+  },
+  daikumachi: {
+    en: {
+      name: 'Carpenter Workshops in Daiku-cho (inferred from the town)',
+      text: 'A quarter of carpenters (17 of 18 households in an early Edo record; 16 carpenters across the castle town in Koka 3 / 1846). Keeping standard town houses, planing horses, wooden planes, pale wood shavings, unfinished lattice doors, and a side-yard assembly space are estimated from Edo artisan illustrations.',
+    },
+    zh: {
+      name: '大工町的木工作坊（据町名推定）',
+      text: '木匠居住的町（《先规之次第觉书》载18户中17户为木匠，弘化3年全城下町木匠16人）。保留当地町家建筑型制，参考江户时期职人图绘，在檐下和屋侧推定配置了刨木马架、刨子、白木刨花、格栅门及组装场地。',
+    },
+  },
+  kobikicho: {
+    en: {
+      name: 'Sawyer Workshops in Kobiki-cho (inferred from the town)',
+      text: 'A quarter of sawyers who ripped logs into planks and beams. Matching the Koka 3 (1846) record of two sawyers across the town, two workshops with inclined timbers on trestles, broad ripsaws, tan sawdust mounds, barked logs, and simple open-sided work sheds (provisional) are estimated from Hokusai and Edo artisan prints.',
+    },
+    zh: {
+      name: '木挽町的锯木作坊（据町名推定）',
+      text: '以大锯将原木剖成板材和方木的锯木匠居住之町。结合弘化3年全城下町锯木匠2人的记录，参考葛饰北斋《远江山中》等江户图绘，在两处宅地推定配置了斜架大方木、前挽大锯、淡褐色锯末堆、原木与简易作业棚（暂定）。',
+    },
+  },
+  zaimokucho: {
+    en: {
+      name: 'Lumber Merchants in Zaimoku-cho (inferred from the town)',
+      text: 'Traditionally a street of timber wholesalers and lumber merchants. Distinct from carpenters and sawyers, stair-stepped standing planks at the storefront and horizontally stacked lumber yards with long timbers in side or rear yards are estimated from Hiroshige and Kuniteru woodblock prints.',
+    },
+    zh: {
+      name: '材木町的木材商铺（据町名推定）',
+      text: '相传为木材批发商与木材商居住的町。为与木匠、锯木匠区分，参考歌川广重《宝船桂帆柱》与歌川国辉锦绘，推定配置了店前阶梯状斜靠的木板以及屋侧与后院垫木平堆的木材堆场和长材。',
+    },
+  },
+  kajicho: {
+    en: {
+      name: 'Blacksmiths in Kaji-cho (inferred from the town)',
+      text: 'A quarter where an early Edo record lists 11 blacksmiths among 29 households. Preserving the town roof style without chimneys, a dim earthen-floor forge with glowing hearth, box bellows, anvil, quenching trough, and farm-tool shelf is estimated from Edo artisan screens and the Boso-no-Mura blacksmith reconstruction.',
+    },
+    zh: {
+      name: '锻冶町的铁匠铺（据町名推定）',
+      text: '《先规之次第觉书》载29户中有11名铁匠的町。保留当地屋顶型制且不设烟囱，参考《职人尽屏风》与房总之村农具铁匠铺复原建筑，在昏暗土间内推定配置了火床、箱式风箱、铁砧、淬火水槽及农具货架。',
+    },
+  },
+  sayacho: {
+    en: {
+      name: 'Sword-Fitting Artisans in Saya-cho (inferred from the town)',
+      text: 'A quarter of scabbard makers, polishers, metal fittings makers, and hilt wrappers (an Enpo 9 / 1681 record lists 4 polishers, 3 scabbard makers, 3 fittings makers, and 1 hilt wrapper). Referencing the National Museum of Japanese History "Shokunin Fuzoku Emaki", scabbard racks, polishing tubs, braided cords, and tsuba displays are estimated.',
+    },
+    zh: {
+      name: '鞘町的刀装具工坊（据町名推定）',
+      text: '鞘师、研屋、金具屋、柄卷屋聚集的町（延宝9年前后载研屋4、鞘师3、金具屋3、柄卷屋1）。参考国立历史民俗博物馆藏《职人风俗绘卷》，推定配置了白鞘与漆鞘陈列架及细工台、研磨水桶与砥石、组纽与刀镡小棚。',
+    },
+  },
+  katamachi_tonya: {
+    en: {
+      name: 'Post-Station Agent (Toiya) in Kata-machi',
+      text: 'The tax-exempt Toiya (freight agent Taroji) near the center of Kata-machi along the moat outside Ote-mon, just north of headman Usui Izaemon. Freight bales, chests, and the hitching post under the eaves are imagined.',
+    },
+    zh: {
+      name: '片町的问屋（太郎次）',
+      text: '位于大手门外护城河畔片町中段的免役宅地问屋（太郎次），紧邻南侧的片町・大工町名主臼井伊左卫门宅。檐下的草包货驮与拴马桩为想象复原。',
+    },
+  },
+  miyasugi: {
+    en: {
+      name: 'Miyasugi Family House (Namiki-cho Town Elder)',
+      text: 'Pioneering family of Namiki-cho who served as town elders until the Meiji Restoration, tracing their ancestry to cooper Hachihei from Omi. Pawnbrokers since Shoho 1 (1644) and domain fiscal agents (kakeya). The indigo noren is a modest conjecture.',
+    },
+    zh: {
+      name: '宫杉家（并木町・町年寄）',
+      text: '以自近江迁来的桶屋八兵卫为祖、直至维新一直担任并木町町年寄的望族。自正保元年（1644年）起经营当铺并兼任管理藩公款的挂屋。蓝布门帘为克制的想象复原。',
+    },
+  },
+  arai_tatemachi: {
+    en: {
+      name: 'Arai Family House (Tatsu-machi Town Elder)',
+      text: 'Residence of Arai Seiemon, cotton wholesaler, sake brewer, and town elder granted inspector status and sword-wearing privilege, as well as a student of Motoori Ohira and Hirata Atsutane. Cedar ball, sake casks, and cotton bales are imagined.',
+    },
+    zh: {
+      name: '荒井家（竖町・町年寄）',
+      text: '经营棉布批发与酿酒并担任南年寄的荒井静右卫门宅，获许检断待遇与佩刀，亦为本居大平、平田笃胤门人。杉玉、酒桶与棉布包为想象复原。',
+    },
+  },
+  koyanagi_chaya: {
+    en: {
+      name: 'Koyanagi-no-Shimizu Teahouse (conjectural)',
+      text: 'A lively late-Edo dining teahouse beside the Koyanagi-no-Shimizu spring pond at the south end of Daishuku-cho; ordered out of the castle town in Bunkyu 2 (1862) after serving food and drink to a domain retainer. Placed conjecturally on the south bank.',
+    },
+    zh: {
+      name: '小柳之清水料理茶屋（推定）',
+      text: '幕末兴盛于台宿町南端小柳之清水池畔的料理茶屋，文久2年（1862年）因向藩士供应酒菜引发纠纷而被迁出城下。在池南岸推定配置了板顶茶屋与长凳。',
+    },
+  },
+  yagoe_umayose: {
+    en: {
+      name: 'Yagoe-cho Horse-Trading Yard (conjectural)',
+      text: 'A horse-trading paddock at the south end of Yagoe-cho just inside the outer moat (east of Gonen-ji, south of Hodo-ji), where 3 se of land was leased to Yaemon with a 32-mon fee per horse traded. Fence, hitching rail, and shelter are provisional.',
+    },
+    zh: {
+      name: '谷越町的马寄场（推定）',
+      text: '位于谷越町南端外护城河内侧（护念寺东、宝幢寺南）的马匹交易场，将3亩地租予弥右卫门，每买卖一匹马纳税32文。木栅、拴马横木与简易棚为暂定形状。',
+    },
+  },
+  namiki_inari: {
+    en: {
+      name: 'Namiki Inari Shrine (Daruma Inari)',
+      text: 'Shrine on the east side of Furo-koji (Daruma-yokocho) at the southeast edge of Namiki-cho (merged in Meiji 43 / 1910). Known as Daruma Inari for the Daruma figure set atop its roof, flanked by Sarutahiko and Hinode Inari sub-shrines. Shapes are provisional.',
+    },
+    zh: {
+      name: '并木稻荷社（达摩稻荷）',
+      text: '位于并木町东南端、风吕小路（达摩横町）东侧的稻荷社（明治43年合祀）。因社殿屋顶安置达摩像而称达摩稻荷，并有猿田彦社与日出稻荷社两座末社。形状为暂定。',
     },
   },
   shoda: {
@@ -349,11 +459,11 @@ export const SPOT_I18N = {
   taianji: {
     en: {
       name: 'Taian-ji Temple (Takajo-machi)',
-      text: 'The temple holding the memorial tablets of the successive Akimoto lords (Tendai sect, temple stipend of 100 koku; abolished after the domain was dissolved). The main hall and priests\' quarters are placed by estimation behind the two gates shown on the Akimoto map. The Tonai Inari now on the site is excluded because it dates from the Meiji era or later.',
+      text: 'The temple holding the memorial tablets of the successive Akimoto lords (Tendai sect, stipend of 100 koku; abolished after the domain was dissolved). The Akimoto map draws a cross-shaped outline. Its arm proportions are taken from the map and its orientation is matched to the neighbouring samurai lots. The position and the halls are estimates.',
     },
     zh: {
       name: '泰安寺（鹰匠町）',
-      text: '供奉秋元家历代牌位的寺院（天台宗，寺禄100石，废藩后废寺）。在秋元图上两座门的里侧推定放置了本堂和库里（僧房）。旧址上的瓜内稻荷为明治以后所建，故未纳入。',
+      text: '秋元家历代藩主的牌位所（天台宗，寺禄100石，废藩后废寺）。秋元图画有十字形轮廓。十字各臂的比例取自绘图，方向与周围武家宅地一致。位置与堂宇形状为推定。',
     },
   },
   renjaku_kannon: {
@@ -429,11 +539,111 @@ export const SPOT_I18N = {
   daijingu: {
     en: {
       name: 'Daijingu Shrine (Shin-konya-cho)',
-      text: 'The tutelary Shinmei shrine of Shin-konya-cho. Being small, it is not marked on the Kaei map, but after the merger of Meiji 43 (1910) it was re-enshrined on the old site (Nakacho 7-3). The position and the shape of the small shrine are estimates.',
+      text: 'Tutelary Shinmei-gu of Shin-konya-cho. Rebuilt in Bunsei 11 (1828) with separate thatched main and worship halls and a tiled offering hall; reconstructed as a three-building complex with torii as an estimate.',
     },
     zh: {
       name: '太神宫（新绀屋町）',
-      text: '新绀屋町的镇守神明宫。因规模小，嘉永图上未记载，但在明治43年（1910年）合祀之后又于旧地（仲町7-3）重新奉祀。位置和小祠形状为推定。',
+      text: '新绀屋町的镇守神明宫。依据文政11年（1828年）重建时茅草顶本殿、拜殿与瓦顶币殿分建的记录，推定配置了三栋社殿与鸟居。',
+    },
+  },
+  jishoin_yakushi: {
+    en: {
+      name: 'Jisho-in Yakushi-do & Niomon Gate (Saya-cho)',
+      text: 'The 1848 site of the Yakushi Hall and Niomon Gate that later moved to Kansho-ji. The gate follows the one surviving at Kansho-ji (a vermilion gate flanked by two guardian rooms); the votive plaques show the letter "me" (eye) and painted eyes. Layout and details are estimates.',
+    },
+    zh: {
+      name: '自性院 药师堂与仁王门（鞘町）',
+      text: '后来迁至观性寺的药师堂与仁王门在嘉永元年的所在。门按观性寺现存的样子复原（朱漆门两侧设仁王间），绘马画有假名“め”（眼）和眼睛。布局与细部为推定。',
+    },
+  },
+  akimoto_shusse: {
+    en: {
+      name: 'Akimoto-sha / Shusse Inari (Sannomaru West Rampart)',
+      text: 'Shusse Inari enshrined atop the western earthen rampart of Sannomaru in Kaei 1 (1848). Relocated after 1871 to the former Taian-ji site as Tonai Inari; placed conjecturally on the rampart crest.',
+    },
+    zh: {
+      name: '秋元社（出世稻荷・三之丸西端土垒上）',
+      text: '嘉永元年坐落于三之丸西端土垒上的秋元社（出世稻荷）。明治4年后迁至鹰匠町泰安寺旧址并称瓜内稻荷，故按嘉永元年推定配置于土垒顶。',
+    },
+  },
+  seiryu: {
+    en: {
+      name: 'Seiryu Shrine & Seiryu Well (Sakana-cho)',
+      text: 'Seiryu Gongen facing east within Fukuju-in in Sakana-cho, shown with its sheltered nagare-zukuri sanctuary, torii, and the legendary Seiryu Well said to connect to Jonuma Marsh (provisional placement).',
+    },
+    zh: {
+      name: '清龙神社与青龙之井（肴町）',
+      text: '位于肴町福寿院境内、朝东而建的清龙权现，推定配置了覆屋与一间社流造本殿、鸟居以及相传通往城沼并曾喷涌泉水的青龙之井。',
+    },
+  },
+  yoake_inari: {
+    en: {
+      name: 'Yoake Inari Shrine (Kaboshi)',
+      text: 'An Inari shrine said to stand where the tail of the fox that traced the castle layout faded away at daybreak. It is in the lot marked "Inari" on the Akimoto map. It is placed facing east like the present shrine; the form of the shrine and the torii are provisional.',
+    },
+    zh: {
+      name: '夜明稻荷（加法师）',
+      text: '相传狐狸拖尾指点筑城布局，天亮时尾迹消失之处所祀的稻荷。位于秋元图标有“イナリ”的地块内。按现存神社的样子朝东布置，社殿形状与鸟居为暂定。',
+    },
+  },
+  meguruma_inari: {
+    en: {
+      name: 'Inari Shrine of Meguruma-cho',
+      text: 'The Inari shrine of Meguruma-cho. The Kaei map draws a tiny shrine on the lane north of the gatekeepers\' lot at Koizumi-guchi. It was merged into Nagara Shrine in Meiji 43 (1910). The form and orientation of the small shrine are provisional.',
+    },
+    zh: {
+      name: '目车町的稻荷社',
+      text: '目车町的稻荷社。嘉永图在小泉口木户守地块北侧的小巷上画有一座小社。明治43年（1910年）合祀于长良神社。小祠的形状与朝向为暂定。',
+    },
+  },
+  sanjin: {
+    en: {
+      name: 'Sanjin Shrine (Kobiki-cho)',
+      text: 'A shrine in the narrow lot behind the east side of Kobiki-cho that the Kaei map labels "Yama-no-kami"; the Tatebayashi shrine register calls it Sanjin-sha. The position and form of the shrine and its torii are provisional.',
+    },
+    zh: {
+      name: '山神社（木挽町）',
+      text: '嘉永图在木挽町东侧背后的狭长地块上写有“山神”的神社，《馆林的社寺》称为山神社。社殿与鸟居的位置、形状为暂定。',
+    },
+  },
+  yokomachi_inari: {
+    en: {
+      name: 'Inari Shrine of Yoko-machi (Ichigyo-in)',
+      text: 'An Inari shrine that the Kaei map draws on the east edge of the Ichigyo-in lot; it still stands on the same spot (now Honcho). A one-bay nagare-zukuri shrine of the late 18th to early 19th century under a shelter, facing west. Its dimensions are estimates.',
+    },
+    zh: {
+      name: '横町的稻荷社（一行院）',
+      text: '嘉永图在一行院地块的东缘画有社殿的稻荷社，至今仍在原处（今属本町）。18世纪末至19世纪初的一间社流造，带覆屋，朝西。尺寸为推定。',
+    },
+  },
+  nagara_daishuku: {
+    en: {
+      name: 'Nagara Shrine (Daishuku-cho, Fudo-in)',
+      text: 'The tutelary shrine of Daishuku-cho. It is said to have been built inside Fudo-in in Genroku 1 (1688) with the old building handed down from the Nagara Shrine of Daikan-cho (facing south). Its position and form are estimates.',
+    },
+    zh: {
+      name: '长良神社（台宿町・不动院）',
+      text: '台宿町的镇守。相传元禄元年（1688年）承接代官町长良神社的旧社殿，建于不动院境内（朝南）。位置与形状为推定。',
+    },
+  },
+  kumano: {
+    en: {
+      name: 'Kumano Shrine (Enmei-in, Daishuku-cho)',
+      text: 'Kumano Shrine facing west inside Enmei-in just west of Horin-ji\'s cemetery, associated with the Genroku 8 (1695) legend of three earthenware jars unearthed in its southeast corner (provisional shapes).',
+    },
+    zh: {
+      name: '熊野神社（延命院・台宿町）',
+      text: '位于法轮寺墓地西邻延命院境内、朝西而建的熊野神社，传有元禄8年在境内东南掘出三口素陶瓮的由绪（覆屋与本殿形状暂定）。',
+    },
+  },
+  hosenji_kannon: {
+    en: {
+      name: 'Hosen-ji Kannon-do (Tsukaba-cho)',
+      text: 'Only the Kannon Hall survived the 1811 fire, and the temple had no resident priest in the Kaei era (it is active again today). A golden turtle crawling in front of the hall recalls the legend that the temple\'s treasured golden turtle slipped away in a year of floods.',
+    },
+    zh: {
+      name: '法泉寺 观音堂（塚场町）',
+      text: '文化8年大火后仅存观音堂，嘉永年间无住持（现有住持）。堂前爬行的金龟表现了寺宝金龟在洪水之年溜出寺院的传说。',
     },
   },
   nogi: {
@@ -469,11 +679,11 @@ export const SPOT_I18N = {
   yoi: {
     en: {
       name: 'Yoi Inari Shrine',
-      text: 'An Inari shrine said to mark the spot where a fox began laying out the lines of Tatebayashi Castle with its trailing tail. The map of Kaei 1 (1848) draws a small shrine on the earthen rampart east of the Edo-guchi. The shape of the shrine, the stone steps and the torii are provisional.',
+      text: 'An Inari shrine said to mark the spot where a fox began laying out the lines of Tatebayashi Castle with its trailing tail. The map of Kaei 1 (1848) draws a small shrine on the earthen rampart east of the Edo-guchi. The shape of the shrine, the stone steps and the torii are provisional. It is placed facing east like the present shrine.',
     },
     zh: {
       name: '宵稻荷',
-      text: '相传是狐狸拖着尾巴开始为馆林城划定城址之处的稻荷社。嘉永元年（1848年）的地图在江户口东侧的土垒上画有一座小神社。神社形状、石阶和鸟居均为暂定。',
+      text: '相传是狐狸拖着尾巴开始为馆林城划定城址之处的稻荷社。嘉永元年（1848年）的地图在江户口东侧的土垒上画有一座小神社。神社形状、石阶和鸟居均为暂定。按现存神社的样子朝东布置。',
     },
   },
 };
@@ -613,32 +823,32 @@ export const PLACE_NAMES_I18N = {
 };
 
 // spots.js の placeNote() が返す説明。キーは placeNote に渡す名（町は HOUSES、郭は KURUWA のキー）。
-const houses = (count) => n(
-  `In Kaei 1 (1848) there were ${count} houses.`,
-  `嘉永元年（1848年）的户数为${count}户。`,
+const town = (count, en, zh) => n(
+  `In Kaei 1 (1848) there were ${count} houses. ${en}`,
+  `嘉永元年（1848年）的户数为${count}户。${zh}`,
 );
 
 export const PLACE_NOTE_I18N = {
-  谷越町: houses(60),
-  足利町: houses(73),
-  台宿町: houses(90),
-  連雀町: houses(45),
-  竪町: houses(54),
-  材木町: houses(49),
-  鍛冶町: houses(28),
-  本紺屋町: houses(55),
-  新紺屋町: houses(50),
-  片町: houses(21),
-  並木町: houses(30),
-  塚場町: houses(109),
-  大工町: houses(18),
-  肴町: houses(24),
-  横町: houses(24),
-  鞘町: houses(34),
-  木挽町: houses(22),
-  目車町: houses(58),
-  加法師: houses(40),
-  給田地: houses(39),
+  谷越町: town(60, 'Merchant street north of Edo-guchi and one of the six-day market venues, with a horse-trading yard inside the south moat.', '江户口门北侧的商街，为六斋市会场之一，南端外堀内侧曾设马寄场。'),
+  足利町: town(73, 'Along the Nikko-waki-okan north of Otsuji; home to the Honjin and one of the six-day market venues.', '大辻以北日光胁往还沿线，设有本阵，也是六斋市会场之一。'),
+  台宿町: town(90, 'Sano-guchi stood at its north end, and a lively late-Edo dining teahouse stood beside Koyanagi-no-Shimizu to the south.', '北端有佐野口门，南端小柳之清水池畔幕末曾有兴盛的料理茶屋。'),
+  連雀町: town(45, 'Birthplace of Tatebayashi\'s six-day market (revived in 1585), where peddlers carried goods on renjaku frames and enshrined the market deity.', '天正13年六斋市复兴的发祥地，商贩以连尺背负货物沿路摆摊并祀有市神。'),
+  竪町: town(54, 'Main east-west avenue west of Otsuji and a six-day market venue; home to the Arai family (cotton wholesalers, brewers, town elders).', '大辻西侧主干道及六斋市会场之一，棉布批发兼酿酒的町年寄荒井家居住于此。'),
+  材木町: town(49, 'Traditionally home to lumber wholesalers and timber merchants; an Enpo 9 record also notes four sawyers.', '相传为木材批发商与木材商居住之町，延宝9年亦载有4名锯木匠。'),
+  鍛冶町: town(28, 'An early Edo record lists 11 blacksmiths among 29 households; Kanayama Shrine stood to the south and Izumiya near the center.', '《先规之次第觉书》载29户中有11名铁匠，南侧有金山神社，中段有和泉屋。'),
+  本紺屋町: town(55, 'Quarter of dyers, with Marukiya sake brewery on the south side and tutelary Nogi Shrine.', '染匠聚居之町，南侧有丸木屋酿酒坊，并有镇守野木神社。'),
+  新紺屋町: town(50, 'Western extension of the dyers\' quarter, with its tutelary Shinmei-gu (today\'s Daijingu Shrine).', '自本绀屋町向西延伸的染坊之町，祀有镇守神明宫（今太神宫）。'),
+  片町: town(21, 'One-sided street along the moat outside Ote-mon, with the freight agent (Toiya) and headman Usui family near its center.', '大手门外护城河西岸的单侧街，中段有免役问屋与名主臼井家。'),
+  並木町: town(30, 'Approach to Ote-mon; home to town elder Miyasugi family, Mimasuya confectionery tradition, and Namiki (Daruma) Inari Shrine.', '通往大手门之街，有町年寄宫杉家、三枡屋点心铺传承及东南端的并木稻荷（达摩稻荷）。'),
+  塚場町: town(109, 'Largest town in the castle town (109 houses) leading to Ota-guchi, lined with Sotoku-in, Hosen-ji, Joko-ji, and Jisho-in.', '通往太田口门的城下最大之町（109户），沿线分布惣德院、法泉寺、常光寺、自性院。'),
+  大工町: town(18, 'An early Edo record lists 17 carpenters among 18 households; 16 carpenters were recorded across the castle town in 1846.', '《先规之次第觉书》载18户中17户为木匠，弘化3年全城下町木匠共16人。'),
+  肴町: town(24, 'Back street of fishmongers east of Yagoe-cho; a Tenpo 7 record notes fish deliveries by Minatoya Kichizo.', '谷越町东侧的鱼商后街，天保7年载有凑屋吉藏进纳鱼货。'),
+  横町: town(24, 'Back street west of the main avenue (Tsukaba-yokocho and Shin-yokocho); renamed Kokucho in 1874 (Edo rice shops unconfirmed).', '本町通西侧后街（塚场横町、新横町），明治7年改称石町（江户期米铺未确认）。'),
+  鞘町: town(34, 'Quarter of scabbard makers, polishers, metal-fittings makers, and hilt wrappers, with the prison compound to its west.', '鞘师、研屋、金具屋、柄卷屋等刀装具职人聚居之町，西侧设有牢屋敷。'),
+  木挽町: town(22, 'Quarter of sawyers (2 sawyers across the castle town in 1846), with Atago Shrine at its western end.', '锯木匠居住之町（弘化3年全城下町锯木匠2人），西端为爱宕神社。'),
+  目車町: town(58, 'Koizumi-guchi stood at its south end, with the Shoda family residence on the street and Kakuo-ji at the northeast.', '南端有小泉口门，街上有米谷当铺正田家，东北端有觉应寺。'),
+  加法師: town(40, 'Kaboshi-guchi stood at its east end, along with the retainers\' tutelary Kaboshi Tenno Shrine.', '东端有加法师口门，并有藩士镇守加法师天王社。'),
+  給田地: town(39, 'Suburb (Shitamachi) along the highway outside Edo-guchi, granted to town inspectors Aoyama and Kodera.', '江户口门外日光胁往还沿线的下町，为町检断青山、小寺两家的给田地。'),
   本城: n(
     'This is the Honmaru (Main Bailey). It had the Main Bailey Gate to the south, a two-story turret at the northeast corner and an unhulled-rice storehouse inside. Its recorded area is about 2,000 tsubo.',
     '即本丸。南面有本城门，东北角有二重橹，内部有稻谷仓。记载的面积约为2,000坪。',

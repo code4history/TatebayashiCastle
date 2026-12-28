@@ -1,0 +1,602 @@
+{
+ "version": 1,
+ "_comment": "手続きで作ったテクスチャの一覧（python -m materials.gen が書く。手で直さない）。絵は自然な向き（上が高い側・棟の側・北）。UV は m 単位で v が上へ増える前提なので、three.js の TextureLoader（flipY = true の既定）なら、そのまま合う。GLB に埋めるとき（flipY = false）は、絵を上下に返して埋める（model3d/materials_ext.py がそうする）。materials は、材料の名前 → 使う絵・1 枚の大きさ（m）・色の倍率（リニア光。null は絵のまま）。",
+ "total_bytes": 2778230,
+ "textures": {
+  "roof_tile": {
+   "file": "roof_tile_v2.png",
+   "px": 512,
+   "uv_m": 2.16,
+   "kind": "roof",
+   "seed": 101,
+   "bytes": 189235,
+   "mean_srgb": [
+    98,
+    100,
+    102
+   ],
+   "seam": 0.662,
+   "sha256": "3c1bcd383327ada635f2a6218455bb7790f1a45491930f241e812596f33cd31c"
+  },
+  "roof_shingle": {
+   "file": "roof_shingle_v2.png",
+   "px": 512,
+   "uv_m": 1.28,
+   "kind": "roof",
+   "seed": 102,
+   "bytes": 175329,
+   "mean_srgb": [
+    130,
+    119,
+    108
+   ],
+   "seam": 0.901,
+   "sha256": "58965f81af07ebdfaad652a63fd0d7699b9bccf013c4ff580f0168fd0fcdc7d0"
+  },
+  "roof_board": {
+   "file": "roof_board_v2.png",
+   "px": 512,
+   "uv_m": 2.4,
+   "kind": "roof",
+   "seed": 103,
+   "bytes": 185709,
+   "mean_srgb": [
+    118,
+    108,
+    97
+   ],
+   "seam": 0.984,
+   "sha256": "93beb764757eb71ba70233ffb4587d8682668a91d1ccdd3808c6932aa847c3de"
+  },
+  "roof_board_stone": {
+   "file": "roof_board_stone_v2.png",
+   "px": 512,
+   "uv_m": 2.4,
+   "kind": "roof",
+   "seed": 103,
+   "bytes": 182830,
+   "mean_srgb": [
+    118,
+    108,
+    98
+   ],
+   "seam": 1.057,
+   "sha256": "ab716744523166f5873541a4ba7365d13f4f09b037f1a981d0aacfd2288fd68e"
+  },
+  "roof_thatch": {
+   "file": "roof_thatch_v2.png",
+   "px": 256,
+   "uv_m": 2.0,
+   "kind": "roof",
+   "seed": 105,
+   "bytes": 49713,
+   "mean_srgb": [
+    124,
+    110,
+    86
+   ],
+   "seam": 0.877,
+   "sha256": "29d8c8169b019f21c4baf9093d5c81db82cb9fc6509c4f2bd76b1eba0a6a03f5"
+  },
+  "wall_plaster": {
+   "file": "wall_plaster_v2.png",
+   "px": 256,
+   "uv_m": 3.0,
+   "kind": "wall",
+   "seed": 201,
+   "bytes": 30458,
+   "mean_srgb": [
+    228,
+    225,
+    216
+   ],
+   "seam": 0.867,
+   "sha256": "b53a58b99310f7887ac981db4f2ced73e2b7173e912b9cc106ccd92450a6db8e"
+  },
+  "wall_shinkabe": {
+   "file": "wall_shinkabe_v2.png",
+   "px": 512,
+   "uv_m": 3.636,
+   "kind": "wall_fixed",
+   "seed": 202,
+   "bytes": 146872,
+   "mean_srgb": [
+    174,
+    164,
+    150
+   ],
+   "seam": 0.936,
+   "sha256": "06d3db5ce8414c7a4accf99e45d4f72be688aa1f7c6016dbbe77bacbe66696df"
+  },
+  "wall_board": {
+   "file": "wall_board_v2.png",
+   "px": 512,
+   "uv_m": 1.818,
+   "kind": "wall",
+   "seed": 203,
+   "bytes": 109572,
+   "mean_srgb": [
+    116,
+    97,
+    78
+   ],
+   "seam": 1.054,
+   "sha256": "add42d81f21cd0f1d8f9173ab56dcfe33790b1f11b476ec78523f2282727db95"
+  },
+  "wall_earth": {
+   "file": "wall_earth_v2.png",
+   "px": 256,
+   "uv_m": 3.0,
+   "kind": "wall",
+   "seed": 204,
+   "bytes": 46390,
+   "mean_srgb": [
+    178,
+    158,
+    122
+   ],
+   "seam": 0.898,
+   "sha256": "b958614f63917802db83d692dbe9d60fe1c8c10d61e5789f8a27c03c0bbb3649"
+  },
+  "fence_board": {
+   "file": "fence_board_v2.png",
+   "px": 256,
+   "uv_m": 1.818,
+   "kind": "wall",
+   "seed": 205,
+   "bytes": 48576,
+   "mean_srgb": [
+    110,
+    93,
+    75
+   ],
+   "seam": 0.939,
+   "sha256": "a15853fe95c9eabebeda549890cf157b82479b9c452014d7b6618efab37724e0"
+  },
+  "wall_stone": {
+   "file": "wall_stone_v2.png",
+   "px": 512,
+   "uv_m": 4.0,
+   "kind": "wall",
+   "seed": 301,
+   "bytes": 197329,
+   "mean_srgb": [
+    124,
+    124,
+    119
+   ],
+   "seam": 0.651,
+   "sha256": "2c0ed4066b4fd3bc0fdc70eb7ce1a3e12e82e67aec4ef141bfc4fa28210ec825"
+  },
+  "wall_dobei": {
+   "file": "wall_dobei_v2.png",
+   "px": 512,
+   "uv_m": 3.636,
+   "kind": "wall_fixed",
+   "seed": 302,
+   "bytes": 144733,
+   "mean_srgb": [
+    216,
+    212,
+    203
+   ],
+   "seam": 0.982,
+   "sha256": "b5cdc8cc376edf2573ecedddea408065f388c1423468ee093b78b165e3222687"
+  },
+  "wall_dobei_plain": {
+   "file": "wall_dobei_plain_v2.png",
+   "px": 512,
+   "uv_m": 3.636,
+   "kind": "wall_fixed",
+   "seed": 302,
+   "bytes": 147578,
+   "mean_srgb": [
+    220,
+    216,
+    206
+   ],
+   "seam": 0.982,
+   "sha256": "58f2369d019f52124b4f2a2a0bf315d757b03ecbe65bed810d538a42a0504708"
+  },
+  "wall_dobei_koshi": {
+   "file": "wall_dobei_koshi_v2.png",
+   "px": 512,
+   "uv_m": 3.636,
+   "kind": "wall_fixed",
+   "seed": 303,
+   "bytes": 128203,
+   "mean_srgb": [
+    160,
+    150,
+    138
+   ],
+   "seam": 0.966,
+   "sha256": "7151c214e0b7f43a0fd31c52c78972cd5dcf8bac4b6ec4afef9f04034765d429"
+  },
+  "road_soil": {
+   "file": "road_soil_v2.png",
+   "px": 512,
+   "uv_m": 6.0,
+   "kind": "ground",
+   "seed": 401,
+   "bytes": 184319,
+   "mean_srgb": [
+    173,
+    155,
+    127
+   ],
+   "seam": 0.903,
+   "sha256": "52632bdcde57ee49f196c160c2ed44b0d1225c41bc3532ad786d2e9317b1f449"
+  },
+  "ground_gravel": {
+   "file": "ground_gravel_v2.png",
+   "px": 512,
+   "uv_m": 4.0,
+   "kind": "ground",
+   "seed": 402,
+   "bytes": 223646,
+   "mean_srgb": [
+    166,
+    157,
+    144
+   ],
+   "seam": 0.939,
+   "sha256": "4cad6dca9a9584087bc99c700dee2a86815a27162e3e5a4bf4c1b705073a3b2e"
+  },
+  "rampart_grass": {
+   "file": "rampart_grass_v2.png",
+   "px": 512,
+   "uv_m": 6.0,
+   "kind": "ground",
+   "seed": 403,
+   "bytes": 223215,
+   "mean_srgb": [
+    98,
+    110,
+    60
+   ],
+   "seam": 0.897,
+   "sha256": "af55014600a7f8b74f6773d8cf29f5565cae1ba8569d997d84b17ce76bf34c0b"
+  },
+  "ground_grass": {
+   "file": "ground_grass_v2.png",
+   "px": 512,
+   "uv_m": 5.0,
+   "kind": "ground",
+   "seed": 404,
+   "bytes": 221365,
+   "mean_srgb": [
+    104,
+    116,
+    64
+   ],
+   "seam": 0.883,
+   "sha256": "a762fe8d1b6ede78ce1f11d122f92229097c284dfa60b959c06a8a40289e65ca"
+  },
+  "water": {
+   "file": "water_v2.png",
+   "px": 256,
+   "uv_m": 8.0,
+   "kind": "ground",
+   "seed": 405,
+   "bytes": 42623,
+   "mean_srgb": [
+    78,
+    112,
+    98
+   ],
+   "seam": 0.704,
+   "sha256": "df1b90b06819a0bfa7b77c8a45326126c5c7f63cb7d6e20f747a0529d33efe87"
+  },
+  "hedge": {
+   "file": "hedge_v2.png",
+   "px": 256,
+   "uv_m": 2.0,
+   "kind": "wall",
+   "seed": 406,
+   "bytes": 52483,
+   "mean_srgb": [
+    76,
+    96,
+    56
+   ],
+   "seam": 0.927,
+   "sha256": "ad5084c1b013e69a1799f0ed8e60ab69b08913cde904fc10a065166c3201ed86"
+  },
+  "bridge_deck": {
+   "file": "bridge_deck_v2.png",
+   "px": 256,
+   "uv_m": 2.4,
+   "kind": "deck",
+   "seed": 407,
+   "bytes": 48052,
+   "mean_srgb": [
+    104,
+    86,
+    70
+   ],
+   "seam": 0.742,
+   "sha256": "333e768dff4e05b38986990c032be7b9b5551aa9bd6c3c28c7e5587795ca8ca3"
+  }
+ },
+ "materials": {
+  "roof_tile": {
+   "texture": "roof_tile",
+   "uv_m": 2.16,
+   "kind": "roof",
+   "tint_linear": null
+  },
+  "roof_shingle": {
+   "texture": "roof_shingle",
+   "uv_m": 1.28,
+   "kind": "roof",
+   "tint_linear": null
+  },
+  "roof_board": {
+   "texture": "roof_board",
+   "uv_m": 2.4,
+   "kind": "roof",
+   "tint_linear": null
+  },
+  "roof_board_stone": {
+   "texture": "roof_board_stone",
+   "uv_m": 2.4,
+   "kind": "roof",
+   "tint_linear": null
+  },
+  "roof_thatch": {
+   "texture": "roof_thatch",
+   "uv_m": 2.0,
+   "kind": "roof",
+   "tint_linear": null
+  },
+  "wall_plaster": {
+   "texture": "wall_plaster",
+   "uv_m": 3.0,
+   "kind": "wall",
+   "tint_linear": null
+  },
+  "wall_shinkabe": {
+   "texture": "wall_shinkabe",
+   "uv_m": 3.636,
+   "kind": "wall_fixed",
+   "tint_linear": null
+  },
+  "wall_board": {
+   "texture": "wall_board",
+   "uv_m": 1.818,
+   "kind": "wall",
+   "tint_linear": null
+  },
+  "wall_earth": {
+   "texture": "wall_earth",
+   "uv_m": 3.0,
+   "kind": "wall",
+   "tint_linear": null
+  },
+  "fence_board": {
+   "texture": "fence_board",
+   "uv_m": 1.818,
+   "kind": "wall",
+   "tint_linear": null
+  },
+  "wall_stone": {
+   "texture": "wall_stone",
+   "uv_m": 4.0,
+   "kind": "wall",
+   "tint_linear": null
+  },
+  "wall_dobei": {
+   "texture": "wall_dobei",
+   "uv_m": 3.636,
+   "kind": "wall_fixed",
+   "tint_linear": null
+  },
+  "wall_dobei_plain": {
+   "texture": "wall_dobei_plain",
+   "uv_m": 3.636,
+   "kind": "wall_fixed",
+   "tint_linear": null
+  },
+  "wall_dobei_koshi": {
+   "texture": "wall_dobei_koshi",
+   "uv_m": 3.636,
+   "kind": "wall_fixed",
+   "tint_linear": null
+  },
+  "road_soil": {
+   "texture": "road_soil",
+   "uv_m": 6.0,
+   "kind": "ground",
+   "tint_linear": null
+  },
+  "ground_gravel": {
+   "texture": "ground_gravel",
+   "uv_m": 4.0,
+   "kind": "ground",
+   "tint_linear": null
+  },
+  "rampart_grass": {
+   "texture": "rampart_grass",
+   "uv_m": 6.0,
+   "kind": "ground",
+   "tint_linear": null
+  },
+  "ground_grass": {
+   "texture": "ground_grass",
+   "uv_m": 5.0,
+   "kind": "ground",
+   "tint_linear": null
+  },
+  "water": {
+   "texture": "water",
+   "uv_m": 8.0,
+   "kind": "ground",
+   "tint_linear": null
+  },
+  "hedge": {
+   "texture": "hedge",
+   "uv_m": 2.0,
+   "kind": "wall",
+   "tint_linear": null
+  },
+  "bridge_deck": {
+   "texture": "bridge_deck",
+   "uv_m": 2.4,
+   "kind": "deck",
+   "tint_linear": null
+  },
+  "ground_soil": {
+   "texture": "road_soil",
+   "uv_m": 6.0,
+   "kind": "ground",
+   "tint_linear": [
+    0.6082,
+    0.6365,
+    0.5511
+   ]
+  },
+  "moat_bed": {
+   "texture": "road_soil",
+   "uv_m": 6.0,
+   "kind": "ground",
+   "tint_linear": [
+    0.2122,
+    0.2977,
+    0.2886
+   ]
+  },
+  "block_town": {
+   "texture": "road_soil",
+   "uv_m": 6.0,
+   "kind": "ground",
+   "tint_linear": [
+    0.6573,
+    0.681,
+    0.6523
+   ]
+  },
+  "block_jisha": {
+   "texture": "road_soil",
+   "uv_m": 6.0,
+   "kind": "ground",
+   "tint_linear": [
+    0.5166,
+    0.6257,
+    0.5511
+   ]
+  },
+  "block_goyochi": {
+   "texture": "road_soil",
+   "uv_m": 6.0,
+   "kind": "ground",
+   "tint_linear": [
+    0.5613,
+    0.6149,
+    0.5274
+   ]
+  },
+  "block_plain": {
+   "texture": "road_soil",
+   "uv_m": 6.0,
+   "kind": "ground",
+   "tint_linear": [
+    0.5342,
+    0.6475,
+    0.5511
+   ]
+  },
+  "plaza_soil": {
+   "texture": "road_soil",
+   "uv_m": 6.0,
+   "kind": "ground",
+   "tint_linear": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "machiya_wall": {
+   "texture": "wall_board",
+   "uv_m": 1.818,
+   "kind": "wall",
+   "tint_linear": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "wall_board_dark": {
+   "texture": "wall_board",
+   "uv_m": 1.818,
+   "kind": "wall",
+   "tint_linear": [
+    0.2936,
+    0.2873,
+    0.3444
+   ]
+  },
+  "tree_leaf": {
+   "texture": "hedge",
+   "uv_m": 2.0,
+   "kind": "wall",
+   "tint_linear": [
+    0.7538,
+    0.7579,
+    0.8066
+   ]
+  },
+  "field_soil": {
+   "texture": "road_soil",
+   "uv_m": 6.0,
+   "kind": "ground",
+   "tint_linear": [
+    0.6082,
+    0.5833,
+    0.4598
+   ]
+  },
+  "field_ridge": {
+   "texture": "road_soil",
+   "uv_m": 6.0,
+   "kind": "ground",
+   "tint_linear": [
+    0.4993,
+    0.431,
+    0.3405
+   ]
+  },
+  "paddy_soil": {
+   "texture": "road_soil",
+   "uv_m": 6.0,
+   "kind": "ground",
+   "tint_linear": [
+    0.7733,
+    0.8509,
+    0.7929
+   ]
+  },
+  "crop_leaf": {
+   "texture": "hedge",
+   "uv_m": 2.0,
+   "kind": "wall",
+   "tint_linear": [
+    1.7633,
+    1.4931,
+    1.2964
+   ]
+  },
+  "bamboo_leaf": {
+   "texture": "hedge",
+   "uv_m": 2.0,
+   "kind": "wall",
+   "tint_linear": [
+    2.0749,
+    1.7231,
+    1.3776
+   ]
+  }
+ },
+ "public_version": "v2",
+ "license": "CC0-1.0"
+}
