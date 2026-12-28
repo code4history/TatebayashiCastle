@@ -116,7 +116,7 @@
   "void_ratio_mosaic": 0.0221,
   "void_fill": "いちばん近い値のある画素",
   "requests_this_run": 0,
-  "cache": "/mnt/data/kohei/zcode/mwg-work/tatebayashi-fukugen/dl/gsi_dem",
+  "cache": "dl/gsi_dem",
   "treatment": {
    "work_res_m": 4.0,
    "median_radius_m": 24.0,
