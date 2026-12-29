@@ -5,6 +5,7 @@ import { fishGeometry, driedGeometry, fishCounter } from './fish.js';
 import { dyeFront, boltGeometry, skeinGeometry } from './dye.js';
 import { craftFront, isCraftTrade, sawBladeGeometry, moundGeometry, shavingGeometry, katanaGeometry, sickleGeometry } from './crafts.js';
 import { frontage } from './frontage.js';
+import { WIND_GLSL } from './wind.js';
 
 const cloths = [0x233f53, 0x2f536b, 0x7e4336, 0x635067, 0x575e48, 0x9e7843];
 const timber = 0x583a29, dark = 0x39271f, cedar = 0x976340;
@@ -115,6 +116,34 @@ function glowMaterial() {
   return new THREE.MeshBasicMaterial({ map, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide });
 }
 
+/** 布が風になびく（暖簾）。上の縁は竿に留まり、下ほど大きく、風の向き（東）へ振れて、はためく。uWind は、町の材料と同じ値を見る。 */
+function windy(material, wind) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uWind = wind;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `${WIND_GLSL}\n#include <common>`).replace('#include <project_vertex>', /* glsl */ `
+      vec4 mvPosition = vec4(transformed, 1.);
+      #ifdef USE_INSTANCING
+        mvPosition = instanceMatrix * mvPosition;
+        vec3 tbO = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz, tbN = normalize((modelMatrix * instanceMatrix * vec4(0., 0., 1., 0.)).xyz);
+        float tbLen = length((instanceMatrix * vec4(0., 1., 0., 0.)).xyz), tbK = clamp(.5 - position.y, 0., 1.);
+      #else
+        vec3 tbO = vec3(0.), tbN = vec3(0., 0., 1.);
+        float tbLen = 1., tbK = 0.;
+      #endif
+      mvPosition = modelMatrix * mvPosition;
+      float tbG = tbWind(vec2(tbO.x, -tbO.z));
+      // 布の面に当たる風は、面の表か裏へ押す。面に沿う風は、横へ流して波打たせる
+      float tbA = clamp((tbN.x * .95 + .12 * sin(uWind.z * 1.7 + tbO.x)) * tbG * 1.25 + .09 * tbG * sin(uWind.z * (5. + 3. * tbG) - tbK * 3.1 + tbO.x * 2.3 + tbO.z), -1.15, 1.15);
+      float tbR = tbK * tbLen;
+      mvPosition.xyz += tbN * (tbR * sin(tbA) + .05 * tbG * tbK * sin(uWind.z * 7.3 - tbK * 5. + position.x * 4. + tbO.z * 1.9));
+      mvPosition.y += tbR * (1. - cos(tbA));
+      mvPosition.x += (1. - abs(tbN.x)) * tbR * .3 * tbG;
+      mvPosition = viewMatrix * mvPosition;
+      gl_Position = projectionMatrix * mvPosition;`);
+  };
+  return material;
+}
+
 // 大きさ・色の違う同じ形をまとめ、種類ごとに一度で描く。
 class Batch {
   constructor(group, geometry, material, cast = true) {
@@ -153,7 +182,9 @@ class Batch {
 export const frontSeed = (f) => Math.abs(Math.round(f.x * 371 + f.y * 113));
 
 export class Street {
-  constructor(scene) {
+  /** @param wind 風の値（materials.js の uniforms.uWind）。無ければ、布は動かない */
+  constructor(scene, wind = { value: new THREE.Vector4(0, 0, 0, 0) }) {
+    this.wind = wind;
     this.group = new THREE.Group();
     scene.add(this.group);
     const mat = new THREE.MeshLambertMaterial();
@@ -170,7 +201,7 @@ export class Street {
       glow: new Batch(this.group, new THREE.PlaneGeometry(), glowMaterial(), false),
       pane: new Batch(this.group, new THREE.PlaneGeometry(), pane, false),
       box: new Batch(this.group, box, mat),
-      cloth: new Batch(this.group, fabric(), cloth),
+      cloth: new Batch(this.group, fabric(), windy(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), wind)), // 暖簾
       bolt: new Batch(this.group, boltGeometry(), cloth),
       dried: new Batch(this.group, driedGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
       fish: new Batch(this.group, fishGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
@@ -211,7 +242,7 @@ export class Street {
     }
     for (const f of this.fronts) {
       if (f.trade && !isCraftTrade(f.trade) && !this.batches['mark-' + f.trade]) {
-        this.batches['mark-' + f.trade] = new Batch(this.group, fabric(), curtain(f.trade));
+        this.batches['mark-' + f.trade] = new Batch(this.group, fabric(), windy(curtain(f.trade), this.wind));
       }
     }
     this.last = null;

@@ -118,10 +118,12 @@ export function kindOfObject(o) {
   if (t.startsWith('grave')) return 'landmark';
   if (/^\S+(寺|院)\s/.test(name) || t.startsWith('temple.')) return 'temple_part';
   if (t === 'lot.temple') return MAIN_TEMPLES.has(key) ? 'maintemple' : 'temple';
+  if (t === 'lot.samurai' && /部屋$/.test(name)) return 'public'; // 人の名が並ぶ区画に、区画の名がある所（中間部屋）
   if (t === 'lot.samurai' || t === 'building.samurai_house') return 'samurai';
   if (/^(番所|木戸守)/.test(name)) return 'minor';
   if (t === 'building.nagaya') return 'nagaya';
   if (t === 'lot.machiya') {
+    if (/(寺|院|庵)$/.test(key)) return 'temple'; // 嘉永図に名のある院（多門院）の敷地。寺の名札にして、絵図の字とまとめる
     if (/大店|正田/.test(name)) return 'landmark';
     return /の家$/.test(name) ? 'officer' : 'machiya';
   }
@@ -171,6 +173,23 @@ const FAMILY = {
   mouth: 'gate', maingate: 'gate', gate: 'gate', temple: 'temple', maintemple: 'temple', landmark: 'public', public: 'public', minor: 'public', tiny: 'public',
   officer: 'public', castle: 'public', goten: 'public', turret: 'turret', bridge: 'bridge', town: 'town', street: 'street', kuruwa: 'kuruwa', water: 'water',
 };
+/** 寺社の名札になる種類（敷地・社殿）。 */
+const SHRINES = new Set(['temple', 'maintemple', 'temple_part']);
+/** 社の名の、終わりの「社」「神社」「宮」などを外した形（「金毘羅」と「金毘羅社」・「愛宕社」と「愛宕神社」を、同じ社とみる）。 */
+const shrineStem = (key) => String(key).replace(/(神社|両社|権現|社|宮)$/, '');
+/** 寺の名（寺・院・庵・坊で終わる）。絵図の短い字（天王・八幡・愛宕）とは違い、同じ名の物にだけ結ぶ。 */
+const templeName = (key) => /(寺|院|庵|坊)$/.test(key);
+/**
+ * 名のはじめの語（「長良神社 本殿（代官町）」の「長良神社」）の、社の名としての形の候補。寺の名なら空（寺と、その本堂・山門は、joinParts が扱う）。
+ * 「山神社」は「山神＋社」とも「山＋神社」とも切れるので、終わりの外し方を全部試した形を並べる（「山神」と「山神社」・「長良社」と「長良神社」が合う）。
+ */
+const shrineHeads = (text) => {
+  const head = normName(String(text).replace(/（[^）]*）/g, '').trim().split(/\s+/)[0] || '');
+  if (!head || templeName(head)) return [];
+  const out = new Set([head]);
+  for (const tail of ['神社', '両社', '権現', '社', '宮']) if (head.endsWith(tail)) out.add(head.slice(0, -tail.length));
+  return [...out].filter((s) => s.length >= 2);
+};
 /** 絵図の字と物を結ぶ距離（m）。寺の字は、広い境内の中のどこかに書いてある。 */
 const LINK_M = { temple: 130, maintemple: 220, gate: 60, mouth: 90, maingate: 60, turret: 45 };
 
@@ -180,8 +199,8 @@ const LINK_M = { temple: 130, maintemple: 220, gate: 60, mouth: 90, maingate: 60
  * @param {Array} objects objects.json
  * @param {Array|null} notes label_notes.json（絵図の字の、別の読み・覚え・画素）
  * @returns {Array} 名札の並び。1 件は
- *   {text 出す字, full 正式な名, x, y, z, kind, group, rank, major 大事な名か, far, near, look, key 同じ名の印, n, object, readings[], person?}
- *   readings は、まとめた字の全部: {text, map, confidence, alt, px, note, category, x, y, n}
+ *   {text 出す字, full 正式な名, x, y, z, kind, group, rank, major 大事な名か, far, near, look, key 同じ名の印, n, object, readings[], names? 人の名の全部}
+ *   readings は、まとめた字の全部: {id, text, map, confidence, alt, px, note, category, x, y, n}
  */
 export function arrangeLabels(rows, objects, notes = null) {
   const byN = new Map((objects || []).map((o) => [o.n, o]));
@@ -201,9 +220,9 @@ export function arrangeLabels(rows, objects, notes = null) {
     if (!kind) continue;
     const alt = r.alt && r.alt.length ? r.alt : (note && note.alt) || [];
     entries.push({
-      text: String(r.text), key: normName(r.text), altKeys: alt.map(normName), x, y, z, kind, object,
+      text: String(r.text), key: normName(r.text), heads: shrineHeads(r.text), altKeys: alt.map(normName), x, y, z, kind, object,
       reading: object ? null : {
-        text: String(r.text), map: src.map || (note && note.map) || null, confidence: r.confidence ?? null,
+        id: r.id || null, text: String(r.text), map: src.map || (note && note.map) || null, confidence: r.confidence ?? null,
         alt, px: src.px || (note && note.px) || null,
         note: (note && note.note) || null, category: r.category, x, y,
       },
@@ -236,6 +255,8 @@ export function arrangeLabels(rows, objects, notes = null) {
   for (const list of groups.values()) items.push(makeItem(list));
   uniteTowns(items);
   addPersons(items);
+  dropCombined(items);
+  attachSects(items);
   joinParts(items);
   for (const it of items) it.major = it.rank >= MAJOR;
   return items;
@@ -248,13 +269,25 @@ function sameName(a, b, d) {
   const fa = FAMILY[a.kind];
   const reach = Math.max(MERGE_M[a.kind] || 0, MERGE_M[b.kind] || 0);
   const family = !!fa && fa === FAMILY[b.kind];
-  if (a.object && b.object) return a.key === b.key && family && d <= Math.min(reach, 60); // 物どうしは、同じ名の敷地が分かれているときだけ
+  // 物どうしは、同じ名の敷地が分かれているときだけ。社の敷地と、その中の同じ名の社殿（外加法師の天王）も、1 つにする
+  const shrines = SHRINES.has(a.kind) && SHRINES.has(b.kind);
+  // 敷地「金毘羅」と、その中の社殿「金毘羅社」・敷地「長良社」と「長良神社 本殿」（はじめの語が、終わりの「社」「神社」「宮」だけ違う名）
+  if (shrines && a.key !== b.key && d <= 60 && a.heads.some((h) => b.heads.includes(h))) return true;
+  if (a.object && b.object) {
+    if (a.object.main_of === b.object.id || b.object.main_of === a.object.id) return true; // 敷地と、その主の建物（牢屋敷と牢屋・木戸守長屋の敷地と棟）
+    return a.key === b.key && (family || shrines) && d <= Math.min(reach, 60);
+  }
   if (a.key === b.key) return family && d <= reach;
   // 読めない字（□）の混じる読みは、すぐそばの、読めた字と合う名に寄せる
   if (squares(a.key) || squares(b.key)) {
     const [bad, good] = squares(a.key) ? [a, b] : [b, a];
     if (squares(good.key) || d > 45 || good.kind === 'person' || good.kind === 'other') return false;
     return maybeSame(bad.key, good.key) || (!!bad.reading && bad.altKeys.includes(good.key));
+  }
+  // 絵図の短い字と長い字が、別々の物に結べたとき（字「イナリ」は敷地・字「夜明稲荷」は社殿）も、同じ社
+  if (shrines && own(a) && own(b) && d <= 40) {
+    const [s, l] = a.key.length < b.key.length ? [a.key, b.key] : [b.key, a.key];
+    if (s.length >= 2 && l.length > s.length && l.endsWith(s) && !templeName(s)) return true;
   }
   if (!family || own(a) && own(b)) return false;
   // 片方の「別の読み」が、もう片方の読みと同じ（自福院 ⇔ 地福院）
@@ -274,12 +307,15 @@ function sameName(a, b, d) {
 function linkObjects(entries, objects) {
   const named = [];
   for (const o of objects) {
-    if (!o.name || !Array.isArray(o.anchor) || /^(lot\.(samurai|machiya)|building\.(nagaya|samurai_house))$/.test(o.type)) continue;
+    if (!o.name || !Array.isArray(o.anchor)) continue;
     const kind = kindOfObject(o);
-    if (!kind) continue;
+    // 家中屋敷・町家・長屋は相手にしない（町家の扱いでも、寺の名の敷地は相手にする）
+    if (!kind || (/^(lot\.(samurai|machiya)|building\.(nagaya|samurai_house))$/.test(o.type) && kind !== 'temple')) continue;
     // かっこの中も、名の 1 つ（「内下馬門（不明門）」「学問所（造士書院。武術学校稽古所）」）
     const more = [...String(o.name).matchAll(/（([^）]*)）/g)].flatMap((m) => m[1].split(/[。・、]/)).map(normName).filter((k) => k.length >= 2);
-    named.push({ o, kind, key: normName(o.name), more, family: FAMILY[kind] || kind });
+    // 名を空白で分けた語（「愛宕神社 本殿」の「愛宕神社」・「自性院 薬師堂」の「薬師堂」）。絵図の短い字は、どの語とも比べる
+    const words = String(o.name).replace(/（[^）]*）/g, '').trim().split(/\s+/).map(normName).filter(Boolean);
+    named.push({ o, kind, key: normName(o.name), more, words, family: FAMILY[kind] || kind });
   }
   const bridges = objects.filter((o) => /^bridge\.(wooden|earthen)/.test(o.type) && Array.isArray(o.anchor));
   for (const e of entries) {
@@ -291,10 +327,20 @@ function linkObjects(entries, objects) {
       const d = Math.hypot(t.o.anchor[0] - e.x, t.o.anchor[1] - e.y);
       if (d > reach || (best && d >= best.d)) continue;
       if (t.family !== fam && t.family !== 'public' && fam !== 'public') continue;
-      const same = t.key === e.key || e.altKeys.includes(t.key) || t.more.includes(e.key)
+      // 寺社の字は、かっこの中の名には結ばない（「谷越町の天王（円蔵院）」のかっこは別名ではなく、在る場所。字「円蔵院」は寺の敷地に結ぶ）
+      const same = t.key === e.key || e.altKeys.includes(t.key) || (fam !== 'temple' && t.more.includes(e.key))
         || (e.kind === 'public' && d <= 45 && t.more.some((k) => partOf(e.key, k))) // 「武術学校稽古所」の字は、絵図では離れて書いてある
         || (e.kind === 'mouth' && t.kind === 'gate' && d <= 45 && t.key === e.key.replace(/口$/, '門')); // 秋元図の「加法師口」は、加法師門の所
       if (same) best = { d, o: t.o };
+    }
+    if (!best && fam === 'temple' && e.key.length >= 2 && !templeName(e.key)) {
+      // 絵図は社や堂の名を短く書く（字は「天王」「八マン」「アタゴ」「ヤクシ」・物は「外伴木の天王」「稲荷・八幡両社」「愛宕神社 本殿」「自性院 薬師堂」）。
+      // 同じ名の物が無いときだけ、その字を含む名の社・堂に結ぶ
+      for (const t of named) {
+        const d = Math.hypot(t.o.anchor[0] - e.x, t.o.anchor[1] - e.y);
+        if (d > 60 || (best && d >= best.d) || !SHRINES.has(t.kind) || !t.words.some((w) => w.includes(e.key))) continue;
+        best = { d, o: t.o };
+      }
     }
     if (!best && e.kind === 'bridge') {
       // 橋の字は、橋から離れた所に書いてある。いちばん近い橋に寄せる
@@ -318,18 +364,23 @@ function partOf(s, whole) {
 /** まとめた字の中から、出す字と場所を選ぶ。 */
 function makeItem(list) {
   const withObject = list.filter((e) => e.object);
-  const object = withObject.length ? withObject[0].object : (list.find((e) => e.linked) || {}).linked || null;
+  // 敷地と、その中の社殿をまとめたとき（金毘羅と金毘羅社）は、社殿の名と場所で出す
+  const solidFirst = (objs) => objs.find((o) => !/^lot\./.test(o.type)) || objs[0] || null;
+  const object = solidFirst(withObject.map((e) => e.object)) || solidFirst(list.filter((e) => e.linked).map((e) => e.linked));
+  const lot = object && object.main_of ? list.find((e) => e.object && e.object.id === object.main_of) : null; // 主の建物に立てる名札は、敷地の名で出す
   // 城の中の字は秋元図、町の字は嘉永図を先に見る（城下町は嘉永図・城内は秋元図から、という決めと同じ）
   const inTown = ['town', 'temple', 'maintemple', 'minor', 'landmark', 'officer', 'mouth'].includes(list[0].kind);
   const score = (e) => (e.reading ? (squares(e.key) ? 0 : 2) + (e.reading.confidence ?? 0.5) + ((e.reading.map === 'kaei') === inTown && (e.reading.confidence ?? 1) >= 0.6 ? 1 : 0) : 5);
   const main = [...list].sort((a, b) => score(b) - score(a) || a.x - b.x || a.y - b.y)[0];
   let kind = main.kind;
   for (const e of list) if (KINDS[e.kind].rank > KINDS[kind].rank && e.kind !== 'unread' && !squares(e.key)) kind = e.kind;
-  if (object) kind = kindOfObject(object) || kind; // 物に結べたら、物の種類（秋元図の「加法師口」の字は、加法師門の名札になる）
+  if (object) kind = kindOfObject(lot ? lot.object : object) || kind; // 物に結べたら、物の種類（秋元図の「加法師口」の字は、加法師門の名札になる）
+  // 絵図に字のある社・敷地のある社は、社殿に名札を立てても、寺社の名として遠くから出す（寺の中の建物の扱いにしない）
+  if (kind === 'temple_part' && list.some((e) => e.kind === 'temple' || e.kind === 'maintemple')) kind = 'temple';
   const spec = KINDS[kind];
   // 形のある物（門・櫓・建物・敷地の主屋）があれば、その場所に立てる。無ければ、字の書いてある所
   const solid = object && !/^(road|ground|water|rampart)/.test(object.type);
-  const text = object && object.name && !(main.key.length > normName(object.name).length && main.key.endsWith(normName(object.name))) ? object.name : main.text;
+  const text = lot ? lot.object.name : object && object.name && !(main.key.length > normName(object.name).length && main.key.endsWith(normName(object.name))) ? object.name : main.text;
   const readings = sortReadings(list.filter((e) => e.reading).map((e) => e.reading));
   const conf = main.reading ? main.reading.confidence : null;
   return {
@@ -384,40 +435,38 @@ function uniteTowns(items) {
 
 const sortReadings = (list) => list.sort((a, b) => (a.map === b.map ? 0 : a.map === 'kaei' ? -1 : 1) || (b.confidence ?? 0) - (a.confidence ?? 0));
 
-/** 屋敷・家の主の名（物の覚えに、人名:「…」か、役・「…」の形で入っている）。 */
-export function residentOf(object) {
-  const note = String((object && object.note) || '');
-  const m = note.match(/書いてある人名:「([^」]+)」/) || note.match(/^[^。「]{1,24}・「([^」]+)」/);
-  return m ? m[1].replace(/（.*$/, '') : null;
-}
-
 /**
- * 人の名の名札（はじめは出さない）。屋敷に結べた名は、屋敷の名札として 1 つにし、絵図の字のほうは、その屋敷にまとめる。
- * 「人の名」を入れると、家中屋敷の代わりに、主の名が出る。
+ * 人の名の名札（はじめは出さない）。だれをどの物の札に出すかは、objects.json の people で決まっている（model3d/residents.py）。
+ * - 敷地: 主の名を、その屋敷の名札として 1 つ出す。1 つの枠に 2 人の名が並んでいれば、2 人の名を「・」でつないで出す。「同居」の人は、札の中と、名前で探すときだけ
+ * - 長屋: 軒の上に、住む人の名を 1 人ずつ出す
+ * 絵図の字の名札は、people の label（字の id）で結んで、その物の名札にまとめる。町家の主は id が無いので、同じ名の、いちばん近い字をまとめる。
  */
 function addPersons(items) {
-  const persons = new Map(); // 同じ名の形 → 絵図の字の名札
-  for (const it of items) {
-    if (it.kind !== 'person') continue;
-    if (!persons.has(it.key)) persons.set(it.key, []);
-    persons.get(it.key).push(it);
-  }
+  const letters = items.filter((it) => it.kind === 'person');
+  const byId = new Map(letters.filter((it) => it.readings[0] && it.readings[0].id).map((it) => [it.readings[0].id, it]));
   const used = new Set();
+  const letterOf = (who, at) => {
+    const far = (p) => Math.hypot(p.x - at.x, p.y - at.y);
+    const key = `person|${normName(who.name)}`;
+    const hit = who.label ? byId.get(who.label) : letters.filter((p) => !used.has(p) && p.key === key && far(p) < 90).sort((a, b) => far(a) - far(b))[0];
+    if (!hit) return [];
+    used.add(hit);
+    return hit.readings;
+  };
+  const spec = KINDS.person;
   const add = [];
   for (const it of items) {
-    if (!it.object || !/^lot\.(samurai|machiya)$/.test(it.object.type)) continue;
-    const name = residentOf(it.object);
-    if (!name) continue;
-    const key = `person|${normName(name)}`;
-    const far = (p) => Math.hypot(p.x - it.x, p.y - it.y);
-    const same = (persons.get(key) || []).filter((p) => !used.has(p) && far(p) < 90).sort((a, b) => far(a) - far(b))[0];
-    if (same) used.add(same);
-    it.person = name;
-    const spec = KINDS.person;
-    add.push({
-      ...it, text: name, full: name, kind: 'person', group: 'person', rank: spec.rank + (it.kind === 'officer' ? 12 : 0), far: Math.max(spec.far, it.far),
-      look: 'small', key, readings: same ? [...same.readings] : [], category: 'person', unsure: false,
+    const people = (it.object && it.object.people) || [];
+    if (!people.length || it.kind === 'person') continue;
+    const label = (text, names, more) => add.push({
+      ...it, text, full: text, kind: 'person', group: 'person', rank: spec.rank + (it.kind === 'officer' ? 12 : 0), far: Math.max(spec.far, it.far),
+      look: 'small', key: `person|${normName(text)}`, readings: [], category: 'person', unsure: false, names, ...more,
     });
+    for (const w of people.filter((x) => x.role === 'unit')) label(w.name, [w.name], { x: w.xy[0], y: w.xy[1], readings: [...letterOf(w, it)] });
+    const own = people.filter((x) => x.role === 'head' || x.role === 'shared');
+    const guests = people.filter((x) => x.role === 'lodger');
+    if (!own.length) continue;
+    label(own.map((w) => w.name).join('・'), [...own, ...guests].map((w) => w.name), { readings: [...own, ...guests].flatMap((w) => letterOf(w, it)) });
   }
   const rest = items.filter((it) => !used.has(it));
   items.length = 0;
@@ -438,8 +487,8 @@ function joinParts(items) {
       whole.y = p.y;
       whole.mainPart = p.n;
       p.rank = whole.rank; // 本堂は、その寺の名の代わり
+      whole.near = 170; // 近くでは、寺の名の代わりに「本堂」を出す。本堂の名札の無い寺（鐘楼だけの応声寺）は、近くでも寺の名を出す
     }
-    whole.near = 170;
   }
   // 大手門（追手）は、外の門と内の門の 2 つでできている。遠くでは 1 つの名、近くでは 2 つの門の名を出す
   const ote = items.filter((it) => it.object && /^追手の(内|外)の門/.test(it.full));
@@ -456,6 +505,85 @@ function joinParts(items) {
       rank: spec.rank, far: spec.far, near: 170, look: spec.look, key: 'gate|大手門', whole: undefined, readings: [],
     });
   }
+}
+
+/**
+ * 2 つの名を「・」で並べた寺社の敷地（興蔵寺・愛宕社）は、それぞれの名札（興蔵寺・愛宕神社 本殿）がそばにあれば、敷地の名札を出さない。
+ * 敷地そのものは、地面をたたくと出る。
+ */
+function dropCombined(items) {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (!it.object || it.object.type !== 'lot.temple' || !/・/.test(it.full) || it.readings.length) continue;
+    const parts = String(it.full).replace(/（[^）]*）/g, '').split('・').map((s) => shrineStem(normName(s))).filter((s) => s.length >= 2);
+    const has = (stem) => items.some((o) => o !== it && SHRINES.has(o.kind) && Math.hypot(o.x - it.x, o.y - it.y) <= 150 && normName(String(o.full).split(/\s+/)[0]).includes(stem));
+    if (parts.length >= 2 && parts.every(has)) items.splice(i, 1);
+  }
+}
+
+/**
+ * 宗派の字（嘉永図が寺の名の右肩に小さく書く「禅宗」「真言宗」など）は、名札にしないで、その寺の名札に収める（sects）。
+ * どの寺の字かは、注記の覚え書き（「法泉寺の右肩の小書き」）の名で決める。覚え書きに名が無いときだけ、いちばん近い寺（80 m まで）。
+ * 名のある寺の名札が見つからない字は、そのまま残す（別の寺に付けない）。
+ */
+function attachSects(items) {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.kind !== 'other' || it.object || it.readings.length !== 1 || !/^.{1,4}宗$/.test(it.full)) continue;
+    const r = it.readings[0];
+    const m = /^(.+?)の(?:右肩|左肩|前|脇|横)の小書き/.exec(r.note || '');
+    const want = m ? normName(m[1]) : null;
+    let best = null;
+    for (const o of items) {
+      if (o === it) continue;
+      const d = Math.hypot(o.x - it.x, o.y - it.y);
+      // 覚え書きに名があれば、その名の名札だけ（跡地の名札でもよい。別の寺には付けない）。名が無ければ、いちばん近い寺
+      const ok = want
+        ? d <= 200 && (o.key.endsWith(`|${want}`) || o.readings.some((q) => normName(q.text) === want))
+        : d <= 80 && (o.kind === 'temple' || o.kind === 'maintemple');
+      if (ok && (!best || d < best.d)) best = { o, d };
+    }
+    if (!best) continue;
+    (best.o.sects ||= []).push({ text: it.full, map: r.map, note: r.note, confidence: r.confidence, x: r.x, y: r.y });
+    items.splice(i, 1);
+  }
+}
+
+/**
+ * 名札の出ない見どころに、名札を立てる。物に名が無い見どころ（町から推定して置いた店の見本。町家の敷地）は、物の名札が無いので、
+ * 見どころの側に書いた字（tag。無ければ、見どころの名のかっこを外したもの）で立てる。たたくと、その物と見どころの説明が出る。
+ * @param {Array} spots resolveSpots の結果
+ * @param {Array} items arrangeLabels の結果
+ * @returns {Array} 足す名札
+ */
+export function spotLabels(spots, items) {
+  const have = new Set();
+  for (const it of items) {
+    if (it.n) have.add(it.n);
+    if (it.mainPart) have.add(it.mainPart);
+  }
+  const spec = KINDS.officer;
+  const out = [];
+  // 高さは、いちばん近い名札に合わせる（名札の z は、その場所の標高つきの高さ。0 のままだと、標高 20 m ほどの町では地面の下になり、
+  // 見る向きによって、名札が建物から離れて流れて見える）
+  const heightAt = (x, y) => {
+    let best = null;
+    for (const it of items) {
+      if (!Number.isFinite(it.z) || !Number.isFinite(it.x) || !Number.isFinite(it.y)) continue;
+      const d = Math.hypot(it.x - x, it.y - y);
+      if (!best || d < best.d) best = { d, z: it.z };
+    }
+    return best ? best.z : 0;
+  };
+  for (const s of spots || []) {
+    if (!s.n || !s.object || s.id === 'castle' || s.legend || have.has(s.n)) continue;
+    const text = s.tag || String(s.name).replace(/（[^）]*）/g, '');
+    out.push({
+      text, full: s.name, x: s.x, y: s.y, z: heightAt(s.x, s.y), kind: 'officer', group: spec.group, rank: spec.rank, far: spec.far, near: 0, look: spec.look,
+      key: `spot|${s.id}`, unsure: false, major: false, n: s.n, object: s.object, readings: [], category: 'name', spot: s.id,
+    });
+  }
+  return out;
 }
 
 /** 切り替えの組ごとの件数。 */

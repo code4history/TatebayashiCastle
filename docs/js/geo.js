@@ -151,11 +151,6 @@ export function tileXYToLonLat(x, y, z) {
   return [(x / n) * 360 - 180, lat];
 }
 
-/** 度の 10 進 → 「36.24900°N 139.53900°E」の形。 */
-export function formatLonLat(lon, lat, digits = 5) {
-  return `北緯 ${lat.toFixed(digits)}°・東経 ${lon.toFixed(digits)}°`;
-}
-
 /** 現在の座標とカメラ距離（または歩行モード）に対応する Google Maps / OpenStreetMap の URL を返す。 */
 export function externalMapUrls(lon, lat, distM = 60, isWalk = false) {
   const z = isWalk ? 19 : Math.round(Math.max(14, Math.min(19, 24.5 - Math.log2(Math.max(20, distM || 60)))));

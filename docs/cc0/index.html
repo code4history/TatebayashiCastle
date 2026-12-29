@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>館林城・城下町 3D 復元（v2）CC0 オープンデータ</title>
+<title>館林城・城下町 3D 復元（v3）CC0 オープンデータ</title>
 <style>
   body { font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; line-height: 1.7; color: #1b1f24; max-width: 860px; margin: 0 auto; padding: 24px 18px 60px; }
   h1, h2 { border-bottom: 1px solid #d0d7de; padding-bottom: 6px; }
@@ -16,36 +16,36 @@
 </style>
 </head>
 <body>
-<h1>館林城・城下町 3D 復元（v2）CC0 オープンデータ</h1>
-<p>幕末（嘉永元年・1848 年）の館林城および城下町の 3D モデル（glTF 2.0 / GLB）と手続き生成テクスチャを、<strong><a href="CC0-1.0.txt">CC0 1.0 Universal</a></strong>（パブリックドメイン提供）で公開しています。</p>
+<h1>館林城・城下町 3D 復元（v3）CC0 オープンデータ</h1>
+<p>幕末（嘉永元年・1848 年）の館林城および城下町の 3D（地形・建物・道・木の glTF 2.0 / GLB と、ビューワーが作る人・小物の形）、テクスチャ、計算で作った音を、<strong><a href="CC0-1.0.txt">CC0 1.0 Universal</a></strong>（パブリックドメイン提供）で公開しています。人の声と咳だけは、再利用できません。</p>
 <p>
   <a class="btn" href="../">3D ビューワーを開く（最新版）</a>
-  <a class="btn" href="https://github.com/code4history/TatebayashiCastle/releases/tag/v2">GitHub Release (v2)</a>
+  <a class="btn" href="https://github.com/code4history/TatebayashiCastle/releases/tag/v3">GitHub Release (v3)</a>
 </p>
 
-<h2>ダウンロード（v2） / Downloads</h2>
+<h2>ダウンロード（v3） / Downloads</h2>
 <table>
   <thead><tr><th>ファイル / File</th><th>内容 / Contents</th><th>ライセンス</th></tr></thead>
   <tbody>
     <tr>
-      <td><a href="https://github.com/code4history/TatebayashiCastle/releases/download/v2/tatebayashi-castle-overview-v2.glb"><code>tatebayashi-castle-overview-v2.glb</code></a></td>
-      <td>全域概観 GLB（城郭・城下町・地形一式、約 36 MB）<br>Whole castle &amp; town overview GLB</td>
+      <td><a href="https://github.com/code4history/TatebayashiCastle/releases/download/v3/tatebayashi-castle-overview-v3.glb"><code>tatebayashi-castle-overview-v3.glb</code></a></td>
+      <td>全域概観 GLB（城郭・城下町・地形一式、約 39 MB）<br>Whole castle &amp; town overview GLB</td>
       <td><a href="CC0-1.0.txt">CC0 1.0</a></td>
     </tr>
     <tr>
-      <td><a href="https://github.com/code4history/TatebayashiCastle/releases/download/v2/tatebayashi-castle-textures-v2.zip"><code>tatebayashi-castle-textures-v2.zip</code></a></td>
-      <td>手続き生成テクスチャ PNG 全 21 種（<code>*_v2.png</code>）＋ <code>manifest.json</code>（約 2.7 MB）<br>All 21 procedural PNG textures &amp; manifest</td>
+      <td><a href="https://github.com/code4history/TatebayashiCastle/releases/download/v3/tatebayashi-castle-textures-v3.zip"><code>tatebayashi-castle-textures-v3.zip</code></a></td>
+      <td>テクスチャ PNG 全 23 種（<code>*_v3.png</code>）＋ <code>manifest.json</code><br>All 23 PNG textures &amp; manifest</td>
       <td><a href="CC0-1.0.txt">CC0 1.0</a></td>
     </tr>
     <tr>
-      <td><a href="https://github.com/code4history/TatebayashiCastle/releases/download/v2/tatebayashi-castle-tiles-v2.zip"><code>tatebayashi-castle-tiles-v2.zip</code></a></td>
-      <td>高精細 128 m タイル GLB 全 368 枚（<code>*_v2.glb</code>）＋遠景タイル＋座標・属性 JSON 一式<br>All 368 high-detail 128m GLB tiles, far tiles, and metadata JSON</td>
+      <td><a href="https://github.com/code4history/TatebayashiCastle/releases/download/v3/tatebayashi-castle-tiles-v3.zip"><code>tatebayashi-castle-tiles-v3.zip</code></a></td>
+      <td>高精細 128 m タイル GLB 全 368 枚（<code>*_v3.glb</code>）＋遠景タイル＋座標・属性 JSON 一式<br>All 368 high-detail 128m GLB tiles, far tiles, and metadata JSON</td>
       <td><a href="CC0-1.0.txt">CC0 1.0</a></td>
     </tr>
     <tr>
-      <td><a href="https://github.com/code4history/TatebayashiCastle/releases/download/v2/tatebayashi-castle-viewer-v2.html"><code>tatebayashi-castle-viewer-v2.html</code></a></td>
+      <td><a href="https://github.com/code4history/TatebayashiCastle/releases/download/v3/tatebayashi-castle-viewer-v3.html"><code>tatebayashi-castle-viewer-v3.html</code></a></td>
       <td>オフライン単一ファイル HTML ビューワー（ローカル保存してブラウザで開けます）<br>Standalone offline single-file HTML viewer</td>
-      <td>データ CC0 1.0 / three.js MIT</td>
+      <td>3D・テクスチャ・合成音 <a href="CC0-1.0.txt">CC0 1.0</a>／人の声と咳は再利用不可（No reuse of voices）／three.js MIT</td>
     </tr>
   </tbody>
 </table>
@@ -54,12 +54,13 @@
 <ul>
   <li>形式: glTF 2.0 バイナリ（<code>.glb</code>）、単位はメートル（m）、Y-up（+X=東、−Z=北、+Y=上）</li>
   <li>投影法: 原点 <code>lat0=36.249</code>, <code>lon0=139.539</code> の横メルカトル図法（GRS80・縮尺係数 1）</li>
-  <li>オンライン配信パス: <code>../data/v2/manifest.json</code> から各 <code>*_v2.glb</code> / <code>*_v2.png</code> へ直接アクセス可能</li>
+  <li>オンライン配信パス: <code>../data/v3/manifest.json</code> から各 <code>*_v3.glb</code> / <code>*_v3.png</code> へ直接アクセス可能</li>
 </ul>
 
 <div class="note">
   <strong>権利と帰属について / Rights &amp; Attribution:</strong><br>
-  GLB 形状・手続き生成テクスチャ・座標メタデータは CC0 1.0 です。描画ライブラリ <a href="../THREE-LICENSE.txt">three.js</a> は MIT ライセンス、地形の土台標高・重ね合わせ現代地図は国土地理院の公開データを利用しています。参照した古絵図・文献の原本画像は含まれません。
+  3D（地形・建物・人・小物）、テクスチャ、座標のデータ、計算で作った音は CC0 1.0 です。人の声・ざわめき・咳（<code>koe.bin</code> と、単一ファイル版の中の同じ音）は <a href="https://elevenlabs.io/">ElevenLabs</a> で作った素材で、再利用できません。描画ライブラリ <a href="../THREE-LICENSE.txt">three.js</a> は MIT ライセンス、地形の土台標高・重ね合わせ現代地図は国土地理院の公開データを利用しています。参照した古絵図・本・風俗画の原本画像は含まれません（<a href="https://github.com/code4history/TatebayashiCastle/blob/main/SOURCES.md">参照した資料の一覧</a>）。<br>
+  3D models (terrain, structures, people and props), textures, metadata and synthesized sounds are CC0 1.0. The voices, crowd murmur and coughs were generated with ElevenLabs and may not be reused.
 </div>
 </body>
 </html>

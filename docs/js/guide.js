@@ -4,7 +4,9 @@ import { $, el } from './dom.js';
 import { SPOT_GROUPS } from './spots.js';
 import { KINDS, normName } from './labelset.js';
 import { shortText } from './describe.js';
-import { t, getLang, SPOT_GROUP_I18N, localizeSpot } from './i18n.js';
+import { headline } from './headline.js';
+import { t, getLang, SPOT_GROUP_I18N, localizeHeadline, localizeSpot } from './i18n.js';
+import { localizeKind } from './card_i18n.js';
 
 /** はじめの説明。丈の低い画面（スマートフォンの横）では、more を出さずに、短い文にする（style.css の .more・.less）。 */
 function introContent() {
@@ -60,6 +62,25 @@ export class Guide {
     $('guide-prev').addEventListener('click', () => this._go(this.at - 1));
     $('guide-next').addEventListener('click', () => this._go(this.at + 1));
     $('guide-view').addEventListener('click', () => this.spot && this.onView(this.spot));
+    $('guide-replay').addEventListener('click', () => this.spot && this.onReplay && this.onReplay(this.spot));
+    this._fx = null;
+  }
+
+  /**
+   * 伝説の演出が、いま出ていない理由（'plain' 'evidence' 'map' 'town' 'far' 'wait'。出ていれば null）。伝説の説明に、その旨を出す。
+   */
+  setFx(reason) {
+    if (this._fx === reason) return;
+    this._fx = reason;
+    this._fxText();
+  }
+
+  _fxText() {
+    const box = $('guide-fx');
+    const s = this.spot;
+    const key = { plain: 'legendFxPlain', evidence: 'legendFxEvidence', map: 'legendFxMap', town: 'legendFxTown', far: 'legendFxFar', wait: 'legendFxWaiting' }[this._fx];
+    box.hidden = !s || !s.legend || !key;
+    box.textContent = box.hidden ? '' : t(key);
   }
 
   get spot() {
@@ -106,6 +127,7 @@ export class Guide {
     this.at = this.spots.indexOf(spot);
     this.intro = false;
     this.render();
+    if (this.onShow) this.onShow(this.spot);
   }
 
   /** 開いた直後の、はじめの説明。 */
@@ -113,12 +135,14 @@ export class Guide {
     this.at = -1;
     this.intro = true;
     this.render();
+    if (this.onShow) this.onShow(null);
   }
 
   close() {
     this.at = -1;
     this.intro = false;
     this.render();
+    if (this.onShow) this.onShow(null);
   }
 
   /** walking = いま歩いているか（「立って見る」と「上から見る」を入れ替える）。 */
@@ -142,8 +166,14 @@ export class Guide {
       $('guide-no').textContent = s ? `${this.at + 1}／${this.spots.length}` : '';
       $('guide-name').textContent = s ? loc.name : intro.name;
       $('guide-text').replaceChildren(...(s ? [loc.text] : intro.text));
-      $('guide-source').textContent = s ? `${t('guideSourcePrefix')}${s.source}` : '';
+      $('guide-source').textContent = s ? `${loc.aside ? `${t('cardNameAside')}: ${loc.aside}${getLang() === 'en' ? '.' : '。'} ` : ''}${t('guideSourcePrefix')}${s.source}` : '';
+      // 伝説: 「伝説」か「言い伝え」かの別と、演出で足した所
+      const lg = s && s.legend;
+      $('guide-legend').hidden = !lg;
+      $('guide-kind').textContent = lg ? t(lg.kind === '伝説' ? 'legendKindLegend' : lg.kind === '記録' ? 'legendKindRecord' : 'legendKindTale') : '';
+      this._fxText();
     }
+    $('guide-replay').hidden = !s || !s.legend;
     $('guide-no').hidden = !s;
     $('guide-source').hidden = !s;
     $('guide-start').hidden = !!s || !this.spots.length;
@@ -166,22 +196,29 @@ export class Guide {
       if (['dimension', 'other', 'unread'].includes(it.kind) || (it.kind === 'samurai' || it.kind === 'machiya')) continue;
       const names = [it.full, it.text, it.whole, ...(it.readings || []).map((r) => r.text)].filter(Boolean);
       const key = `${it.kind}|${normName(it.full)}`;
+      if (it.names && it.names.length > 1) { // 1 つの屋敷に 2 人（並べて書いてある人・同居の人）: 1 人ずつ挙げる
+        for (const n of it.names) rows.push({ it, keys: [normName(n)], name: n, kind: KINDS[it.kind].name, rank: it.rank });
+        continue;
+      }
       // 長い通りの町は、1 つだけ挙げる（同じ所を指す行が並ばないように）
       if ((it.kind === 'town' || it.kind === 'street') && seen.has(key)) continue;
       seen.set(key, true);
       rows.push({ it, keys: [...new Set(names.map(normName))], name: it.whole && it.whole !== it.full && !it.full.startsWith(it.whole) ? `${it.whole} ${it.full}` : it.full, kind: KINDS[it.kind].name, rank: it.rank });
     }
+    // 英語・中国語の名でも探せるようにする
+    for (const r of rows) if (r.it.kind !== 'person') r.keys = [...new Set([...r.keys, ...['en', 'zh'].map((l) => localizeHeadline(r.name, l)).filter((h) => h.translated).map((h) => h.title.toLowerCase())])];
+    const shown = (name) => (getLang() === 'ja' ? headline(name) : localizeHeadline(name)).title;
     const show = () => {
-      const q = normName(input.value.trim());
+      const q = normName(input.value.trim()).toLowerCase();
       list.replaceChildren();
       $('spots-list').hidden = !!q;
       list.hidden = !q;
       if (!q) return [];
       const hit = findNames(rows, q);
       for (const r of hit) {
-        list.append(el('li', {}, el('button', { type: 'button', onclick: () => this.onFind(r.it) }, shortText(r.name, 18), el('small', {}, r.kind))));
+        list.append(el('li', {}, el('button', { type: 'button', onclick: () => this.onFind(r.it) }, shortText(shown(r.name), getLang() === 'en' ? 34 : 18), el('small', {}, localizeKind(r.it.kind, r.kind)))));
       }
-      if (!hit.length) list.append(el('li', { class: 'none' }, 'その名は見つかりません。絵図にある名（町・寺社・門・藩士）だけを探せます。'));
+      if (!hit.length) list.append(el('li', { class: 'none' }, t('findNone')));
       return hit;
     };
     input.addEventListener('input', (e) => {

@@ -1,3 +1,6 @@
+import { townHead, townGear, workArm, incline } from './figure_town.js';
+import { rainHead, rainFoot, rainHem, rainWear, rainGear, rainLift, rainSnow } from './figure_rain.js';
+import { hareWear } from './figure_hare.js';
 // 町の人の基準姿勢。特定の実在人物や所蔵品を写したものではない。
 import { FigureMesh } from './figure_mesh.js';
 import { HAIR, STRAW, WOOD } from './people_roles.js';
@@ -14,7 +17,7 @@ function head(m, spec, seed, skin, young) {
   const start = m.positions.length,
     female = spec.wideObi;
   const hair = spec.hair,
-    cheek = female || young ? 0.085 : 0.08;
+    cheek = spec.elderly ? 0.073 : female || young ? 0.085 : 0.08;
   // 顎・口もと・頬骨・額・頭頂。正面にわずかに顎を出す。
   m.loft(
     skin,
@@ -103,8 +106,8 @@ function head(m, spec, seed, skin, young) {
         m.oval(HAIR, 0, 1.579, 0.06, 0.076, 0.054, 0.064);
         m.oval(HAIR, 0, 1.54, -0.112, 0.092, 0.081, 0.06);
         const ribbon = hair === 'shimada' ? 0xb1372d : 0x925337;
-        // 笠をかぶる人は、髷を低くまとめる（笠の上に出ない）。
-        if (!spec.kasa) {
+        // 笠・莚・雨手拭いをかぶる人は、髷を低くまとめる（上に出ない）。
+        if (!spec.kasa && !spec.rain?.hat && spec.rain?.wear !== 'mushiro' && spec.rain?.head !== 'tenugui') {
           m.oval(ribbon, 0, 1.613, -0.066, 0.08, 0.025, 0.066);
           for (const s of sides) m.oval(HAIR, s * 0.035, 1.639, -0.06, 0.049, 0.043, 0.055);
           m.rod(gold, [-0.122, 1.592, -0.052], [0.118, 1.634, -0.055], 0.004);
@@ -117,13 +120,15 @@ function head(m, spec, seed, skin, young) {
       }
     }
   }
+  townHead(m, spec, seed);
   if (spec.hachimaki) {
+    const playBand = young && spec.grips;
     // ねじり鉢巻。額に巻き、後ろで結ぶ。
     m.loft(
       ivory,
       [
-        [1.521, 0.089, 0.106, 0, -0.002],
-        [1.549, 0.084, 0.1, 0, -0.002],
+        playBand ? [1.523, 0.119, 0.132] : [1.521, 0.089, 0.106, 0, -0.002],
+        playBand ? [1.555, 0.116, 0.134] : [1.549, 0.084, 0.1, 0, -0.002],
       ],
       { count: 14 },
     );
@@ -138,7 +143,7 @@ function head(m, spec, seed, skin, young) {
       ],
       { count: 8 },
     );
-  if (spec.kasa) {
+  if (spec.kasa && !spec.rain?.hat && spec.rain?.wear !== 'mushiro' && spec.rain?.head !== 'tenugui') {
     m.loft(
       STRAW,
       [
@@ -161,12 +166,14 @@ function head(m, spec, seed, skin, young) {
           0.004,
         );
   }
+  if (spec.rain) rainHead(m, spec, seed, skin, young);
+  if (spec.sky) m.transform(start, (x, y, z) => [x, 1.37 + (y - 1.37) * 0.92 + z * 0.392, z * 0.92 - (y - 1.37) * 0.392]);
   // 首は胴側。顎の内側で重ねて、頭だけを振る。
   const angle = headAngles[seed],
     c = Math.cos(angle),
     s = Math.sin(angle);
   const scale = young ? 1.23 : 1;
-  m.transform(start, (x, y, z) => [scale * (x * c + z * s), 1.353 + scale * (y - 1.365), scale * (z * c - x * s)]);
+  m.transform(start, (x, y, z) => [scale * (x * c + z * s) - (spec.pad ? 0.03 : 0), 1.353 + scale * (y - 1.365), scale * (z * c - x * s)]);
 }
 
 function garment(m, spec, seed, cloth, skin, ride, dress) {
@@ -177,7 +184,8 @@ function garment(m, spec, seed, cloth, skin, ride, dress) {
   const fabric = dress ? dress.fabric : female ? (seed % 2 ? 3 : 2) : spec.pom || pants || spec.kesa ? 0 : 1 + (seed % 2);
   const weave = dress ? { fabric, tint: dress.tint, gain: dress.gain } : { fabric };
   const obi = dress?.obi ?? spec.obi ?? 0x38302c;
-  const hem = short ? 0.625 : female ? 0.073 : 0.112;
+  const tuck = !!spec.rain?.tuck && !ride && !short && !pants;
+  const hem = short ? 0.625 : tuck ? (female ? 0.44 : 0.49) : female ? 0.073 : 0.112;
   const stagger = [0.07, -0.052, 0.037, -0.083, 0.017, -0.031][seed];
   for (const s of sides) {
     const x = s * (ride ? 0.33 : female ? 0.064 : 0.099),
@@ -209,11 +217,18 @@ function garment(m, spec, seed, cloth, skin, ride, dress) {
             { count: 10 },
           );
     }
-    if (!ride && !short) m.rod(ivory, [x, 0.04, z], [x, hem + 0.025, z * 0.78], 0.04, 0.038, 8);
+    if (!ride && !short) {
+      if (tuck || spec.rain?.foot === 'hadashi') rainHem(m, spec, seed, skin, x, z, hem, true);
+      else m.rod(ivory, [x, 0.04, z], [x, hem + 0.025, z * 0.78], 0.04, 0.038, 8);
+    }
     const h = ride ? 0.16 : 0;
-    m.oval(0x91714a, x, h + 0.019, z + 0.044, 0.051, 0.019, 0.116, 10);
-    m.oval(short ? skin : ivory, x, h + 0.051, z + 0.04, 0.047, 0.032, 0.107, 10);
-    if (m.detail) for (const a of sides) m.rod(ink, [x + a * 0.049, h + 0.038, z + 0.01], [x, h + 0.087, z + 0.104], 0.01);
+    if (spec.rain?.foot) {
+      rainFoot(m, spec, seed, skin, x, h, z, short, tuck);
+    } else {
+      m.oval(0x91714a, x, h + 0.019, z + 0.044, 0.051, 0.019, 0.116, 10);
+      m.oval(short ? skin : ivory, x, h + 0.051, z + 0.04, 0.047, 0.032, 0.107, 10);
+      if (m.detail) for (const a of sides) m.rod(ink, [x + a * 0.049, h + 0.038, z + 0.01], [x, h + 0.087, z + 0.104], 0.01);
+    }
   }
   if (!ride) {
     m.part('hem');
@@ -241,6 +256,7 @@ function garment(m, spec, seed, cloth, skin, ride, dress) {
         ],
         0.005,
       );
+    if (tuck) rainHem(m, spec, seed, cloth, skin, hem, female, false);
   }
   m.part('body');
   // 喉から胸元までひと続きの面。襟の前を下げて首との境目に水平な蓋を出さない。
@@ -343,19 +359,33 @@ function garment(m, spec, seed, cloth, skin, ride, dress) {
     );
     m.oval(gold, 0, 0.866, 0.14, 0.022, 0.013, 0.013);
   }
-  if (spec.apron) {
+  if (spec.apron && !spec.hare) {
     // 前掛けは裾と一緒に動かす（座るときも腿に沿う）。
     m.part('hem');
-    m.strip(spec.apron, [
-      [
-        [-0.138, 0.398, 0.15],
-        [0.138, 0.398, 0.15],
-      ],
-      [
-        [-0.142, 0.785, 0.14],
-        [0.142, 0.785, 0.14],
-      ],
-    ]);
+    if (spec.tasuki) {
+      const rows = [
+        [0.398, 0.138, 0.156],
+        [0.625, 0.144, 0.16],
+        [0.78, 0.144, 0.146],
+        [0.827, 0.147, 0.148],
+      ];
+      for (let i = -3; i < 3; i++) {
+        m.strip(
+          spec.apron,
+          rows.map(([y, w, d]) => [i, i + 1].map((j) => [(j * w) / 3, y, d - 0.038 * (j / 3) ** 2])),
+        );
+      }
+    } else
+      m.strip(spec.apron, [
+        [
+          [-0.138, 0.398, 0.15],
+          [0.138, 0.398, 0.15],
+        ],
+        [
+          [-0.142, 0.785, 0.14],
+          [0.142, 0.785, 0.14],
+        ],
+      ]);
     m.part('body');
   }
   if (spec.kesa) {
@@ -411,7 +441,45 @@ function garment(m, spec, seed, cloth, skin, ride, dress) {
     );
 }
 
+/**
+ * 腕の骨の、立って腕を下ろしたときの位置（身長の係数 1 の人の m。x は左手の側。右手は x の符号を変える）。
+ * 伝説の人（spec.rig）の袖と前腕は、この位置で作り、legend_rig.js が、肩・肘・手首で曲げる。
+ */
+export const ARM = { shoulder: [0.185, 1.19, 0], elbow: [0.232, 0.964, 0.048], wrist: [0.2258, 0.7636, 0.1596], hand: [0.222, 0.723, 0.197] };
+
+/** 曲がる腕の、袖と前腕（手は legend_hands.js の形を、legend_rig.js が付ける）。部位の始めの 3 点は、肩と胴の向きを読むための印で、面は張らない。 */
+function rigArms(m, spec, seed, cloth, dress) {
+  const formal = spec.wideObi || spec.kesa;
+  const seam = formal ? 0.584 : spec.legs ? 0.827 : 0.713;
+  const look = dress
+    ? { count: 12, pleats: 0.028, fabric: dress.fabric, tint: dress.tint, gain: dress.gain }
+    : { count: 12, pleats: 0.028, fabric: formal ? (seed % 2 ? 3 : 2) : 1 };
+  for (const s of sides) {
+    const at = ([x, y, z]) => [s * x, y, z];
+    m.part('rigSleeve', s);
+    const [sx, sy, sz] = at(ARM.shoulder);
+    for (const p of [[sx, sy, sz], [sx, sy + 0.1, sz], [sx, sy, sz + 0.1]]) m.vertex(p, cloth);
+    m.loft(
+      cloth,
+      [
+        [seam, 0.043, 0.069, s * 0.229, 0.04, 0.57],
+        [seam + 0.027, 0.066, 0.104, s * 0.229, 0.046, 0.82],
+        [0.944, 0.074, 0.112, s * 0.232, 0.032],
+        [1.112, 0.071, 0.104, s * 0.209, 0.011],
+        [1.214, 0.059, 0.089, s * 0.177, 0],
+        [1.259, 0.039, 0.058, s * 0.154, 0],
+      ],
+      look,
+    );
+    m.part('rigFore', s);
+    m.rod(cloth, at(ARM.elbow), at(ARM.wrist), 0.072, 0.058, 10);
+    m.oval(cloth, ...at(ARM.elbow), 0.07, 0.07, 0.07); // 肘の丸み（曲げたときに、袖とのすき間を見せない）
+    m.rod(ivory, at(ARM.wrist), at(ARM.wrist.map((v, i) => v + (ARM.hand[i] - v) * 0.35)), 0.044, 0.03, 8);
+  }
+}
+
 function sleeves(m, spec, seed, cloth, skin, ride, dress) {
+  if (spec.rig) return void rigArms(m, spec, seed, cloth, dress) || [];
   const formal = spec.wideObi || spec.kesa,
     young = spec.young ?? spec.hair === 'short';
   const hands = [];
@@ -419,7 +487,12 @@ function sleeves(m, spec, seed, cloth, skin, ride, dress) {
     // しぐさ（people_roles.js の ACTS）が手の位置を決めている側は、それに従う。
     const set = spec.hands?.[s];
     const grip = !set && s === 1 && (spec.staff || spec.horse || spec.toolbox || spec.pole);
-    const folded = !set && !young && !spec.legs && (formal || seed === 1 || (seed === 3 && s === -1));
+    // 引き回し合羽のとき、物を持っていない腕は合羽の内側へ収まるので外に描かない（突き抜けを防ぐ）。
+    if (spec.rain?.wear === 'kappa' && !set && !grip) {
+      hands.push([s * 0.16, 0.85, 0.08]);
+      continue;
+    }
+    const folded = !spec.tasuki && !set && !young && !spec.legs && (formal || seed === 1 || (seed === 3 && s === -1));
     m.part(set ? set.part || 'body' : grip || ride ? 'body' : folded ? 'folded' : 'arm', s);
     const high = grip && (spec.toolbox || spec.pole);
     const [hx, hy, hz] = set?.hand || [
@@ -427,6 +500,10 @@ function sleeves(m, spec, seed, cloth, skin, ride, dress) {
       high ? 1.286 : grip || ride ? 1.044 : folded ? 0.921 + s * 0.019 : 0.723,
       high ? 0.258 : grip || ride ? 0.294 : folded ? 0.22 : 0.197,
     ];
+    if (spec.hanten || spec.tasuki || set?.shape) {
+      hands.push(workArm(m, spec, s, set, cloth, skin, BUILDS[seed]));
+      continue;
+    }
     const hand = [hx, hy, hz];
     hands.push(hand);
     const elbow = set?.elbow || [s * 0.232, 0.964, folded ? 0.079 : 0.048];
@@ -496,7 +573,7 @@ function gear(m, spec) {
           m.rod(0x947e5a, [x, h, z], [x, h + 0.002, z + 0.006], 0.02);
         }
     }
-  if (spec.pack) {
+  if (spec.pack && !spec.hare) {
     // 背負った風呂敷包み。丸い包みを斜めに背負い、布の端を左の肩と右の脇から前へ回して、胸の前で結ぶ。
     const start = m.positions.length,
       c = Math.cos(0.6),
@@ -813,25 +890,46 @@ function mount(m, spec, seed, hand, build) {
   }
 }
 
+/** 肌の色と、横幅の体格比（人の番号 seed 0〜5 ごと）。 */
+export const SKINS = [0xc38c6a, 0xe0ab84, 0xd39b77, 0xe5ba94, 0xc49170, 0xddab89];
+export const BUILDS = [0.956, 1.023, 1.07, 0.97, 1.01, 0.938];
+
 /** 人の形。dress は人ごとの着物（people_roles.js の dressOf。色・柄・帯）。無ければ、役柄と番号（seed）で決める。 */
 export function figureGeometry(spec, seed, detail = true, dress = null) {
   const m = new FigureMesh(detail),
     ride = spec.horse === 'ride';
   const cloth = dress?.cloth ?? spec.kimono[seed % spec.kimono.length];
-  const skin = [0xc38c6a, 0xe0ab84, 0xd39b77, 0xe5ba94, 0xc49170, 0xddab89][seed];
+  const skin = SKINS[seed];
   const young = spec.young ?? spec.hair === 'short';
+  if (spec.cane && !spec.hands && seed % 2 === 0) {
+    spec = { ...spec, caneHeld: true, hands: { 1: { hand: [0.267, 0.923, 0.29], elbow: [0.235, 1.015, 0.091] } } };
+  }
   garment(m, spec, seed, cloth, skin, ride, dress);
   m.part('head', 0, headAngles[seed]);
   head(m, spec, seed, skin, young);
+  if (spec.tilt) m.transform(0, (x, y, z) => incline(spec, x, y, z));
   const hands = sleeves(m, spec, seed, cloth, skin, ride, dress);
+  if (spec.rain) rainWear(m, spec, seed, cloth, skin, ride, hands);
+  if (spec.hare) hareWear(m, spec, seed, cloth, skin, ride, hands, dress);
+  // 年寄りの背は腰から丸め、顎の高さから上は前を向いたままにする。
+  if (spec.elderly)
+    m.transform(0, (x, y, z) => {
+      const d = Math.max(0, Math.min(0.54, y - 0.81));
+      return [x, y - d * 0.06, z + d * (0.14 + 0.32 * d)];
+    });
   const k = spec.h,
-    build = [0.956, 1.023, 1.07, 0.97, 1.01, 0.938][seed];
-  m.transform(0, (x, y, z) => [x * k * build, y * k + (ride ? 0.566 : 0), z * k]);
+    build = BUILDS[seed],
+    lift = spec.rain ? rainLift(spec) : 0;
+  m.transform(0, (x, y, z) => [x * k * build, (y + lift) * k + (ride ? 0.566 : 0), z * k]);
   const start = m.positions.length;
   m.part('body');
+  townGear(m, spec, seed, skin, build);
   gear(m, spec);
   props(m, spec);
-  m.transform(start, (x, y, z) => [x * k * build, y * k + (ride ? 0.566 : 0), z * k]);
+  if (spec.rain) rainGear(m, spec, seed, build);
+  m.transform(start, (x, y, z) => [x * k * build, (y + lift) * k + (ride ? 0.566 : 0), z * k]);
   mount(m, spec, seed, hands[1], build);
-  return m.geometry();
+  const g = m.geometry();
+  if (spec.rain?.snow) rainSnow(g, spec);
+  return g;
 }

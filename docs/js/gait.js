@@ -1,5 +1,9 @@
 // 道上を進んだ長さを一歩の位相に変換。手足を動かしても基準の形は書き換えない。
 import * as THREE from 'three';
+import { rainLift } from './figure_rain.js';
+import { incline } from './figure_town.js';
+import { bindArms, solveArm } from './people_arms.js';
+import { hoofPoint, steedOrigin, steedPoint } from './people_uma.js';
 
 const tau = Math.PI * 2;
 const clamp = (x) => Math.max(0, Math.min(1, x));
@@ -21,6 +25,7 @@ const KNEE = 0.45,
 const SHAPES = {
   sit: { lean: 0.06, shin: 0.07 }, // 腿の向きは座面の高さから決める
   crouch: { lean: 0.6, shin: -0.42, thigh: 1.95 },
+  seiza: { lean: 0.02, shin: -1.5, thigh: 1.42 }, // 正座: 脛を後ろへ寝かせ、腿をその上へ折り返す（伝説の景の、座って拝む人・上人）
 };
 const stances = new Map();
 const ease = (x) => {
@@ -28,10 +33,10 @@ const ease = (x) => {
   return t * t * (3 - 2 * t);
 };
 
-function chain(lean, shin, thigh) {
+function chain(lean, shin, thigh, sole = 1) {
   const angle = (h) =>
     h < 0.13
-      ? shin * ease((h - 0.05) / 0.08) // 足の裏は傾けない
+      ? shin * (1 - sole * (1 - ease((h - 0.05) / 0.08))) // 足の裏は傾けない（正座は sole = 0: 足の甲を寝かせる）
       : h < HIP - 0.07
         ? shin + (thigh - shin) * ease((h - KNEE + 0.06) / 0.12)
         : thigh + (-lean - thigh) * ease((h - HIP + 0.07) / 0.14);
@@ -49,9 +54,20 @@ function chain(lean, shin, thigh) {
   return { a, y, z, n, lean };
 }
 
-export function stanceOf(kind, k = 1, seat = 0.4) {
-  const key = kind + '/' + k + '/' + seat;
+// depth は、立った姿（0）から、座る・しゃがむ姿（1）までの途中。
+export function stanceOf(kind, k = 1, seat = 0.4, depth = 1) {
+  if (kind === 'seiza') return seizaOf(k, depth);
+  const d = Math.round(clamp(depth) * 60) / 60;
+  const key = kind + '/' + k + '/' + seat + '/' + d;
   let s = stances.get(key);
+  if (!s && d < 1) {
+    const full = SHAPES[kind], thigh = full.thigh ?? stanceOf(kind, k, seat).thigh;
+    s = chain(full.lean * d, full.shin * d, thigh * d);
+    const hip = Math.round(HIP / STEP);
+    s.shift = kind === 'crouch' ? 0 : -s.z[hip] * d;
+    s.floor = -1;
+    stances.set(key, s);
+  }
   if (!s) {
     const { lean, shin } = SHAPES[kind];
     let { thigh } = SHAPES[kind];
@@ -67,10 +83,27 @@ export function stanceOf(kind, k = 1, seat = 0.4) {
       }
     }
     s = chain(lean, shin, thigh);
+    s.thigh = thigh;
     // 座る人は腰が、しゃがむ人は足が、その人の位置に来る。
     s.shift = kind === 'crouch' ? 0 : -s.z[hip];
     // 座面より下へ垂れる袖や裾は、座面の上に載せる。
     s.floor = kind === 'sit' ? seat + 0.012 : -1;
+    stances.set(key, s);
+  }
+  return s;
+}
+
+/** 正座（depth 0 = 立つ 〜 1 = 座りきる）。腰が、その人の位置に来る。flat = 寝かせた脚と裾を、平たくつぶす割合。 */
+function seizaOf(k, depth) {
+  const d = Math.round(clamp(depth) * 60) / 60, key = 'seiza/' + d;
+  let s = stances.get(key);
+  if (!s) {
+    const { lean, shin, thigh } = SHAPES.seiza;
+    s = chain(lean * d, shin * d, thigh * d, 1 - d);
+    s.shift = -s.z[Math.round(HIP / STEP)];
+    s.flat = 0.5 * d;
+    s.rise = 0.085 * d; // 寝かせた脛の、まん中の高さ
+    s.floor = d > 0.6 ? 0.015 : -1;
     stances.set(key, s);
   }
   return s;
@@ -91,9 +124,50 @@ export function seated(s, k, y, z, lower) {
     cy = s.y[i] + (s.y[i + 1] - s.y[i]) * t;
     cz = s.z[i] + (s.z[i + 1] - s.z[i]) * t;
   }
-  const high = k * cy + z * Math.sin(a);
-  return [lower ? high : Math.max(high, s.floor), k * (cz + s.shift) + z * Math.cos(a)];
+  const thin = s.flat ? 1 - s.flat * Math.abs(Math.sin(a)) : 1;
+  const high = k * (cy + (s.rise || 0)) + z * thin * Math.sin(a);
+  return [lower ? (s.flat ? Math.max(high, 0.008) : high) : Math.max(high, s.floor), k * (cz + s.shift) + z * Math.cos(a)];
 }
+
+// 正弦の表（なびく布の点ごとに引くので、式で求めない）
+const SINE = Float32Array.from({ length: 512 }, (_, i) => Math.sin((tau * i) / 512));
+const wave = (p) => SINE[Math.floor(p * (512 / tau)) & 511];
+
+// 首の付け根の [高さ, 前後]（身長比）。背の曲がった年寄りと、前へ倒れた姿では、前へ出ている。頭は、ここを軸に回す。
+const napes = new WeakMap();
+function napeOf(spec) {
+  let n = napes.get(spec);
+  if (!n) {
+    let y = 1.345,
+      z = 0;
+    if (spec.tilt) [, y, z] = incline(spec, 0, y, z);
+    if (spec.elderly) {
+      const d = clamp((y - 0.81) / 0.54) * 0.54; // figure.js の年寄りの背と同じ式
+      z += d * (0.14 + 0.32 * d);
+      y -= d * 0.06;
+    }
+    napes.set(spec, (n = [y, z]));
+  }
+  return n;
+}
+
+// ---- 立ち止まっている人の、息と重心（motion.breath・motion.weight）----
+// 高さ（身長比）ごとの効き。1/64 刻みの表を引く。
+const STILL = 128,
+  tableOf = (f) => Float32Array.from({ length: STILL }, (_, i) => f((i + 0.5) / 64));
+const HIPS = tableOf((h) => (h < 0.8 ? ease(h / 0.8) : 1 - 0.5 * ease((h - 0.8) / 0.5))), // 腰の横ずれ（足は 0・腰は 1・肩から上は半分）
+  AIR = tableOf((h) => ease((h - 0.96) / 0.12)), // 息で持ち上がる所（胸から上）
+  CHEST = tableOf((h) => Math.exp(-(((h - 1.12) / 0.12) ** 2))), // 息でふくらむ胸
+  LOOSE = tableOf((h) => {
+    const q = clamp((0.73 - h) / 0.63);
+    return 4 * q * (1 - q);
+  }); // 体重の乗っていない脚の、ゆるんだ膝
+const HIP_SIDE = 0.03, // 重心を片脚に乗せたときの、腰の横ずれ（身長比）
+  SLACK = 0.045, // ゆるんだ膝が前へ出る長さ
+  SHRUG = 0.06, // 肩の線の傾き（ラジアン。乗せた脚の側の肩が下がる）
+  SHOULDER = 0.174, // 肩の付け根の、左右の位置
+  LIFT = 0.006, // 息を吸ったときに肩が上がる高さ
+  SWELL = 0.01; // 胸がふくらむ厚み
 
 export function movingGeometry(base) {
   const g = base.clone();
@@ -102,6 +176,16 @@ export function movingGeometry(base) {
   return g;
 }
 
+// 町の人の動きを増やしたときに足した値（どれも、渡さなければ、前と同じ姿）:
+//   beat   歩みの始まりのずれ（0〜1。無ければ人の番号から）。駕籠かきの前と後ろで、左右の足を互い違いにする
+//   jog    小走りの割合（0〜1）   dash  駈ける姿（play）の強さ（0〜1。無ければ 1。止まるとき、前傾と肘の曲げをなだらかに戻す）   calm  体の上下・左右のゆれの大きさ（1 = ふつう）
+//   dip    膝を曲げて腰を落とす高さ（身長比）。足は地面に残る
+//   arms   手の行き先 { [-1]: { p, w, to, k }, 1: … }（m。人の局所。people_arms.js）。p は、まっすぐ立った体の座標（体と一緒に傾く。無ければ基準の手の所）、w は基準の手から p への割合、
+//          to は、かがみ・ゆれを加えたあとの座標（地面や乗り物に合わせる手）、k は p から to への割合（to だけなら 1）
+//   pace   歩幅の割合（1 = ふつう。雪の日は小さい）
+//   breath 息（-1 = 吐いた 〜 1 = 吸った）。胸がわずかにふくらみ、肩が上がる   weight 重心（-1 = 右脚に乗せる 〜 1 = 左脚）。腰が横へずれ、乗っていない脚の膝がゆるむ
+//   steed  立ち止まっている馬の首・尾・脚（people_uma.js）   man { x, z, a }: 馬を引く人が、馬はそのままに、自分だけ動いた所（左・前・左へ向いた角）
+//   wind   風 { f: なびく強さ（0〜1）, x, z: 風の吹いて行く向きの [左, 前], t: 秒 }。裾と、袖の袋の先が、風下へなびく（people_wind.js）
 export function pose(g, base, spec, motion, id, scale) {
   const k = spec.h,
     ride = spec.horse === 'ride',
@@ -123,30 +207,55 @@ export function pose(g, base, spec, motion, id, scale) {
     cs = Math.cos(strike),
     ss = Math.sin(strike);
   // 斜めの足場（材の上）に、足を前後に開いて立つ人。feet は右足・左足の [前後, 上下]、drop は膝を曲げて腰を落とす高さ。
-  const { feet, drop = 0, slope = 0, stoop = 0 } = motion;
-  const stance = motion.stance ? stanceOf(motion.stance, k, motion.seat) : null;
-  const jog = spec.band ? fast : 0;
-  const cycle = running ? 1.17 : (spec.legs ? 1.22 : 1.02) * k;
-  const phase = motion.travel / (cycle * scale) + id * 0.371;
+  let { feet, drop = 0 } = motion;
+  const { slope = 0, stoop = 0, calm = 1 } = motion;
+  const parts = base.userData.parts;
+  const offsetOf = (side) => parts.find((q) => q.name === 'leg' && q.side === side)?.rest ?? 0;
+  if (!feet && motion.dip) {
+    feet = [
+      [offsetOf(-1), 0],
+      [offsetOf(1), 0],
+    ];
+    drop = motion.dip;
+  }
+  const stance = motion.stance && motion.depth !== 0 ? stanceOf(motion.stance, k, motion.seat, motion.depth) : null;
+  const jog = motion.jog ?? (spec.band ? fast : 0);
+  // 年寄りは、歩幅が小さく、足をあまり上げず、両足の着いている間が長い。
+  const aged = spec.elderly ? 1 : 0;
+  const cycle = running ? 1.17 : (spec.legs ? 1.22 : 1.02) * k * (1 - 0.2 * aged) * (motion.pace ?? 1);
+  const phase = motion.travel / (cycle * scale) + (motion.beat ?? id * 0.371);
   // 駈歩（早馬）は 1 完歩が長く、後ろ脚・前脚の順に続けて着き、4 本とも浮く間がある。
   const gallop = motion.gallop ?? 0,
     bound = 1.63 + 1.67 * gallop;
   const horsePhase = motion.travel / (bound * scale) + id * 0.213;
   const bob = Math.sin(tau * horsePhase);
-  const rise = amount * (running ? 0.057 : 0.023) * k * Math.sin(tau * phase * 2);
+  const rise = amount * calm * (running ? 0.057 : 0.023 - 0.009 * aged) * k * Math.sin(tau * phase * 2);
   const saddle = gallop
     ? amount * 0.07 * Math.sin(tau * horsePhase - 0.9)
     : amount * (0.024 + 0.034 * fast) * Math.sin(tau * horsePhase * 2);
   const lift = ride ? saddle : rise;
-  const lean = running ? 0.23 : 0.13 * jog;
-  const swing = amount * (running ? 0.031 : 0.024) * Math.sin(tau * phase);
+  const dash = motion.dash ?? 1;
+  const lean = running ? 0.23 * dash : 0.13 * jog;
+  const swing = amount * calm * (running ? 0.031 : 0.024) * Math.sin(tau * phase);
   const rest = base.attributes.position.array,
     pos = g.attributes.position.array;
-  const parts = base.userData.parts;
   const legs = [-1, 1].map((s) =>
-    step(phase + (s > 0 ? 0.5 : 0), cycle, running ? 0.37 : 0.56 - 0.17 * jog, k * (running ? 0.286 : 0.109 + 0.1 * jog)),
+    step(
+      phase + (s > 0 ? 0.5 : 0),
+      cycle,
+      running ? 0.37 : 0.56 - 0.17 * jog + 0.08 * aged,
+      k * (running ? 0.286 : 0.109 + 0.1 * jog - 0.047 * aged),
+    ),
   );
-  const offsetOf = (side) => parts.find((q) => q.name === 'leg' && q.side === side)?.rest ?? 0;
+  const nape = napeOf(spec);
+  const wind = motion.wind?.f > 0.02 ? motion.wind : null;
+  const { breath = 0, weight = 0, steed = null, man = null } = motion,
+    hip = ride ? 0 : HIP_SIDE * k * weight,
+    alive = !!(hip || breath);
+  const cm = man ? Math.cos(man.a) : 1,
+    sm = man ? Math.sin(man.a) : 0;
+  const bends = motion.arms ? reachOut(base, spec, motion, { k, lift, swing, lean, drop: feet ? drop : 0, stance, hip }) : null;
+  const bit = [0, 0, 0]; // 轡（手綱の先）の、いまの所
   for (let j = 0; j < parts.length; j++) {
     const { name, side, rest: offset, start } = parts[j],
       end = parts[j + 1]?.start ?? rest.length;
@@ -194,12 +303,60 @@ export function pose(g, base, spec, motion, id, scale) {
       st = Math.sin(bendTorso);
     const ca = Math.cos(angle),
       sa = Math.sin(angle);
+    const bend = bends?.[j],
+      hold = wind && side ? spec.hands?.[side]?.hand : null;
+    if (steed && (name === 'horse' || name === 'hoof')) {
+      standing(rest, pos, start, end, name, side, offset, steed, ride);
+      continue;
+    }
+    if (steed && name === 'rein') {
+      // 手綱: 手の側は手と、先は轡と一緒に動く
+      const [gx, gy, gz] = gripAt(base, bends, { k, bendTorso, lift, swing, lean, hip, drop: feet ? drop : 0, man, cm, sm }),
+        [ox, oz] = steedOrigin(ride);
+      steedPoint(steed, ride, [ox - 0.119, 1.44, oz + 1.076], bit);
+      const mx = bit[0] - (ox - 0.119),
+        my = bit[1] - 1.44,
+        mz = bit[2] - (oz + 1.076);
+      for (let a = start; a < end; a += 3) {
+        const tip = clamp((rest[a + 2] - 0.3) / (ride ? 0.76 : 1.04));
+        pos[a] = rest[a] + gx * (1 - tip) + mx * tip;
+        pos[a + 1] = rest[a + 1] + gy * (1 - tip) + my * tip;
+        pos[a + 2] = rest[a + 2] + gz * (1 - tip) + mz * tip;
+      }
+      continue;
+    }
+    // 立ち止まっている人の息と重心: 1 = 脚・2 = 裾・3 = 腕・4 = 突いた杖・5 = 胴と頭
+    const mode = !alive ? 0 : name === 'leg' ? 1 : name === 'hem' ? 2 : name === 'staff' ? 4 : side ? 3 : 5,
+      loose = mode === 1 && side * weight < 0 ? SLACK * k * Math.abs(weight) : 0;
     for (let a = start; a < end; a += 3) {
       let x = rest[a],
         y = rest[a + 1],
         z = rest[a + 2];
       const h = y / k;
-      if (name === 'leg' && feet) {
+      if (bend) {
+        // 決めた所へ伸ばす腕。上腕は肩を軸に、前腕は新しい肘を軸に回し、肘のまわりは 2 つを混ぜる。
+        const { S, E, E2, up, fo, k: grow } = bend,
+          w = bend.fore[(a - start) / 3];
+        const ux = (x - S[0]) * grow,
+          uy = (y - S[1]) * grow,
+          uz = (z - S[2]) * grow,
+          vx = x - E[0],
+          vy = y - E[1],
+          vz = z - E[2];
+        x = (S[0] + up[0] * ux + up[1] * uy + up[2] * uz) * (1 - w) + (E2[0] + fo[0] * vx + fo[1] * vy + fo[2] * vz) * w;
+        y = (S[1] + up[3] * ux + up[4] * uy + up[5] * uz) * (1 - w) + (E2[1] + fo[3] * vx + fo[4] * vy + fo[5] * vz) * w;
+        z = (S[2] + up[6] * ux + up[7] * uy + up[8] * uz) * (1 - w) + (E2[2] + fo[6] * vx + fo[7] * vy + fo[8] * vz) * w;
+        if (bendTorso) {
+          const dy = y - 0.84 * k;
+          y = 0.84 * k + dy * ct - z * st;
+          z = dy * st + z * ct;
+        }
+        y += lift;
+        const torso = clamp((h - 0.74) / 0.55);
+        x += swing * torso;
+        if (running) x += 0.054 * motion.speed * torso;
+        z += lean * (h - 0.74) * k;
+      } else if (name === 'leg' && feet) {
         // 足は足場の上の決まった所に、腰は drop だけ下げる。縮んだぶん、膝を前へ出す。足の裏は足場の傾きに沿わせる。
         const q = clamp((0.73 - h) / 0.63);
         const [fz, fy] = feet[side > 0 ? 1 : 0];
@@ -219,6 +376,14 @@ export function pose(g, base, spec, motion, id, scale) {
         const push = legs[0].forward * (1 - left) + legs[1].forward * left;
         z += q * amount * (push * 0.88 + Math.sign(z) * Math.abs(push) * 0.21);
         y += rise * (1 - q) + q * (legs[0].up * (1 - left) + legs[1].up * left) * amount * 0.86;
+        if (wind && !stance && q > 0) {
+          // 風上の側は脚に張り付き、風下の側がふくらんで、ひるがえる
+          const lee = Math.max(0, (x * wind.x + (z - rest[a + 2] * 0.5) * wind.z) / (0.17 * k)),
+            d = q * Math.sqrt(q) * wind.f * k * (0.035 + 0.1 * Math.min(1.2, lee)) * (1 + 0.32 * wave(9.5 * wind.t - 7 * h + (9 / k) * (rest[a + 2] * wind.x - rest[a] * wind.z)));
+          x += wind.x * d;
+          z += wind.z * d;
+          y += 0.2 * d * Math.min(1, lee);
+        }
       } else if (name === 'hoof') {
         const q = clamp((1.03 - y) / 0.89);
         const bias = side * (offset > 0 ? 0.042 : -0.048);
@@ -235,11 +400,12 @@ export function pose(g, base, spec, motion, id, scale) {
       } else {
         if (name === 'head' && (chat || bow || nod || look)) {
           // 先に相手を向き、首の付け根を軸にうなずく。
+          z -= nape[1] * k;
           const front = z * cg - x * sg,
-            dy = y - 1.345 * k;
+            dy = y - nape[0] * k;
           x = x * cg + z * sg;
-          y = 1.345 * k + dy * cp - front * sp;
-          z = dy * sp + front * cp;
+          y = nape[0] * k + dy * cp - front * sp;
+          z = dy * sp + front * cp + nape[1] * k;
         }
         if (name === 'folded' && gesture) {
           // 両手を前にそろえた姿は、袖口をそろえて持ち上げる。
@@ -278,13 +444,26 @@ export function pose(g, base, spec, motion, id, scale) {
             const elbowY = 0.964 * k,
               elbowZ = 0.048 * k;
             const dy = y - elbowY,
-              dz = z - elbowZ;
-            y = elbowY + dy * 0.78 + dz * 0.626;
-            z = elbowZ - dy * 0.626 + dz * 0.78;
+              dz = z - elbowZ,
+              ce = 1 - 0.22 * dash,
+              se = 0.626 * dash;
+            y = elbowY + dy * ce + dz * se;
+            z = elbowZ - dy * se + dz * ce;
           }
           const dy = y - 1.19 * k;
           y = 1.19 * k + dy * ca - z * sa;
           z = dy * sa + z * ca;
+        }
+        if (wind && side && h < 0.95 && !stance) {
+          // 袖の袋の先（肘より下で、手より後ろ）。手は動かさない
+          let w = clamp((0.95 - h) / 0.26) * clamp((0.155 - rest[a + 2] / k) / 0.06) * clamp((Math.abs(rest[a]) / k - 0.13) / 0.05);
+          if (w > 0 && hold) w *= clamp((Math.hypot(rest[a] / k - hold[0], h - hold[1], rest[a + 2] / k - hold[2]) - 0.075) / 0.06);
+          if (w > 0) {
+            const d = w * wind.f * k * (0.1 + 0.035 * wave(8.3 * wind.t + 2 * side - 9 * h));
+            x += wind.x * d;
+            z += wind.z * d;
+            y += 0.18 * d;
+          }
         }
         if (bendTorso) {
           const dy = y - 0.84 * k;
@@ -294,7 +473,7 @@ export function pose(g, base, spec, motion, id, scale) {
         if (name === 'staff') {
           // 杖先は接地と振り出しを右腕に合わせる。
           const tip = clamp(1 - h);
-          z += tip * legs[0].forward * amount;
+          z += tip * legs[0].forward * amount + (spec.fork ? lean * (h - 0.74) * k * (1 - tip) : 0);
           y += tip * legs[0].up * amount + lift * (1 - tip);
           x += swing * (1 - tip);
         } else {
@@ -308,12 +487,154 @@ export function pose(g, base, spec, motion, id, scale) {
           }
         }
       }
-      if (feet && name !== 'leg') y -= drop * k;
+      if (feet && name !== 'leg' && name !== 'staff') y -= drop * k; // 腰を落としても、突いた杖は地面に残る
+      if (mode) {
+        const n = h < 0 ? 0 : h < 1.98 ? (h * 64) | 0 : STILL - 1;
+        if (mode === 5) {
+          x += hip * HIPS[n];
+          y += breath * LIFT * k * AIR[n] - SHRUG * weight * rest[a] * AIR[n];
+          if (rest[a + 2] > 0) z += breath * SWELL * k * CHEST[n];
+        } else if (mode === 3) {
+          // 腕は、肩と一緒に動く（手が道具から離れないように、腕の中ではずらさない）
+          x += 0.5 * hip;
+          y += breath * LIFT * k - SHRUG * weight * side * SHOULDER * k;
+        } else if (mode === 4) x += 0.5 * hip * (1 - clamp(1 - h));
+        else {
+          x += hip * HIPS[n];
+          if (loose) z += loose * LOOSE[n];
+          else if (mode === 2 && rest[a] * weight < 0 && rest[a + 2] > 0) z += 0.55 * SLACK * k * Math.abs(weight) * LOOSE[n] * clamp((Math.abs(rest[a]) / k) * 9);
+        }
+      }
       if (stance) [y, z] = seated(stance, k, y, z, lower);
+      if (man) {
+        const q = x;
+        x = man.x + q * cm + z * sm;
+        z = man.z + z * cm - q * sm;
+      }
       pos[a] = x;
       pos[a + 1] = y;
       pos[a + 2] = z;
     }
   }
   g.attributes.position.needsUpdate = true;
+}
+
+/** 立ち止まっている馬の、体と脚。 */
+function standing(rest, pos, start, end, name, side, offset, steed, ride) {
+  const lean = steed.lean ?? 0;
+  if (name === 'horse') {
+    const p = [0, 0, 0];
+    for (let a = start; a < end; a += 3) {
+      p[0] = rest[a];
+      p[1] = rest[a + 1];
+      p[2] = rest[a + 2];
+      steedPoint(steed, ride, p, p);
+      pos[a] = p[0];
+      pos[a + 1] = p[1];
+      pos[a + 2] = p[2];
+    }
+    return;
+  }
+  const front = offset > 0,
+    up = steed.hooves?.[(side > 0 ? 1 : 0) + (front ? 0 : 2)] ?? 0,
+    fold = front && steed.fold?.side === side ? steed.fold.k : 0,
+    oz = steedOrigin(ride)[1];
+  for (let a = start; a < end; a += 3) {
+    const h = rest[a + 1],
+      [y, z] = fold || up ? hoofPoint(front, up, fold, h, rest[a + 2] - oz) : [h, rest[a + 2] - oz];
+    pos[a] = rest[a] + lean * (1 - clamp((1.03 - h) / 0.89));
+    pos[a + 1] = y;
+    pos[a + 2] = z + oz;
+  }
+}
+
+/** 手綱を持つ左の手が、基準の姿から動いた分（曲げる腕のときだけ。ほかは、体と一緒に動く）。 */
+function gripAt(base, bends, { k, bendTorso, lift, swing, lean, hip, drop, man, cm, sm }) {
+  const j = (base.userData.arms || []).findIndex((q) => q?.side === 1),
+    bend = j >= 0 ? bends?.[j] : null,
+    from = j >= 0 && base.userData.arms[j] ? base.userData.arms[j].H : null;
+  if (!from) return [0, 0, 0];
+  let [x, y, z] = bend ? bend.H2 : from;
+  if (bendTorso) {
+    const dy = y - 0.84 * k,
+      c = Math.cos(bendTorso),
+      s = Math.sin(bendTorso);
+    y = 0.84 * k + dy * c - z * s;
+    z = dy * s + z * c;
+  }
+  const torso = clamp((from[1] / k - 0.74) / 0.55);
+  x += swing * torso + 0.5 * hip;
+  y += lift - drop * k;
+  z += lean * (from[1] / k - 0.74) * k;
+  if (man) [x, z] = [man.x + x * cm + z * sm, man.z + z * cm - x * sm];
+  return [x - from[0], y - from[1], z - from[2]];
+}
+
+// 手の行き先（motion.arms）から、曲げる腕の部位ごとの回し方を求める。to の行き先は、このあとに加える、
+// かがみ・上下左右のゆれ・重心のずれ・小走りの前傾・腰を落とした分・座る姿勢を、先に引いておく。man（馬を引く人の動いた所）は引かない（to も、その人の局所で渡す）。
+function reachOut(base, spec, motion, { k, lift, swing, lean, drop, stance, hip = 0 }) {
+  base.userData.arms ||= bindArms(base, spec, base.userData.build ?? 1);
+  const out = [];
+  base.userData.arms.forEach((arm, j) => {
+    const want = motion.arms[arm.side];
+    if (!want) return;
+    let [x, y, z] = want.p || arm.H;
+    if (want.p && spec.rain) y += rainLift(spec) * k; // 足駄の高さ
+    if (want.p && spec.tilt) [x, y, z] = incline(spec, x / k, y / k, z / k).map((v) => v * k); // 前へ倒れた形の人では、行き先も一緒に倒す
+    if (want.w != null) [x, y, z] = [x, y, z].map((v, n) => arm.H[n] + (v - arm.H[n]) * want.w);
+    const mix = want.to ? (want.k ?? 1) : 0;
+    if (mix > 0) {
+      const { bow = 0, nod = 0, gesture = 0, stoop = 0 } = motion;
+      const h = arm.H[1] / k,
+        torso = clamp((h - 0.74) / 0.55),
+        a = 0.23 * bow + 0.065 * nod + 0.042 * gesture + stoop,
+        c = Math.cos(a),
+        s = Math.sin(a);
+      let [tx, ty, tz] = want.to;
+      if (stance) {
+        // seated() の逆（腰から上は、曲げずに傾けて下ろしてある）
+        const top = stance.n * STEP,
+          dy = ty - k * (stance.y[stance.n] + (stance.rise || 0)),
+          dz = tz - k * (stance.z[stance.n] + stance.shift),
+          cl = Math.cos(stance.lean),
+          sl = Math.sin(stance.lean);
+        ty = k * top + dy * cl + dz * sl;
+        tz = dz * cl - dy * sl;
+      }
+      ty += SHRUG * (motion.weight ?? 0) * arm.side * SHOULDER * k; // 重心を移して下がった肩の分
+      tx -= swing * torso + 0.5 * hip + (motion.play ? 0.054 * motion.speed * torso : 0);
+      tz -= lean * (h - 0.74) * k;
+      const dy = ty + drop * k - lift - 0.84 * k;
+      ty = 0.84 * k + dy * c + tz * s;
+      tz = tz * c - dy * s;
+      x += (tx - x) * mix;
+      y += (ty - y) * mix;
+      z += (tz - z) * mix;
+    }
+    out[j] = solveArm(arm, [x, y, z], (arm.solved ||= {}));
+  });
+  return out;
+}
+
+const probes = new WeakMap();
+/**
+ * 人に付いた点（握り・肩など）が、姿勢 motion で動いた先。人の局所の座標（m）。形と同じ計算を通すので、手に持たせた物が手から離れない。
+ * points は [{ part: 部位の名前, side: 右 -1・左 1・胴 0, at: [x, y, z]（基準の姿の座標。m） }]。同じ人では、同じ配列を渡し続ける。
+ */
+export function posed(points, spec, build, motion, id, scale) {
+  let own = probes.get(points);
+  if (!own) probes.set(points, (own = new Map()));
+  let q = own.get(spec);
+  if (!q || q.base.userData.build !== build) {
+    const array = new Float32Array(points.length * 3);
+    points.forEach((p, n) => array.set(p.at, n * 3));
+    const parts = points.map(({ part = 'body', side = 0, rest = 0 }, n) => ({ name: part, side, rest, start: n * 3 }));
+    q = {
+      base: { attributes: { position: { array } }, userData: { parts, build } },
+      g: { attributes: { position: { array: new Float32Array(array.length) } } },
+    };
+    own.set(spec, q);
+  }
+  pose(q.g, q.base, spec, motion, id, scale);
+  return q.g.attributes.position.array;
 }

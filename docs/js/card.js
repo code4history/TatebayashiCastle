@@ -5,7 +5,9 @@ import { basisOf, explain, plain, shortText } from './describe.js';
 import { MAP_NAMES, categoryName } from './labels.js';
 import { KINDS, modern, normName } from './labelset.js';
 import { placeNote } from './spots.js';
-import { t, getLang, GROUND_I18N, localizeName, localizeSpot, localizePlaceNote } from './i18n.js';
+import { headline } from './headline.js';
+import { t, getLang, GROUND_I18N, localizeAside, localizeHeadline, localizeSpot, localizePlaceNote } from './i18n.js';
+import { localizeFactLabel, localizeFactValue, localizeKind, localizeKindTitle, localizeMap, localizePlace, localizeReading, localizeSentence, localizeSub } from './card_i18n.js';
 
 /** 地面の材料の名前 → 言葉（物として分かれていない地面をたたいたときに出す）。 */
 const GROUND_NAMES = {
@@ -14,6 +16,22 @@ const GROUND_NAMES = {
 };
 
 const swatch = (color) => el('span', { class: 'sw', style: `background: rgb(${color.join(',')})` });
+
+/** 見出しから外したかっこ書きの中身（名前の補い）と、訳したときの日本語の名。札の「記録」の欄に出す。 */
+function nameRows(head) {
+  const rows = [];
+  if (head.aside) rows.push([t('cardNameAside'), head.aside]);
+  if (head.translated && head.ja && head.ja !== head.title) rows.push([t('cardJaName'), head.ja]);
+  return rows;
+}
+
+/** 名札の字（「本城（本丸）」）に付いていたかっこの中身も、名前の補いに足す（名札の字と物の名で、かっこ書きが違うことがある）。 */
+function withLabelAside(head, labelText, lang) {
+  const more = labelText ? headline(labelText).aside : '';
+  if (!more || head.aside.includes(more)) return head;
+  const shown = localizeAside(more, lang);
+  return { ...head, aside: [head.aside, shown].filter(Boolean).join(lang === 'en' ? '; ' : '・') };
+}
 
 function basisLabel(jaLabel) {
   if (jaLabel === '場所') return t('cardPlacement');
@@ -47,7 +65,7 @@ function placeRows(env, x, y, z) {
   const offset = lang === 'en'
     ? `E ${x.toFixed(1)} m, N ${y.toFixed(1)} m`
     : lang === 'zh'
-      ? `东 ${x.toFixed(1)} m・北 ${y.toFixed(1)} m`
+      ? `东 ${x.toFixed(1)} m，北 ${y.toFixed(1)} m`
       : `東 ${x.toFixed(1)} m・北 ${y.toFixed(1)} m`;
   const mapUrls = env.mapUrls ? env.mapUrls(x, y) : null;
   const latLonCell = mapUrls
@@ -77,7 +95,8 @@ function readingRows(readings) {
     if (typeof r.confidence === 'number') more.push(`読みの確からしさ ${Math.round(r.confidence * 100)}%`);
     if (n > 1) more.push(`${n} か所`);
     if (r.alt && r.alt.length) more.push(`別の読み: ${r.alt.join('／')}`);
-    rows.push([(MAP_NAMES[r.map] || '絵図').replace(/（.*$/, ''), el('span', {}, `「${r.text}」`, more.length ? el('small', {}, `（${more.join('。')}）`) : null)]);
+    const [open, close] = getLang() === 'en' ? [' (', ')'] : ['（', '）'];
+    rows.push([localizeMap((MAP_NAMES[r.map] || '絵図').replace(/（.*$/, '')), el('span', {}, `「${r.text}」`, more.length ? el('small', {}, `${open}${localizeReading(more.join('。'))}${close}`) : null)]);
   }
   return rows;
 }
@@ -85,12 +104,19 @@ function readingRows(readings) {
 function readingBlock(item) {
   if (!item || !item.readings || !item.readings.length) return [];
   const texts = [...new Set(item.readings.map((r) => r.text))];
-  const differs = texts.length > 1;
+  const differs = texts.length > 1 && !item.names; // 人の名は、違う人の名が並んでいる（書き方の違いではない）
   return [
     el('h3', {}, differs ? t('cardReadingsDiff') : t('cardReadings')),
     table(readingRows(item.readings)),
     differs ? el('p', { class: 'note' }, t('cardReadingsNote')) : null,
   ];
+}
+
+/** 寺の名の脇に絵図が書く宗派（名札にはせず、ここに出す）。 */
+function sectBlock(item) {
+  if (!item || !item.sects || !item.sects.length) return [];
+  const rows = item.sects.map((s) => [localizeMap((MAP_NAMES[s.map] || '絵図').replace(/（.*$/, '')), `「${s.text}」`]);
+  return [el('h3', {}, t('cardSect')), table(rows)];
 }
 
 /**
@@ -107,8 +133,10 @@ export function cardOf(sel, env) {
     const note = sel.row.type === 'lot.machiya' && frontageNote(env.detail);
     const e = explain(sel.row, env.detail || {}, env);
     const item = sel.item || null;
-    const rawTitle = item && (item.near > 0 || (!sel.row.name && item.readings && item.readings.length)) ? modern(item.full) : modern(e.title);
-    const title = localizeName(rawTitle, lang);
+    const fromItem = !!(item && (item.near > 0 || (!sel.row.name && item.readings && item.readings.length)));
+    const rawTitle = fromItem ? modern(item.full) : modern(e.title);
+    const head = withLabelAside(localizeHeadline(rawTitle, lang), fromItem ? item.text : '', lang);
+    const title = localizeKindTitle(head.title);
     const spot = sel.spot && sel.spot.id !== env.guided ? sel.spot : null;
     const spotLoc = spot ? localizeSpot(spot, lang) : null;
     if (loading) {
@@ -118,24 +146,25 @@ export function cardOf(sel, env) {
     }
     const main = e.facts.slice(0, 7);
     const more = e.facts.slice(7);
-    const factRow = (f) => [f.label, el('span', {}, f.value, f.basis ? el('span', { class: 'by', title: shortText(f.basis.text, 90) }, swatch(f.basis.color), f.basis.groupName) : null)];
+    const factRow = (f) => [localizeFactLabel(f.label), el('span', {}, f.label === '通り・町' ? localizePlace(f.value) : localizeFactValue(f.value), f.basis ? el('span', { class: 'by', title: shortText(f.basis.text, 90) }, swatch(f.basis.color), f.basis.groupName) : null)];
     const sources = [...new Map([...e.basis, ...e.facts.map((f) => f.basis).filter(Boolean)].map((b) => [b.text, b])).values()].filter((b) => b.group !== 'provisional');
     return {
       title,
       nodes: [
-        el('h2', {}, title), e.sub ? el('p', { class: 'sub' }, modern(e.sub)) : null,
+        el('h2', {}, title), e.sub ? el('p', { class: 'sub' }, localizeSub(modern(e.sub))) : null,
         actions([[t('cardNear'), env.actions.near], [t('cardStand'), env.actions.stand], [t('cardFeedback'), env.actions.feedback]]),
         spotLoc ? el('p', { class: 'lead' }, spotLoc.text) : null,
-        note ? el('p', { class: 'note' }, note) : null,
-        ...(spot ? [] : e.lead.map((t0) => el('p', { class: 'lead' }, t0))),
+        note ? el('p', { class: 'note' }, localizeSentence(note)) : null,
+        ...(spot ? [] : e.lead.map((t0) => el('p', { class: 'lead' }, localizeSentence(t0)))),
         loading ? el('p', { class: 'note' }, t('loadingDetail')) : null,
-        el('h3', {}, t('cardEvidence')), basisBox(e.sentence, e.basis),
+        el('h3', {}, t('cardEvidence')), basisBox(localizeSentence(e.sentence), e.basis),
         main.length ? el('h3', {}, t('cardDims')) : null, main.length ? table(main.map(factRow)) : null,
         ...readingBlock(item),
+        ...sectBlock(item),
         closed(t('cardRecord'), ...[
           lang !== 'ja' ? el('p', { class: 'note' }, t('cardSourceNoteEn')) : null,
-          spot && e.lead.length ? el('p', { class: 'note' }, e.lead.join('')) : null,
-          more.length || e.record.length ? table([...more.map(factRow), ...e.record]) : null,
+          spot && e.lead.length ? el('p', { class: 'note' }, e.lead.map((x) => localizeSentence(x)).join(lang === 'en' ? ' ' : '')) : null,
+          nameRows(head).length || more.length || e.record.length ? table([...nameRows(head), ...more.map(factRow), ...e.record.map(([k, v]) => [localizeFactLabel(k), v])]) : null,
           sources.length ? el('h3', {}, t('cardSources')) : null,
           sources.length ? el('ul', { class: 'sources' }, sources.map((b) => el('li', {}, b.text))) : null,
           el('h3', {}, t('cardPlace')), table(placeRows(env, sel.row.anchor[0], sel.row.anchor[1], sel.point ? sel.point.z : undefined)),
@@ -150,8 +179,9 @@ export function cardOf(sel, env) {
     const placeText = place ? localizePlaceNote(norm, place.text, lang) : null;
     const spotLoc = sel.spot && sel.spot.id !== env.guided ? localizeSpot(sel.spot, lang) : null;
     const notes = [...new Set((it.readings || []).map((r) => plain(r.note)).filter(Boolean))];
-    const kind = KINDS[it.kind] ? KINDS[it.kind].name : categoryName(it.category);
-    const title = localizeName(modern(it.full), lang);
+    const kind = localizeKind(it.kind, KINDS[it.kind] ? KINDS[it.kind].name : categoryName(it.category));
+    const head = withLabelAside(localizeHeadline(modern(it.full), lang), it.text, lang);
+    const title = head.title;
     return {
       title,
       nodes: [
@@ -161,9 +191,11 @@ export function cardOf(sel, env) {
         place ? el('p', { class: 'lead' }, placeText, el('small', {}, `（${place.source}）`)) : null,
         it.unsure ? el('p', { class: 'lead' }, t('cardUnsure')) : null,
         ...readingBlock(it),
+        ...sectBlock(it),
         closed(t('cardRecord'), ...[
           lang !== 'ja' ? el('p', { class: 'note' }, t('cardSourceNoteEn')) : null,
-          notes.length ? table(notes.map((n0) => ['読み取りの覚え', n0])) : null,
+          nameRows(head).length ? table(nameRows(head)) : null,
+          notes.length ? table(notes.map((n0) => [localizeFactLabel('読み取りの覚え'), n0])) : null,
           el('p', { class: 'note' }, t('cardLabelNote')),
           el('h3', {}, t('cardPlace')), table(placeRows(env, it.x, it.y)),
         ]),

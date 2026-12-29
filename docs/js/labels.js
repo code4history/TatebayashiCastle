@@ -52,10 +52,12 @@ export class Labels {
     this.shown = []; // いま出している名札（たたいた所を調べるのに使う）
     this.maxShown = MAX_SHOWN; // 同時に出す数の上限（AR の画面は、少なくする）
     this.scale = 1; // 出しはじめる距離に掛ける倍率（歩くときは小さくする）
+    this.mute = false; // 名札を、いっとき出さない（伝説のカメラワークのあいだ）
     this.viewDist = null; // 見ている点までの距離（m。歩くときは 0）。近くを見ているときに、地平線のあたりの遠い名を出さない
     this.topOf = null; // 物の番号 → 物のいちばん高い所の高さ（m）。あれば、屋根の上に名札を立てる
     this.formatText = null; // 名札の表示文字列を言語等に合わせて変換する関数（省略時は it.text）
     this.selected = null; // 選んでいる名札（いつも出す）
+    this.subject = null; // 見どころの主役 { n, x, y, z0, z1（地面と屋根の高さ）, r（半分の幅）}。この前に、向こうの物の名札を重ねない
     this._was = new Set();
     this._pool = [];
     this._v = new THREE.Vector3();
@@ -134,6 +136,21 @@ export class Labels {
     return it.major ? this.viewDist * 3 + 300 : this.viewDist * 2.4 + 200;
   }
 
+  /** 主役の写る所（画面の箱）と、そこまでの距離。見えていなければ null。 */
+  _heroBox(width, height) {
+    const q = this.subject, v = this._v, eye = this.camera.position;
+    if (!q) return null;
+    const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, n: q.n, dist: Math.hypot(q.x - eye.x, q.y + eye.z) + q.r };
+    for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) for (const z of [q.z0, q.z1]) {
+      v.set(q.x + i * q.r, z, -(q.y + j * q.r)).project(this.camera);
+      if (v.z > 1) return null; // カメラの後ろ
+      const x = (v.x * 0.5 + 0.5) * width, y = (-v.y * 0.5 + 0.5) * height;
+      b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x);
+      b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y);
+    }
+    return b;
+  }
+
   /** 名札を立てる高さ（m）。形のある物は、屋根の少し上。 */
   _height(it) {
     if (it.n && this.topOf) {
@@ -152,7 +169,7 @@ export class Labels {
    * @param {Array<{x0: number, y0: number, x1: number, y1: number}>} avoid 名札を置かない所（画面の部品の下）
    */
   update(focus, range, width, height, avoid = []) {
-    if (this.off.has('*') && !this.selected) return this._render([]);
+    if (this.mute || (this.off.has('*') && !this.selected)) return this._render([]);
     const cam = this.camera;
     const eye = cam.position;
     const v = this._v;
@@ -179,6 +196,7 @@ export class Labels {
         rank: (picked ? 1000 : it.rank) + (this._was.has(it) ? 1.5 : 0) - (this.viewDist === 0 ? dist * 0.15 : 0) });
     }
     cand.sort((a, b) => b.rank - a.rank || a.depth - b.depth);
+    const hero = this._heroBox(width, height);
     const placed = [];
     const places = new Map(); // 同じ名の印 → 置いた所
     for (const c of cand) {
@@ -191,6 +209,7 @@ export class Labels {
       if (c.it.far !== undefined && (box.x0 < 2 || box.x1 > width - 2 || box.y0 < 2 || box.y1 > height - 2)) continue; // 端で切れるものは出さない
       const hits = (b, g) => b.x0 - g < box.x1 && b.x1 + g > box.x0 && b.y0 - 2 < box.y1 && b.y1 + 2 > box.y0;
       if (avoid.some((b) => hits(b, 0))) continue;
+      if (hero && c.it !== this.selected && c.it.n !== hero.n && c.dist > hero.dist + 2 && hits(hero, 0)) continue; // 主役の向こうの物
       if (placed.some((p) => hits(p.box, 4))) continue;
       const same = c.it.key && places.get(c.it.key);
       if (same && same.some((p) => Math.hypot(p.sx - c.sx, p.sy - c.sy) < SAME_GAP_PX)) continue;

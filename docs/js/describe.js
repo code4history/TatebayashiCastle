@@ -95,6 +95,8 @@ const SOURCES = {
   'tatebayashi_kaiko:p108': '川島維知『館林懐古』108 頁・『館林市誌 歴史編』836 頁（孫引き）',
   'kadokawa_chimei:p265': '『角川日本地名大辞典 群馬県』265 頁（孫引き）',
   'tatebayashi.senganmon.area_m2': '明治 7 年の火事の報告（千貫渡櫓門 25 坪）',
+  mitori_ezu: '『館林道見取絵図』（寛政のころの絵図）',
+  shitei_bunkazai: '館林市「指定文化財一覧」',
 };
 
 /** 図の番号: photo1-28 → 写真 1-28・fig1-3-1 → 図 1-3-1・図1-2-16 → 図 1-2-16。藩士住宅図面の番号（4-13）は、図面の番号として書く。 */
@@ -131,7 +133,7 @@ export function evidenceText(ev, rules) {
 
 /** 長い出典を、板の 1 行に入る長さにする（はじめの 1 文。長ければ、かっこ書きを外す）。全文は「くわしい記録」に出す。 */
 export function shortText(text, max = 46) {
-  let s = String(text || '').split('。')[0];
+  let s = (sentences(String(text || ''))[0] || '').replace(/。$/, ''); // かっこの中の「。」では切らない
   if ([...s].length > max) s = s.replace(/（[^（）]*）/g, '');
   return [...s].length > max ? `${[...s].slice(0, max - 1).join('')}…` : s;
 }
@@ -231,8 +233,6 @@ const RULES_OF_WORDS = [
   [/〔shishi_no4〕/g, (m, at, all) => `${all.slice(0, at).includes('『館林市史 特別編』') ? '同' : '『館林市史 特別編』'}「館林城の沿革・遺構」`],
   [/（同 (?=\d+ 頁)/g, '（『館林市史 特別編』「館林城の沿革・遺構」'],
   [/(市史の)?加筆(図)?/g, '市史の加筆'],
-  [/人間の(?:判断|教示|指摘|決定)(?: ?\d{4}-\d{2}-\d{2})?(?:（K-\d+）)?[:：] ?/g, 'この復元で決めたこと: '],
-  [/人間の(?:判断|教示|指摘|決定) K-\d+（\d{4}-\d{2}-\d{2}）[:：] ?/g, 'この復元で決めたこと: '],
   [/（K-\d+）/g, ''],
   [/（出どころ (?:source|map|map-note)[^（）]*?・確からしさ ([\d.]+)）/g, (m, c) => `（字の読みの確からしさ ${Math.round(c * 100)}%）`],
   [/。出どころ source:[^（）。]*/g, ''],
@@ -488,17 +488,23 @@ export function explain(o, detail, env) {
   }
 
   function samurai() {
-    const who = p.resident && p.resident.text;
+    const people = (p.resident && p.resident.people) || [];
+    const names = (...roles) => people.filter((x) => roles.includes(x.role)).map((x) => x.name);
+    const own = names('head', 'shared');
+    const row = names('row');
+    const guests = names('lodger');
+    const others = names('other');
     const hp = p.house_plan || {};
-    if (who) lead.push(`秋元図に「${who}」と書いてある屋敷です。`);
+    const said = (list) => list.map((x) => `「${x}」`).join('');
+    if (row.length) lead.push(`秋元図に、${row.length} 人の名が並べて書いてある区画です。西から、${row.join('・')}。`);
+    else if (own.length > 1) lead.push(`秋元図に、${said(own)}と、${own.length} 人の名が並べて書いてある屋敷です。`);
+    else if (own.length) lead.push(`秋元図に${said(own)}と書いてある屋敷です。`);
     else lead.push('秋元図の家中屋敷（藩士の屋敷）です。主の名は、読めていないか、まだ結べていません。');
+    if (guests.length) lead.push(`「同居」と書き添えて、${said(guests)}の名もあります。`);
     if (hp.matched) lead.push(`建物は、${hp.plan_title || '藩士住宅図面'}の間取です。`);
     else if (hp.plan) lead.push('この家の間取図は残っていないので、屋敷の広さが近い家の間取を当てています。');
     else if (p.empty_reason) lead.push('敷地が狭いなどで、建物を置いていません。');
-    if (p.resident && p.resident.also && p.resident.also.length) {
-      const also = p.resident.also.map((x) => (typeof x === 'string' ? x : x.text)).filter(Boolean);
-      if (also.length) record.push(['同じ敷地にあるほかの名', also.join('・')]);
-    }
+    if (others.length) record.push(['同じ敷地にあるほかの名', others.join('・')]);
   }
 
   function machiya() {
@@ -527,8 +533,10 @@ export function explain(o, detail, env) {
     fact('建物の広さ', p.area_tsubo ? `約 ${Math.round(p.area_tsubo)} 坪` : null, ev.plan_shape || o.ev_form);
     fact('軒の数', type === 'building.nagaya' ? `${p.units || names.length || ''}` || null : null, ev.plan_shape || o.ev_form);
     if (hp.matched) lead.push(`建物は、${hp.plan_title || '藩士住宅図面'}の間取です。${type === 'building.nagaya' ? '敷地の中の位置' : '置き場所'}は推定です。`);
-    else lead.push(`間取図は残っていません。図にある名の数${p.units ? `（${p.units} 人）` : ''}を軒の数にした、型の長屋です。敷地の中の位置は推定です。`);
-    if (lived.length) lead.push(`図に、${lived.join('・')}の名があります。${names.length > lived.length ? `${names.length - lived.length} 軒は「明キ」（空き）です。` : ''}`);
+    else lead.push(`間取図は残っていません。秋元図にある名の数${p.units ? `（${p.units} 人）` : ''}を軒の数にした、型の長屋です。敷地の中の位置は推定です。`);
+    const dwell = (p.people || []).map((x) => x.name);
+    if (dwell.length) lead.push(`秋元図では、西から、${dwell.join('・')}の名が並びます。`);
+    if (lived.length) lead.push(`図面に、${lived.join('・')}の名があります。${names.length > lived.length ? `${names.length - lived.length} 軒は「明キ」（空き）です。` : ''}`);
   }
 
   /** 城の建物・門・塀・寺・井戸・木: 何をもとに置いたか。施設の名が絵図の字でなければ、名の出どころも。 */
@@ -544,7 +552,9 @@ export function explain(o, detail, env) {
     else lead.push(`場所を推しはかって置いた${noun}です。`);
     // 城の施設の名は、秋元図に字の無いものが多い。市史の本文と、市史が図に書き足した字から取った
     const named = fac && o.name && !p.label_read && (type.startsWith('gate.y') || (/^(building|turret)/.test(type) && !/p21/.test(fac.evidence))) && /^source:shishi_no6/.test(fac.evidence || '');
-    if (named) lead.push(`「${o.name.replace(/（.*$/, '')}」の名は、『館林市史 特別編』によります。`);
+    // 名の出どころが市史と別のもの（いまの呼び名など）は、施設の注記の name_from に、続きの文を書いてある
+    if (fac && fac.name_from && o.name) lead.push(`「${o.name.replace(/（.*$/, '')}」の名は、${fac.name_from}`);
+    else if (named) lead.push(`「${o.name.replace(/（.*$/, '')}」の名は、『館林市史 特別編』によります。`);
   }
 
   function road() {

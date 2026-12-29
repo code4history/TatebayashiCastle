@@ -1,5 +1,8 @@
 // 町名・描画範囲に依存しない時刻から各人の現在地を求める。座標は東、北、角度は北から時計回り。
 import { ACTS } from './people_roles.js';
+import { gameAt } from './people_games.js';
+import { reading } from './people_still.js';
+import { lull, sprinkle, townIdle } from './people_town.js';
 
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const smooth = (x) => x * x * (3 - 2 * x);
@@ -379,7 +382,7 @@ export function prepareTrip(p) {
   const path = preparePath(p);
   const walk = path.length / path.speed;
   const far = p.end[1] === 'in' ? p.end[0] : p.end[0] + TURN; // 見える所では、戻る向きへ向き直る時間を足す
-  const near = p.home[1] === 'in' ? p.home[0] : TURN;
+  const near = p.home[1] === 'in' ? p.home[0] : p.home[0] + TURN; // 見える所で折り返す人は、向き直ってから home[0] 秒待つ（家族の足並みをそろえる）
   const cycle = 2 * walk + far + near;
   return { ...path, walk, far, near, cycle, offset: p.phase * cycle, face: (p.end[2] * Math.PI) / 180 };
 }
@@ -432,8 +435,13 @@ function trip(path, seconds) {
       m.bow = 1.3 * (pulse(1.9, 0.75) + pulse(Math.max(4.4, stay - 2.4), 0.75));
       m.nod = 0.5 * m.chat;
     } else if (what === 'read') {
-      m.nod = -0.3 * m.chat;
-      m.look = 0.2 * Math.sin(u * 0.9) * m.chat;
+      // 高札を、右の行から左へ読む。笠の人（gear が yomikasa）は、縁を上げて見る
+      Object.assign(m, reading(u, stay, path.k ?? 1, path.gear === 'yomikasa', path.yomi));
+    } else if (what === 'stop') {
+      // 道ばたで足を止めて、あたりを見回す
+      m.look = 0.7 * Math.sin(u * 0.95) * m.chat;
+      m.nod = 0.15 * m.chat;
+      m.free = 1;
     } else m.bow = 1.1 * pulse(1.6, 0.6);
   } else if (stage === 3 && !hidden) yaw = ahead + Math.PI * (1 - smooth(clamp(u / (TURN - 0.3))));
   m.yaw = yaw;
@@ -460,9 +468,24 @@ function trip(path, seconds) {
   return m;
 }
 
+/** 2 人連れの、右に並ぶ人。m は、先に求めた連れの動き。 */
+export function beside(m, side) {
+  return { ...m, x: m.x + side * Math.cos(m.yaw), y: m.y - side * Math.sin(m.yaw), room: undefined, axis: undefined, kasa: undefined };
+}
+
+/** 行列の供: 先頭の人の道筋 lead を、間 path.gap（m）だけ遅れて、右へ path.side（m）ずれて歩く。戸口の前後では、もとの線に寄る。 */
+export function attend(lead, path, seconds) {
+  const m = motionAt(lead, seconds - path.gap / lead.speed),
+    k = path.side * smooth(clamp((m.edge ?? 9) / 2.5));
+  return { ...m, x: m.x + k * Math.cos(m.yaw), y: m.y - k * Math.sin(m.yaw), room: undefined, axis: undefined, lane: undefined };
+}
+
 export function motionAt(path, seconds) {
+  if (path.mise != null) return { x: path.door[0], y: path.door[1], yaw: 0, hidden: true, speed: 0, stride: 0, travel: 0 }; // 店の者（雨のときだけ出て来る。people_rain.js）
   if (path.trip) return trip(path, seconds);
-  if (path.idle) return idle(path, seconds);
+  if (path.maki) return sprinkle(path, seconds);
+  if (path.game) return gameAt(path, seconds);
+  if (path.idle) return townIdle(path, seconds) || idle(path, seconds);
   if (path.chat != null) return meet(path, seconds);
   if (path.play) return chase(path, seconds);
   if (path.kotoro) return kotoro(path, seconds);
@@ -494,6 +517,7 @@ export function motionAt(path, seconds) {
     to = along(path, s + 1.5);
   const span = distance(from, to) || 1;
   return {
+    ...(path.gear === 'komori' ? lull(seconds + Math.abs(path.points[0][0]), 0.6) : null), // 歩きながら、背の子を揺らす
     x,
     y,
     tx: (to[0] - from[0]) / span,
@@ -508,15 +532,17 @@ export function motionAt(path, seconds) {
   };
 }
 
+const GROOM = [0.55, 1.55]; // 口取りの所（馬の右・前。m）
 export function escort(leader) {
-  const { x, y, yaw, turnSpeed } = leader;
-  const speed = turnSpeed * Math.hypot(1.55, 0.55);
+  const { x, y, yaw, turnSpeed } = leader,
+    [right, fore] = GROOM;
+  const speed = turnSpeed * Math.hypot(fore, right);
   const face = smooth(clamp(speed / 0.75));
   return {
     ...leader,
-    x: x + 1.55 * Math.sin(yaw) + 0.55 * Math.cos(yaw),
-    y: y + 1.55 * Math.cos(yaw) - 0.55 * Math.sin(yaw),
-    yaw: yaw + face * (Math.PI / 2 + Math.atan2(0.55, 1.55)),
+    x: x + fore * Math.sin(yaw) + right * Math.cos(yaw),
+    y: y + fore * Math.cos(yaw) - right * Math.sin(yaw),
+    yaw: yaw + face * (Math.PI / 2 + Math.atan2(right, fore)),
     speed: speed || leader.speed,
     stride: speed ? clamp(speed) : leader.stride,
   };
@@ -532,6 +558,8 @@ const CLEAR = 0.95, // 人どうしの中心の間隔
   LORD = 1.35, // 士分と町の人の間隔（町の人が先に寄る）
   SQUEEZE = 0.25, // 士分をよける町の人は、道の端へこれだけ余分に寄れる
   HORSE = 1.45, // 馬（口取り・馬子を含む）との間隔
+  BESIDE_STEED = 1.6, // 引く馬の、馬のいる側を通るときの、引く人との間隔
+  SHRINK = 0.35, // 馬をよける間だけ、道の端へ余分に寄れる幅
   SWEEP = 0.75, // 馬が折り返すとき、口取りが馬の前を回るぶん
   ROUNDS = 12;
 
@@ -554,29 +582,124 @@ export const lanes = (path, m) =>
 // 遅れは取り戻さない（その人の 1 巡りが、待ったぶんだけ後ろへずれる）。時刻を戻したら、覚えた遅れは捨てる（People が持つ）。
 //   state: 人の番号 → { lag: 遅れ, held: 待ち続けている秒, ease: 歩みの大きさ（0 = 止まっている） }
 // 鉢合わせ（互いに前をふさぐ）は、番号の小さい方が先に行く。6 秒待っても空かなければ、2 秒だけ構わずに進む（三すくみを解く）。
-// 馬は止まらない。馬には、これから通る所（1.5 秒先まで）を空けて待つ。
+// 馬は止まらない。馬には、体のこれから通る所（道の端で向きを変えて戻る分も）を空けて待つ（intoSteed）。
 //
 // 士分（rank の高い人。武士・馬上の武士）には、町の人が早めに道をあける（演出）。町の人は、士分の前を広く空けて
 // （前 LORD_AHEAD・左右 LORD_BESIDE）足を止め、頭を下げて通り過ぎるのを待つ。士分は、歩いている町の人を待たない。
 const SLIDE = 1.1, // 横へ寄る速さの上限（m/s）
+  NUDGE = 0.58, // 横へ寄る先に、これより近い人がいれば、寄るのを待つ
   AHEAD = 1.25, // 前のこの距離までを見る
   BESIDE = 0.62, // 左右のこの幅までを見る
   LORD_AHEAD = 2.6,
   LORD_BESIDE = 1.05;
 const rankOf = (a) => a.rank ?? 0;
+// 乗り物（駕籠・大八車。people.js の bodyOf）の、いまの形と、これから 2.4 秒の形（soon）。曲がり角では、曲がった先の形で見る。
+const over = (b, q, x, y, side, end) => {
+  const dx = x - q.x,
+    dy = y - q.y,
+    sin = Math.sin(q.yaw),
+    cos = Math.cos(q.yaw);
+  return Math.abs(dy * sin - dx * cos) < b.half + side && Math.abs(dx * sin + dy * cos) < b.long + end;
+};
+const sweeps = (b, x, y) => over(b, b, x, y, 0.42, 0.4) || b.soon.some((q) => over(b, q, x, y, 0.42, 0.4));
+
+// 馬の体（人の局所。左・左右の半分・後ろの端・前の端。m）。引く馬は、荷も入れて、人の左どなり。形（figure.js）から測った値で、ずれたら試験が落ちる。
+export const STEED = { lead: { left: 0.86, half: 0.47, back: -0.71, front: 1.49 }, ride: { left: 0, half: 0.28, back: -0.99, front: 1.21 } };
+const MAN = 0.25, // 引く人・口取りの、体の半分
+  FLANK = 0.25, // 馬の横から、よける人の体のまん中まで
+  LOOK = 3.6, // これから何秒の通り道を見るか
+  TICK = 0.4; // 見る間隔（秒）
+/**
+ * 馬の、いまとこれから通る所（引く人・口取りも入れた長い形）。at(u) は、u 秒後の motionAt。馬は待たないので、時刻だけで決まる。
+ * 道の端では、向きを変えて戻り始めるまで先を見る（端で止まった馬の脇で待つ人の上へ、体が回って来ないように）。
+ */
+export function steedOf(kind, at, groom = false) {
+  const { left, half, back } = STEED[kind],
+    // 乗る馬の口取り（groom）は、馬の右前を歩く（escort）
+    right = kind === 'lead' ? -MAN : groom ? -GROOM[0] - MAN : -half,
+    front = groom ? GROOM[1] + MAN : STEED[kind].front,
+    mid = (left + half + right) / 2,
+    fore = (front + back) / 2;
+  const soon = [];
+  for (let u = 0, end = LOOK; u <= end + 1e-9 && soon.length < 32; u += TICK) {
+    const m = at(u);
+    if (!m || m.hidden) break;
+    const sin = Math.sin(m.yaw),
+      cos = Math.cos(m.yaw);
+    soon.push({ x: m.x + fore * sin - mid * cos, y: m.y + fore * cos + mid * sin, yaw: m.yaw, speed: m.speed });
+    if (m.speed < 0.05) end = u + LOOK;
+  }
+  return soon.length ? { half: (left + half - right) / 2, long: (front - back) / 2, soon, straight: Math.cos(soon.at(-1).yaw - soon[0].yaw) > 0.94 } : null;
+}
+// その時の馬の体が、点に掛かるか。room は、体の横から空ける幅（鼻先は、速さに合わせて前を広く取る）
+const covers = (s, q, x, y, room) => {
+  const dx = x - q.x,
+    dy = y - q.y,
+    sin = Math.sin(q.yaw),
+    cos = Math.cos(q.yaw),
+    along = dx * sin + dy * cos;
+  return Math.abs(dy * sin - dx * cos) < s.half + room && along > -s.long - room && along < s.long + room + 3.2 * room * q.speed;
+};
+/**
+ * a は、馬のために足を止めるか。このまま歩くと何秒後に馬の体が来るか、止まっていると何秒後に来るかを比べて、遅いほうを選ぶ。
+ * 先の所は、その人の道筋（next）から取る（辻や戸口で折れて、馬の前へ入る人も分かる）。
+ */
+export function intoSteed(a, s) {
+  const step = Math.max(0.4, a.motion.speed),
+    last = s.straight ? LOOK : Math.max(LOOK, 4.5 / step), // 向きを変える馬のそばは、遅い人でも渡りきるまで（4.5 m 先まで）見る
+    reach = s.long + 1.2 + step * last; // 先の数秒で届かない馬は、見なくてよい
+  if (!s.soon.some((q) => Math.abs(q.x - a.x) < reach + 0.8 * q.speed && Math.abs(q.y - a.y) < reach + 0.8 * q.speed)) return false;
+  const side = [a.x - a.motion.x, a.y - a.motion.y], // いま横へ寄っている分
+    wide = Math.hypot(...side),
+    ahead = (u) => a.next?.(u) ?? { x: a.motion.x + Math.sin(a.yaw) * step * u, y: a.motion.y + Math.cos(a.yaw) * step * u };
+  const now = s.soon[0],
+    aside = (x, y) => Math.abs((y - now.y) * Math.sin(now.yaw) - (x - now.x) * Math.cos(now.yaw)), // 馬の進む線からの、横の離れ
+    apart = aside(a.x, a.y);
+  let stay = Infinity,
+    go = Infinity,
+    nearing = !s.straight; // まっすぐ来る馬とすれ違う人・並んで歩く人（馬の線へ寄って行かない人）は、止まらずに横へ寄る
+  for (let n = 0; n < s.soon.length; n++) {
+    const q = s.soon[n],
+      u = n * TICK;
+    if (stay === Infinity && covers(s, q, a.x, a.y, 0.08)) stay = u;
+    if (u > last || (go < Infinity && (nearing || u > 1.6))) continue;
+    const m = ahead(u);
+    if (m.hidden) continue;
+    // 寄っている分は、寄れる幅の無い所（戸口へ入る線）では無くなる。別の道へ折れるときも、無くなることがある
+    const keep = wide > 0.1 ? Math.min(1, (m.room ? Math.max(-m.room[0], m.room[1]) + SHRINK : 9) / wide) : 0;
+    for (const k of wide > 0.1 && (m.axis ?? a.axis) !== a.axis ? [keep, 0] : [keep]) {
+      const x = m.x + side[0] * k,
+        y = m.y + side[1] * k;
+      if (covers(s, q, x, y, FLANK)) go = Math.min(go, u);
+      if (u <= 1.6 && aside(x, y) < apart - 0.12) nearing = true;
+    }
+  }
+  return nearing && go < stay;
+}
 export function giveWay(actors, state, dt) {
   const moving = (b) => b.path && b.motion?.tx != null && (b.motion.speed > 0.2 || b.horse);
   const blocks = (a, b) => {
+    if (b.vehicle) {
+      // 乗り物の通る所へ入る手前で止まる。もう通り道の上にいる人は、止まらずに抜ける（横へ寄るか、通り過ぎる）。
+      // まっすぐ来る乗り物の正面にいる人も、止まらずに横へ寄る。曲がって来る乗り物は、曲がり終わるまで手前で待つ。
+      const straight = Math.cos(b.soon.at(-1).yaw - b.yaw) > 0.94;
+      if (sweeps(b, a.x, a.y) || (straight && over(b, b, a.x, a.y, 0.42, 99))) return false;
+      const sx = Math.sin(a.yaw),
+        sy = Math.cos(a.yaw);
+      return [0.35, 0.75, 1.15].some((d) => sweeps(b, a.x + sx * d, a.y + sy * d));
+    }
     // a の前の枠の中に b がいるか。
     const ax = Math.sin(a.yaw),
       ay = Math.cos(a.yaw);
+    if (b.steed) return intoSteed(a, b.steed); // 馬は、体の通る所で見る
     const lord = !b.horse && rankOf(b) > rankOf(a),
       low = !b.horse && rankOf(b) < rankOf(a);
-    // 口取りは馬と一緒に動いて止まれないので、馬の少し手前として広めに見る。
-    const reach = b.horse ? 2.2 : b.groom ? 1.7 : lord ? LORD_AHEAD : low ? 0.85 : AHEAD,
-      wide = b.horse ? 1.15 : b.groom ? 0.85 : lord ? LORD_BESIDE : low ? 0.5 : BESIDE;
+    // 口取り（馬と一緒に動いて止まれない）と、夜回りの 2 人（続けて来る）は、広めに見る。
+    const pair = b.groom || b.post;
+    const reach = b.horse ? 2.2 : pair ? 1.7 : lord ? LORD_AHEAD : low ? 0.85 : AHEAD,
+      wide = b.horse ? 1.15 : pair ? 0.85 : lord ? LORD_BESIDE : low ? 0.5 : BESIDE;
     // 相手のこれから通る所も見る（人は 0.9 秒先、馬と士分は 1.5 秒先まで）。相手の通り道に入る手前で止まる。
-    for (const ahead of b.horse || lord ? [0, 0.5, 1, 1.5] : b.groom ? [0, 0.5, 1] : low ? [0] : [0, 0.45, 0.9]) {
+    for (const ahead of b.horse || lord ? [0, 0.5, 1, 1.5] : pair ? [0, 0.5, 1] : low ? [0] : [0, 0.45, 0.9]) {
       const dx = b.x + Math.sin(b.yaw) * b.motion.speed * ahead - a.x,
         dy = b.y + Math.cos(b.yaw) * b.motion.speed * ahead - a.y;
       const along = dx * ax + dy * ay;
@@ -585,31 +708,63 @@ export function giveWay(actors, state, dt) {
     return false;
   };
   for (const a of actors) {
-    if (!moving(a) || a.horse || a.groom || a.fixed) continue;
+    if (a.motion?.ready) {
+      // 水まき: 落ちる所を通る人（1 秒先まで）がいる間は、構えたまま待つ
+      const [x, y] = a.motion.aim;
+      const near = actors.some((b) => {
+        if (b === a) return false;
+        const v = b.motion?.speed ?? 0,
+          r = b.vehicle ? 3.2 : 1.45;
+        return [0, 0.5, 1].some((t) => Math.hypot(b.x + Math.sin(b.yaw) * v * t - x, b.y + Math.cos(b.yaw) * v * t - y) < r);
+      });
+      if (near) {
+        const s = state.get(a.i) || { lag: 0, held: 0, ease: 1 };
+        s.lag += dt;
+        state.set(a.i, s);
+      }
+      continue;
+    }
+    if (!moving(a) || a.horse || a.groom || a.fixed || a.vehicle) continue;
     const s = state.get(a.i) || { lag: 0, held: 0, ease: 1 };
+    s.steed = null; // 待っている馬（人の番号）
     let blocked = false,
-      lord = false;
+      lord = false,
+      rising = false, // 前の人が、ぶつかって立ち直るところ
+      patience = 6; // 待つ秒の上限。長い車が通り切るまでは、もっと待つ
     for (const b of actors) {
-      if (b === a || !moving(b) || a.path.leader === b.i) continue;
+      if (b === a || !moving(b) || a.path.leader === b.i || b.path.tsure === a.i || (b.post && b.groom)) continue; // 担ぎ手・引く人は、乗り物の形で見る（夜回りは、人として見る）
+      if (a.motion.off && b.motion.off) continue; // 雨で軒下へ走る人・戻る人どうしは、順番を先に決めてある（people_rain.js）
       if (Math.abs(b.x - a.x) > 12 || Math.abs(b.y - a.y) > 12 || !blocks(a, b)) continue;
-      // 同じ向きに前を歩いていて、遅くも止まってもいない人には、付いて行く。
+      // 同じ向きに前を歩いていて、遅くも止まってもいない人には、付いて行く（馬は、並んで歩く人のことも intoSteed が見ている）。
       const same = Math.sin(a.yaw) * Math.sin(b.yaw) + Math.cos(a.yaw) * Math.cos(b.yaw) > 0.7;
-      if (same && b.motion.speed >= a.motion.speed - 0.05 && (state.get(b.i)?.ease ?? 1) > 0.6) continue;
+      if (same && !b.steed && b.motion.speed >= a.motion.speed - 0.05 && (state.get(b.i)?.ease ?? 1) > 0.6) continue;
       // 鉢合わせは、身分の高い方、同じなら番号の小さい方が先に行く。
       // ただし士分も、立て直している最中で動けない人のすぐ前では、足を止める。
-      const first = rankOf(a) > rankOf(b) || (rankOf(a) === rankOf(b) && a.i < b.i);
+      if (b.vehicle) {
+        blocked = true;
+        patience = 18;
+        break;
+      }
+      // 行列（年始回り・初参りの家族）は、そろって歩くので止まらない。雨で店の覆いを出す人も急いでいる。ほかの人が待つ
+      const first = b.path.retsu == null && !b.errand && (rankOf(a) > rankOf(b) || (rankOf(a) === rankOf(b) && a.i < b.i));
       const down = state.get(b.i)?.bump,
-        helpless = rankOf(a) > rankOf(b) && !!down && down.kind !== 'dodge' && down.t < down.hold;
+        up = !!down && down.t < down.hold,
+        helpless = rankOf(a) > rankOf(b) && up && down.kind !== 'dodge';
       if (!b.horse && !b.groom && first && !helpless && blocks(b, a)) continue;
       blocked = true;
+      rising = up;
       lord = !b.horse && !b.groom && rankOf(b) > rankOf(a);
+      if (b.steed) s.steed = b.i;
+      if (lord) patience = 12;
+      if (b.steed) patience = 24; // 馬は、向きを変えると必ず戻って行く
       break;
     }
-    if (blocked) s.held += dt;
-    else s.held = 0;
     // ぶつかって立ち直るまで（collide）は、足を止めている。
     const stunned = !!s.bump && s.bump.t < s.bump.hold;
-    const waiting = stunned || (blocked && s.held % (lord ? 14 : 8) < (lord ? 12 : 6));
+    // 自分か相手が立ち直るまでは、待つ秒に数えない（立ち上がりかけの人を、通り抜けない）
+    if (!blocked) s.held = 0;
+    else if (!stunned && !rising) s.held += dt;
+    const waiting = stunned || (blocked && s.held % (patience + 2) < patience);
     if (waiting) s.lag += dt;
     s.ease += ((waiting ? 0 : 1) - s.ease) * Math.min(1, dt * 7);
     // 士分を待つ間は、頭を下げる。
@@ -621,10 +776,11 @@ export function giveWay(actors, state, dt) {
 
 /** 画面に出す人たちの位置を決める。並ぶ相手とは横へよけ、すぐ前を横切る相手は足を止めて待つ（state と dt を渡したとき）。 */
 export function settle(actors, state, dt) {
-  makeRoom(actors);
+  makeRoom(actors, state);
   if (!state) return;
   // 横へ寄る速さを抑える（毎秒 SLIDE m まで）。相手が現れた・道が変わった瞬間に、横の位置が飛ばないように。
   // 覚える寄り幅は、地図の上の向き（東・北）で持つ。道の軸や進む向きは、辻や折り返しで逆になることがある。
+  const steps = [];
   for (const a of actors) {
     const m = a.motion;
     if (m?.tx == null) continue;
@@ -638,9 +794,41 @@ export function settle(actors, state, dt) {
     a.y += side[1] - want[1];
     Object.assign(s, { side, seen: true });
     state.set(a.i, s);
+    if (dt > 0 && gap * k > 1e-5) steps.push([a, s, had, side[0] - had[0], side[1] - had[1]]);
   }
+  // 寄る先のすぐそばに人がいる間は、寄るのを待つ（道をあける 2 人が、同じ道端へ寄って触れないように）
+  for (const [a, s, had, dx, dy] of steps) {
+    const stop = actors.some((b) => {
+      const ex = b.x - a.x,
+        ey = b.y - a.y;
+      return Math.abs(ex) < NUDGE && Math.abs(ey) < NUDGE && ex * ex + ey * ey < NUDGE * NUDGE && ex * dx + ey * dy > 0 && b !== a && !b.vehicle && !b.horse && b.path?.tsure !== a.i && a.path?.tsure !== b.i && (a.path?.leader ?? -1) !== b.i && (b.path?.leader ?? -1) !== a.i;
+    });
+    if (!stop) continue;
+    a.x -= dx;
+    a.y -= dy;
+    s.side = had;
+  }
+  sideSteps(actors, state, steps, dt);
   if (dt > 0) giveWay(actors, state, dt);
   collide(actors, state, dt);
+}
+
+// 足を止めている人が横へ寄る間は、その速さに合わせて足を踏み替える（立った姿のまま滑らないように）。moves は settle の [人, 覚え, 寄る前の幅, …]。
+//   覚え: steps は横へ歩いた長さ（歩みの長さに足す）、sway は足の踏み替えの大きさ（0〜1）
+function sideSteps(actors, state, moves, dt) {
+  const far = new Map();
+  for (const [a, s, had] of moves) if (s.ease < 0.95) far.set(a.i, (1 - s.ease) * Math.hypot(s.side[0] - had[0], s.side[1] - had[1]));
+  for (const a of actors) {
+    const s = a.motion?.tx != null ? state.get(a.i) : null,
+      d = far.get(a.i) ?? 0;
+    if (!s || !(s.steps || d)) continue;
+    if (dt > 0) {
+      s.steps = (s.steps ?? 0) + d;
+      s.sway = (s.sway ?? 0) + (Math.min(1, d / dt / 0.5) - (s.sway ?? 0)) * Math.min(1, dt * 10);
+    }
+    a.motion.travel = (a.motion.travel ?? 0) + s.steps;
+    a.motion.stride = Math.max(a.motion.stride ?? 1, s.sway > 0.02 ? s.sway : 0);
+  }
 }
 
 // ---- ぶつかったあとの動き（演出）----
@@ -659,7 +847,7 @@ const TOUCH = 0.42,
   BACK = 2.4; // そのあと、もとの線へ戻る秒
 const pulse = (t, a, b, edge = 0.25) => smooth(clamp((t - a) / edge)) * (1 - smooth(clamp((t - b) / edge)));
 export function collide(actors, state, dt) {
-  const walker = (a) => a.path && a.motion?.tx != null && !a.horse && !a.groom && !a.fixed && !a.path.kotoro && !a.path.gear;
+  const walker = (a) => a.path && a.motion?.tx != null && !a.vehicle && !a.horse && !a.groom && !a.fixed && !a.path.kotoro && !a.path.gear;
   // 1) 続いている動きを進めて、姿と位置に反映する
   for (const a of actors) {
     const s = state.get(a.i);
@@ -720,6 +908,7 @@ export function collide(actors, state, dt) {
   // 2) 新しく当たった組を探す（2 m の格子で近い人だけを比べる）
   const grid = new Map();
   for (const a of actors) {
+    if (a.vehicle) continue;
     const key = Math.floor(a.x / 2) + ',' + Math.floor(a.y / 2);
     (grid.get(key) || grid.set(key, []).get(key)).push(a);
   }
@@ -761,15 +950,17 @@ export function collide(actors, state, dt) {
     return s.bump;
   };
   for (const a of actors) {
+    if (a.vehicle) continue;
     const cx = Math.floor(a.x / 2),
       cy = Math.floor(a.y / 2);
     for (let ix = -1; ix <= 1; ix++)
       for (let iy = -1; iy <= 1; iy++)
         for (const o of grid.get(cx + ix + ',' + (cy + iy)) || []) {
           if (o.i <= a.i || o.horse || a.horse) continue;
-          if (a.path?.leader === o.i || o.path?.leader === a.i) continue;
+          if (a.path?.leader === o.i || o.path?.leader === a.i || a.path?.tsure === o.i || o.path?.tsure === a.i) continue;
           if (a.path?.chat != null && a.path.chat === o.path?.chat) continue;
-          const d = Math.hypot(a.x - o.x, a.y - o.y),
+          if (a.motion?.off || o.motion?.off) continue; // 雨で軒下へ走る人・戻る人は、横を通る（people_rain.js の sidestep）
+          const d = Math.hypot(a.x + (a.slip?.x ?? 0) - o.x - (o.slip?.x ?? 0), a.y + (a.slip?.y ?? 0) - o.y - (o.slip?.y ?? 0)),
             ra = rankOf(a),
             rb = rankOf(o);
           if (ra !== rb) {
@@ -793,22 +984,75 @@ export function collide(actors, state, dt) {
   }
 }
 
-export function makeRoom(actors) {
+// 乗り物をよける: 寄れる幅の足りる側へ、乗り物の幅と体の幅のぶん寄る。どちらへ寄るかは、近づいたときに決めて、すれ違うまで変えない。
+const BODY = 0.42, // 乗り物の横から、人の体のまん中まで
+  YIELD = 0.55; // 乗り物をよける間だけ、道の端へ余分に寄れる幅
+function aside(a, b, along, across, state) {
+  // 乗り物の向きを、その人の線から見た [前, 左] の成分に直す。長さのある形なので、人の真横に来る所との間隔を取る
+  const cos = a.motion.tx * b.motion.tx + a.motion.ty * b.motion.ty,
+    sin = a.motion.tx * b.motion.ty - a.motion.ty * b.motion.tx;
+  const beside = Math.max(-b.long, Math.min(b.long, -along / (Math.abs(cos) > 0.3 ? cos : cos < 0 ? -0.3 : 0.3)));
+  across += beside * sin;
+  const far = Math.abs(along + beside * cos),
+    near = smooth(clamp((6.5 - far) / 5));
+  const memo = state?.get(a.i);
+  if (!near) {
+    if (memo?.evade?.n === b.n) memo.evade = null;
+    return null;
+  }
+  // 交わる向きに進む乗り物には寄らない（足を止めて待つ）
+  const heedful = b.motion.stride ? smooth(clamp((Math.abs(cos) - 0.5) / 0.4)) : 1;
+  if (!heedful) return null;
+  const need = b.half + BODY;
+  const right = Math.min(0, across - need), // 右へ寄る量（負）と、左へ寄る量（正）
+    left = Math.max(0, across + need);
+  if (!right || !left) return null; // もう離れている
+  const lack = (x) => Math.max(0, a.room[0] - YIELD - x, x - a.room[1] - YIELD);
+  let side = Math.abs(lack(right) - lack(left)) > 0.12 ? (lack(right) < lack(left) ? -1 : 1) : -right < left ? -1 : 1;
+  if (memo) {
+    if (memo.evade?.n === b.n) side = memo.evade.side;
+    else memo.evade = { n: b.n, side };
+  }
+  const want = Math.abs(side < 0 ? right : left);
+  if (lack(side * want) > 0 || want > Math.max(-a.room[0], a.room[1])) a.give = Math.max(a.give || 0, YIELD);
+  return { a, side, want: want * near * heedful };
+}
+
+export function makeRoom(actors, state = null) {
   const pairs = [],
     alone = [];
   for (const a of actors) {
     a.shift = 0;
     a.give = 0;
     a.moves = !!a.room && a.motion?.tx != null;
+    // 馬を待つ間は、横へも動かない（足を止めたまま滑らないように）。ほかの人からは、立っている人と同じに見る。別の馬や車が来たら、よける
+    const s = a.moves ? state?.get(a.i) : null;
+    if (s?.steed == null || s.seen !== true) continue;
+    if (actors.some((b) => (b.vehicle || b.steed) && b.i !== s.steed && Math.hypot(b.x - a.x, b.y - a.y) < 4 + 2 * b.motion.speed)) continue;
+    a.shift = s.side[1] * a.motion.tx - s.side[0] * a.motion.ty;
+    a.moves = false;
+  }
+  // 並んで歩く 2 人は、1 つの幅として見る。beside は、道の軸から見た、連れのいる側（左が正）の出っぱり
+  const duo = new Map();
+  for (const c of actors) if (c.path?.tsure != null) duo.set(c.path.tsure, c);
+  for (const a of duo.size ? actors : []) {
+    const c = duo.get(a.i);
+    a.beside = c && a.moves ? -c.path.side * (a.motion.ty * Math.cos(a.yaw) + a.motion.tx * Math.sin(a.yaw)) : 0;
+    if (c) c.lead = a;
   }
   for (const a of actors) {
     if (!a.moves) continue;
     const m = a.motion;
     for (const b of actors) {
-      // 口取りは馬の幅に含める
-      if (a === b || b.groom) continue;
-      const dx = b.x - a.x,
+      // 口取りは馬の幅に含める。並んで歩く連れは、よけない
+      if (a === b || b.groom || b.path?.tsure === a.i || (b.lead?.moves && b.lead.axis === a.axis)) continue;
+      let dx = b.x - a.x,
         dy = b.y - a.y;
+      if (b.steed && !b.steed.straight && a.axis !== b.axis) {
+        // 辻を曲がって来る馬は、いちばん近くを通るときの所で、どちらへ寄るかを決める（曲がった馬の前を、横切らないように）
+        const q = b.steed.soon.reduce((p, r) => (Math.hypot(r.x - a.x, r.y - a.y) < Math.hypot(p.x - a.x, p.y - a.y) ? r : p));
+        [dx, dy] = [q.x - a.x, q.y - a.y];
+      }
       if (Math.abs(dx) > 9 || Math.abs(dy) > 9) continue;
       if (b.path?.play && b.motion?.play) {
         // 走って遊ぶ子の輪は、輪ごとよける（輪の中を通り抜けない）。輪は楕円で、長い方が turn の向き。
@@ -825,20 +1069,29 @@ export function makeRoom(actors) {
       }
       const along = m.tx * dx + m.ty * dy,
         across = m.tx * dy - m.ty * dx; // 線の左が正
+      if (b.vehicle) {
+        const side = aside(a, b, along, across, state);
+        if (side) alone.push(side);
+        continue;
+      }
       const reach = b.horse ? Math.max(9, 3 * (b.motion?.speed ?? 0)) : 6.4;
       const near = smooth(clamp((reach - Math.abs(along)) / (reach - 1.2)));
       if (!near) continue;
       const ranked = !b.horse && rankOf(a) !== rankOf(b);
+      // 引く馬は、人の左どなりにいる。馬のいる側を通る人は、荷の張り出しの分まで離れる
+      const flank = b.steed && dx * Math.cos(b.yaw) - dy * Math.sin(b.yaw) > 0 ? BESIDE_STEED : 0;
       const need =
         near *
         fade(b.motion, 1.6) *
-        (b.horse ? HORSE + SWEEP * (1 - smooth(clamp((b.motion?.edge ?? 9) / 3.2))) : ranked ? LORD : CLEAR);
+        (b.horse ? Math.max(HORSE, flank) + SWEEP * (1 - smooth(clamp((b.motion?.edge ?? 9) / 3.2))) : ranked ? LORD : CLEAR);
       if (ranked && rankOf(a) < rankOf(b)) a.give = SQUEEZE;
+      if (b.steed) a.give = Math.max(a.give, SHRINK);
       if (a.axis != null && a.axis === b.axis && b.lane != null) {
         // 同じ道。2 人とも寄れる組は 1 回だけ数える。
         if (b.moves && a.i > b.i) continue;
         const above = a.lane > b.lane || (a.lane === b.lane && a.i < b.i) ? 1 : -1;
-        pairs.push({ a, b, above, need });
+        const wide = Math.max(0, -above * (a.beside || 0)) + Math.max(0, above * (b.beside || 0));
+        pairs.push({ a, b, above, need: need + wide * near });
         continue;
       }
       // 別の道の相手や、立っている人。相手のいる側の反対へ、足りないぶんだけ寄る。相手も寄るなら半分ずつ。
@@ -848,7 +1101,7 @@ export function makeRoom(actors) {
       const mutual = b.moves ? heed(b, a) : 0,
         share = !ranked ? 0.5 : rankOf(a) < rankOf(b) ? 0 : 1;
       const want = (need - Math.abs(across)) * Math.abs(side) * heed(a, b) * (1 - share * mutual);
-      if (want > 0) alone.push({ a, side: Math.sign(side), want });
+      if (want > 0) alone.push({ a, side: Math.sign(side), want, steed: !!b.steed });
     }
   }
   const fit = (a) => (a.shift = Math.max(a.room[0] - (a.give || 0), Math.min(a.room[1] + (a.give || 0), a.shift)));
@@ -886,6 +1139,13 @@ export function makeRoom(actors) {
       fit(a);
     }
   }
+  // 馬の体からの間は、人どうしの間より先に取る
+  for (const { a, b, above, need } of pairs) {
+    const short = b.steed ? need - above * (a.lane + a.shift - b.lane) : 0;
+    if (short > 0) (a.shift += above * short), fit(a);
+  }
+  for (const { a, side, want, steed } of alone)
+    if (steed && want > side * a.shift) (a.shift = side * want), fit(a);
   for (const a of actors) {
     if (!a.shift) continue;
     a.x -= a.shift * a.motion.ty;

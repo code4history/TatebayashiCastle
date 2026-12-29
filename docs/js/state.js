@@ -7,6 +7,8 @@
 //                                      （python -m model3d render の --bird と同じ数の並び）
 //   v=w,<x>,<y>,<向き>,<上下>          歩く。点 (x, y) の地面の上（目の高さ）から、向き（北から時計回りの度）を見る。上下は見上げる角（度）
 //                                      （--walk と同じ並び）
+//   ss=haru・natsu・aki・fuyu・yuki   季節（春・夏・秋・冬・雪）。無ければ、開いた日の暦に合わせる
+//   wx=0                               空模様（風・雨・雪・雷）を動かさない
 //   c=plan / c=form                    根拠の色分け（平面／立体）。無ければ、ふつうの色
 //   eg=1                               根拠の色分けを、3 段（絵図／資料・決まり／仮の値・手続き）＋いまの測量にまとめる
 //   g=modern                           歩くときの足もと。無ければ、幕末の地面の上を歩く。g=modern で、いまの地面の高さから見る（AR で立つ高さ）
@@ -18,6 +20,7 @@
 //   p=<見どころの名>                   開いている見どころ（spots.js の id）。v が無ければ、その見どころの視点で開く
 
 import { GROUPS_OFF, readGroupKeys } from './labelset.js';
+import { SEASONS } from './calendar.js';
 
 export const LAYERS = ['terrain', 'water', 'roads', 'castle', 'town', 'annot'];
 export const LABELS_DEFAULT_OFF = [...GROUPS_OFF].sort();
@@ -32,6 +35,8 @@ export function defaultState() {
     orbit: { x: 0, y: 0, dist: 800, az: 180, el: 40 },
     walk: { x: 0, y: 0, heading: 0, pitch: 0 },
     light: 'day',
+    season: null, // 選んだ季節（calendar.js）。null は、暦に合わせる
+    weather: true, // 空模様を動かすか
     color: 'normal',
     evGroup: false,
     walkGround: 'restored',
@@ -67,6 +72,8 @@ export function encodeState(st) {
   }
   if (st.color !== 'normal') p.push(`c=${st.color}`);
   if (st.light && st.light !== 'day') p.push('light=' + st.light);
+  if (st.season) p.push('ss=' + st.season);
+  if (st.weather === false) p.push('wx=0');
   if (st.evGroup) p.push('eg=1');
   if (st.walkGround === 'modern') p.push('g=modern');
   const off = LAYERS.filter((l) => st.off.includes(l));
@@ -114,6 +121,10 @@ export function decodeState(hash, base = defaultState()) {
       if (COLOR_MODES.includes(val)) st.color = val;
     } else if (key === 'light') {
       if (['day', 'night', 'plain'].includes(val)) st.light = val;
+    } else if (key === 'ss') {
+      if (SEASONS.includes(val)) st.season = val;
+    } else if (key === 'wx') {
+      st.weather = val !== '0';
     } else if (key === 'eg') {
       st.evGroup = val === '1';
     } else if (key === 'g') {

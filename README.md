@@ -2,7 +2,7 @@
 
 群馬県館林市の幕末（嘉永元年・1848 年）の館林城と城下町を、2 枚の古絵図（秋元時代の館林城絵図・嘉永元年の館林城下地図）と地域文献・現地調査から立体に復元したオープンデータ・プロジェクトです。
 
-A 3D historical reconstruction of late-Edo Tatebayashi Castle and Castle Town (1848 / Kaei 1) in Gunma, Japan, georeferenced from two historical maps and documentary sources, with 3D meshes and procedural textures released under **CC0 1.0**.
+A 3D historical reconstruction of late-Edo Tatebayashi Castle and Castle Town (1848 / Kaei 1) in Gunma, Japan, georeferenced from two historical maps and documentary sources, with 3D models, textures and synthesized sounds released under **CC0 1.0** (the voices are not reusable; see [Licenses](#権利とライセンス--licenses)).
 
 - **3D ビューワーを見る（最新版）**: https://code4history.dev/TatebayashiCastle/
 - **CC0 オープンデータ（GLB・テクスチャ）**: https://code4history.dev/TatebayashiCastle/cc0/
@@ -12,11 +12,16 @@ A 3D historical reconstruction of late-Edo Tatebayashi Castle and Castle Town (1
 
 ## 主な機能 / Features
 
-- **「どこまでが資料か」の可視化（根拠色分け）**: 2,432 オブジェクトすべてに平面・立体の根拠階級（絵図／文献・調査図／推定／仮の値／現代測量）を記録し、色分けとクリック詳細で確認できます。
-- **日・英・中の 3 言語切替**: 画面上部の言語メニュー（`日本語` / `EN` / `中文`）または `#lang=en` / `#lang=zh` で、UI・3D 空間内の浮遊名札・見どころ・分類名・根拠レベル説明を切り替えられます。
-- **Google Maps / OpenStreetMap 連携**: 左下の現在地表示・「共有」パネル・選択した建物の説明カードから、現在見ている地点と同じ場所・ズームで Google Maps や OpenStreetMap を開けます。
-- **現地モード（GPS＋コンパス）**: スマートフォンで「現地」ボタンを押すと、現在地（WGS84 → 現地座標）と端末コンパスの方位・傾きに合わせて、その場所の幕末の景色を見回せます（範囲外からもコンパス連動の試用が可能）。
-- **町の人（演出）**: 町人・商人・職人・武士・旅人・子どもなど、昼は約 790 人が歩き、働き、遊びます。人の数・役柄・男女・着物・動きは町の性格から置いた演出で、館林の資料の裏づけはありません（建物や地形の根拠の色分けとは別の扱いです）。
+- **「どこまでが資料か」の可視化（根拠色分け）**: 2,464 オブジェクトすべてに平面・立体の根拠階級（絵図／文献・調査図／推定／仮の値／現代測量）を記録し、色分けとクリック詳細で確認できます。
+- **見どころ 85 件**: 城内・城下町・寺社・伝説の 4 つに分けて、上からと、立った目の高さから見られます。
+- **伝説 17 景**: 「善導寺の竜の井」「狐の尾曳き」「法泉寺の金の亀」「天王祭」「獅子頭の渡御」など、館林に伝わる話を、その場所で 30〜45 秒の短い場面にして見せます。もとの本と頁を添えています。
+- **季節と空模様**: 春・夏・秋・冬・雪を選べます（選ばなければ、開いた日の季節）。冬の西風、夏の夕立と雷、雪、年の暮れと正月の行事も出ます。
+- **町の音**: 「音」を押すと、風・水・時の鐘・足音・職人の道具・鳥と虫・人のざわめきが、見ている所に合わせて鳴ります（押すまで鳴りません）。
+- **全体の地図**: 画面の隅の小さな地図に、いま見ている所と、向いている方が出ます。押すと、そこへ移れます。
+- **町の人（演出）**: 昼は約 870 人が歩き、働き、遊びます。人の数・役柄・男女・着物・動きは町の性格から置いた演出で、館林の資料の裏づけはありません（建物や地形の根拠の色分けとは別の扱いです）。
+- **日・英・中の 3 言語切替**: 画面上部の言語メニュー（`日本語` / `EN` / `中文`）または `#lang=en` / `#lang=zh` で切り替えられます。出典の書誌と、絵図の字・人の名は、日本語のまま出します。
+- **現地モード（GPS＋コンパス）**: スマートフォンで「現地」ボタンを押すと、現在地と端末コンパスの方位・傾きに合わせて、その場所の幕末の景色を見回せます（範囲外からもコンパス連動の試用が可能）。
+- **Google Maps / OpenStreetMap 連携**: いま見ている地点と同じ場所を、ほかの地図で開けます。
 - **情報提供フォーム**: ビューワーの「情報提供」ボタン（または建物説明カード内「情報を寄せる」）から、現在の視点・自動撮影スクリーンショット・文章・根拠文書（画像・PDF 等）を寄せることができます。いただいた情報は今後のバージョンの改訂に活かします。
 
 ## バージョン運用 / Versioning
@@ -26,26 +31,32 @@ A 3D historical reconstruction of late-Edo Tatebayashi Castle and Castle Town (1
 
 ## オープンデータ（CC0 1.0） / Open Data
 
-すべての `.glb`・手続き生成テクスチャ `.png` ファイルにはバージョン番号（`v1`〜）を付けて公開しています。最新は `v2` です（`v1` のデータも `docs/data/v1/` と [GitHub Release v1](https://github.com/code4history/TatebayashiCastle/releases/tag/v1) に残しています）。
+すべての `.glb`・テクスチャ `.png` ファイルにはバージョン番号を付けて公開しています。最新は `v3` です（前の版のデータも `docs/data/v1/`・`docs/data/v2/` と GitHub Release [v1](https://github.com/code4history/TatebayashiCastle/releases/tag/v1)・[v2](https://github.com/code4history/TatebayashiCastle/releases/tag/v2) に残しています）。
 
-| ファイル（`v2`） | 内容 | 入手先 |
+| ファイル（`v3`） | 内容 | 入手先 |
 |---|---|---|
-| `docs/data/v2/overview_v2.glb` / `tatebayashi-castle-overview-v2.glb` | 全域概観 GLB | [GitHub Release v2](https://github.com/code4history/TatebayashiCastle/releases/tag/v2) |
-| `docs/data/v2/textures/*_v2.png` / `tatebayashi-castle-textures-v2.zip` | 手続き生成テクスチャ全 21 種 | [GitHub Release v2](https://github.com/code4history/TatebayashiCastle/releases/tag/v2) |
-| `docs/data/v2/tiles/*_v2.glb` / `tatebayashi-castle-tiles-v2.zip` | 高精細 128 m タイル GLB 全 368 枚＋遠景タイル＋属性 JSON | [GitHub Release v2](https://github.com/code4history/TatebayashiCastle/releases/tag/v2) |
-| `tatebayashi-castle-viewer-v2.html` | オフライン単一ファイル HTML ビューワー（約 76.5 MB。町の人を含む） | [GitHub Release v2](https://github.com/code4history/TatebayashiCastle/releases/tag/v2) |
+| `docs/data/v3/overview_v3.glb` / `tatebayashi-castle-overview-v3.glb` | 全域概観 GLB | [GitHub Release v3](https://github.com/code4history/TatebayashiCastle/releases/tag/v3) |
+| `docs/data/v3/textures/*_v3.png` / `tatebayashi-castle-textures-v3.zip` | テクスチャ全 23 種 | [GitHub Release v3](https://github.com/code4history/TatebayashiCastle/releases/tag/v3) |
+| `docs/data/v3/tiles/*_v3.glb` / `tatebayashi-castle-tiles-v3.zip` | 高精細 128 m タイル GLB 全 368 枚＋遠景タイル＋属性 JSON＋全体の地図の絵 | [GitHub Release v3](https://github.com/code4history/TatebayashiCastle/releases/tag/v3) |
+| `tatebayashi-castle-viewer-v3.html` | オフライン単一ファイル HTML ビューワー（約 92 MB。町の人・伝説・音を含む） | [GitHub Release v3](https://github.com/code4history/TatebayashiCastle/releases/tag/v3) |
 
 - 形式: glTF 2.0 バイナリ（`.glb`）、単位はメートル（m）、Y-up（+X=東、−Z=北、+Y=上）
-- 座標系: 原点付近を中心とした横メルカトル図法（GRS80、詳細は `docs/data/v2/manifest.json`）
-- 町の人の配置と経路（`docs/data/v2/people.json`）は演出のデータで、史料に基づく復元ではありません。
+- 座標系: 原点付近を中心とした横メルカトル図法（GRS80、詳細は `docs/data/v3/manifest.json`）
+- 町の人の配置と経路（`docs/data/v3/people.json`）は演出のデータで、史料に基づく復元ではありません。
+- 人・小物・伝説の登場人物などの形と動きは、GLB ではなく、ビューワーのプログラム（`docs/js/` の `figure*.js`・`people*.js`・`street_props*.js`・`legend*.js`・`legends/` ほか）が作ります。音も同じく、`docs/js/sound*.js` が計算で作ります。
 
 ## 権利とライセンス / Licenses
 
 | 対象 | ライセンス・扱い |
 |---|---|
-| GLB 3D モデル・手続き生成テクスチャ PNG・座標/形状メタデータ（`docs/data/`・Release の CC0 データ） | [CC0 1.0 Universal](LICENSES/CC0-1.0.txt) |
+| **3D**: 地形・建物・道・木などの GLB と、その座標・属性のデータ（`docs/data/`・Release の配布物）、ビューワーが作る人・小物・動物などの形と動き | [CC0 1.0 Universal](LICENSES/CC0-1.0.txt) |
+| **テクスチャ**: `docs/data/*/textures/` の PNG、ビューワーが作る模様・灯り・空などの絵、全体の地図の絵 | [CC0 1.0 Universal](LICENSES/CC0-1.0.txt) |
+| **合成音**: 風・雨・水・鳥・虫・鐘・足音・馬・職人の道具・祭囃子など、ビューワーのプログラムが計算で作る音 | [CC0 1.0 Universal](LICENSES/CC0-1.0.txt) |
+| **音声**: 町の人の話し声・ざわめき・咳（`docs/koe.bin` と、単一ファイル版の中の同じ音） | **再利用できません。** [ElevenLabs](https://elevenlabs.io/) で作った素材を、画面に組み込んだものです。音だけを取り出して使うことや、配ることはできません |
 | 描画ライブラリ [three.js](https://threejs.org/) | [MIT License](LICENSES/THREE-MIT.txt) |
 | 地形の土台標高・重ね合わせ現代地図 | 国土地理院 標高タイル・地理院タイル（出典表示のうえ利用） |
-| 参照した古絵図・文献・写真の原本 | 本リポジトリには含みません（各所蔵者・著者の権利に従います。一覧は [SOURCES.md](SOURCES.md)） |
+| 参照した古絵図・本・絵・写真・地番図の原本 | 本リポジトリには含みません（各所蔵者・著者・提供元の権利に従います。一覧は [SOURCES.md](SOURCES.md)） |
+
+**In short:** the 3D models (terrain, structures, people and props), textures and synthesized sounds are CC0 1.0. The voices and coughs (`docs/koe.bin`) were generated with ElevenLabs and may **not** be reused.
 
 ※ 本プロジェクトは継続的に考証・改訂を進めています。歴史的に未確定の部分は「推定」「仮」と明記してあります。誤りのご指摘や史料情報がありましたら、ビューワー内の「情報提供」フォームまたは GitHub 経由でお知らせください。

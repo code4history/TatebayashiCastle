@@ -1,10 +1,21 @@
-// データ（manifest.json・objects.json・GLB など）の取り出し口。
+// データ（manifest.json・objects.json・GLB など）と、画面に付いているファイル（人の声）の取り出し口。
 // ふつうは、同じ置き場所から fetch で取る。1 つのファイルにまとめた版（tools/pack_single.mjs）では、
 // ページの中に埋め込んだもの（<script type="application/octet-stream" data-tb-file="…">）から取り出す。
 
+/**
+ * 1 つにまとめた部品（tools/publish_public.py の pack_koe）を開く: 頭の 4 バイトが見出しの長さ・見出し（JSON。道 → [始まり, 長さ]）・中身。
+ * @returns {(path: string) => ArrayBuffer|null} 道を渡すと、その中身の写しを返す
+ */
+export function openPack(buffer) {
+  const size = new DataView(buffer).getUint32(0, true), body = 4 + size;
+  const table = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, size)));
+  return (path) => (table[path] ? buffer.slice(body + table[path][0], body + table[path][0] + table[path][1]) : null);
+}
+
 class HttpSource {
-  constructor(base) {
+  constructor(base, pack = '') {
     this.base = base.endsWith('/') ? base : base + '/';
+    this.pack = pack; // 人の声を 1 つにまとめた部品（公開の版だけ。index.html の tb-pack）
     this.kind = 'http';
     this._early = new Map(); // 先に取り寄せを始めたもの（path → _load の返り値）
   }
@@ -48,6 +59,25 @@ class HttpSource {
     return res ? res.json() : null;
   }
 
+  /** 画面に付いているファイル（koe/ など、index.html の隣の物）。データの置き場（base）には入っていない。公開の版では、1 つの部品から取り出す。 */
+  async asset(path) {
+    const get = async (url) => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`${url} を読めない（${res.status}）`);
+      return res.arrayBuffer();
+    };
+    if (!this.pack) return get(path);
+    this._packed ||= get(this.pack).then(openPack);
+    try {
+      const got = (await this._packed)(path);
+      if (got) return got;
+    } catch (e) {
+      this._packed = null; // 次に頼まれたとき、取り寄せ直す
+      throw e;
+    }
+    throw new Error(`${path} が、${this.pack} に入っていない`);
+  }
+
   /** onProgress(届いた量, 全体の量) は、大きいファイルの進み具合（バイト）。全体の量が分からなければ 0。 */
   async buffer(path, onProgress = null) {
     const early = this._early.get(path);
@@ -79,6 +109,8 @@ class EmbeddedSource {
     return new Response(stream).arrayBuffer();
   }
 
+  asset(path) { return this.buffer(path); }
+
   async json(path, optional = false) {
     if (!this.files.has(path)) {
       if (optional) return null;
@@ -88,8 +120,8 @@ class EmbeddedSource {
   }
 }
 
-/** データの取り出し口を開く。埋め込みがあればそれを、無ければ base（URL）を使う。 */
-export function openSource(base) {
+/** データの取り出し口を開く。埋め込みがあればそれを、無ければ base（URL）を使う。pack は、人の声を 1 つにまとめた部品の道（公開の版だけ）。 */
+export function openSource(base, pack = '') {
   const nodes = document.querySelectorAll('script[data-tb-file]');
-  return nodes.length ? new EmbeddedSource(nodes) : new HttpSource(base);
+  return nodes.length ? new EmbeddedSource(nodes) : new HttpSource(base, pack);
 }

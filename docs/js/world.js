@@ -68,6 +68,13 @@ export class World {
     this.mask.needsUpdate = true;
     const u = o.materials.uniforms;
     u.uTileMask.value = this.mask;
+    this.uniforms = u;
+  }
+
+  /** 模型の一部を描かない箱（世界の座標 → 箱の中が −1〜1 になる行列）。null でやめる。伝説の景が、動く形に差し替えるときに使う。 */
+  cut(box) {
+    this.uniforms.uCut.value = !!box;
+    if (box) this.uniforms.uCutBox.value.copy(box);
   }
 
   /** タイルの名前 → マスクの上の位置（[u, v]）。manifest.json に無いタイルは null（その分は、いつも粗い版で描く）。 */
@@ -198,8 +205,9 @@ export class World {
    * @param {{x: number, y: number}} focus 見ている点（現地の座標）
    * @param {'orbit'|'walk'} mode
    * @param {number} dist 眺めるときの、カメラから注視点までの距離
+   * @param {{x: number, y: number}|null} ahead 次に見る、離れた所（伝説の、次の場面）。先に、まわりの数枚を読んでおく
    */
-  update(focus, mode, dist) {
+  update(focus, mode, dist, ahead = null) {
     const T = this.site.tileSizeM;
     const rows = this.manifest.tiles;
     // 粗い版が無いとき（1 つのファイルにまとめた版）は、入っているタイルを全部読む
@@ -207,6 +215,9 @@ export class World {
       ? loadPolicy(mode, dist, { tileSize: T, maxTiles: this.maxTiles })
       : { radius: Infinity, max: rows.length };
     this.wanted = pol.radius === Infinity ? rows.map((t) => t.name) : selectTiles(focus, pol.radius, rows, pol.max);
+    if (ahead && pol.radius > 0 && pol.radius !== Infinity) {
+      for (const name of selectTiles(ahead, 90, rows, 8)) if (!this.wanted.includes(name)) this.wanted.push(name);
+    }
     const loadedRows = [...this.tiles.keys()].map((n) => this.tileRows.get(n));
     for (const name of tilesToDrop(focus, pol.radius, loadedRows, this.wanted, T, Math.max(pol.max, this.maxTiles))) {
       this._drop(name);

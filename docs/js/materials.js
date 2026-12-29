@@ -7,7 +7,10 @@
 // 4. いまの地図: 地面の組（地面・水・道）に、地図の絵を、現地の座標で貼る。
 // テクスチャは、GLB に埋め込まず、材料の名前で結ぶ（textures/manifest.json。viewer/README.md の「テクスチャの受け渡し」）。
 import * as THREE from 'three';
+import { SEASON_ORDER, seasonalLeaves, seasonBody, tracks, snowBody } from './seasons.js';
+import { WIND_GLSL } from './wind.js';
 import { evidenceGroups } from './describe.js';
+import { decodeImage, withRetry } from './imageload.js';
 
 /** 地図を貼る組（地面のように水平に広がるもの）。 */
 export const GROUND_LAYERS = new Set(['terrain', 'water', 'roads']);
@@ -141,13 +144,14 @@ function foliageTexture(kind) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  if (kind === 'broad_leaf') tex.wrapS = THREE.MirroredRepeatWrapping;
   tex.anisotropy = 4;
   tex.needsUpdate = true;
   _foliageCache.set(kind, tex);
   return tex;
 }
 
-// 薬師堂の小絵馬（ema_me）。観性寺の薬師堂に残る絵馬（人間の写真 2026-12-27）にならい、「め」の字と目の絵を板に描く。
+// 薬師堂の小絵馬（ema_me）。観性寺の薬師堂に残る絵馬にならい、「め」の字と目の絵を板に描く。
 // 4 つの絵柄を 2 × 2 に並べた 1 枚（1 コマは 4:3）。字は筆の線で描き、書体のファイルは使わない。
 let _emaTexture = null;
 function drawMe(ctx, x, y, s, color, lw) {
@@ -293,23 +297,55 @@ attribute float tbOid;
 uniform int uEvMode;
 uniform vec3 uEvPalette[16];
 varying float vTint;
+#ifdef TB_FOLIAGE
+varying float vCrownUp;
+#endif
+#ifdef TB_GROUND_UP
+varying float vGroundUp;
+#endif
 uniform float uSelId;
 varying vec3 vTbEv;
 varying float vTbSel;
 varying vec3 vTbWorld;
+uniform bool uCut;
+uniform mat4 uCutBox;
 #ifdef TB_OVERVIEW
 attribute vec2 tbOwn;
 uniform sampler2D uTileMask;
 #endif
 `;
 
+// 風になびく葉: 板ごとに東へしなり、細かくふるえる（wind.js の突風が、西から東へ渡る）。凪のときは動かない
+const VS_WIND = /* glsl */ `
+#ifdef TB_FOLIAGE
+if (uWind.w > 0.) {
+  vec3 tbW = (modelMatrix * vec4(position, 1.)).xyz;
+  float tbG = tbWind(vec2(tbW.x, -tbW.z)), tbP = dot(tbW, vec3(1.7, 2.3, 1.1));
+  vec3 tbD = vec3(.05 * tbG + .19 * tbG * tbG + .05 * tbG * sin(uWind.z * (3.1 + 2. * fract(tbP * .17)) + tbP),
+                  .035 * tbG * sin(uWind.z * 4.3 + tbP * 1.3), .04 * tbG * sin(uWind.z * 2.7 + tbP * .7));
+  transformed += tbD * mat3(modelMatrix);
+}
+#endif
+`;
+
 const VS_BODY = /* glsl */ `
 vTbWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
 {
+  #ifdef TB_FOLIAGE
+  vCrownUp = (mat3(modelMatrix) * normal).y;
+  #endif
+  #ifdef TB_GROUND_UP
+  vGroundUp = normalize(mat3(modelMatrix) * normal).y;
+  #endif
   vTint = fract(tbOid * .618034);
   float tbCode = uEvMode == 2 ? tbEv.y : tbEv.x;
   vTbEv = uEvPalette[int(clamp(tbCode, 0.0, 15.0) + 0.5)];
   vTbSel = (uSelId > 0.5 && abs(tbOid - uSelId) < 0.5) ? 1.0 : 0.0;
+}
+// 伝説の景が、動く物に差し替える所（撞木と鐘・開く戸など。world.cut）。箱の中に丸ごと入る物の頂点を、画面の外へ飛ばす
+if (uCut) {
+  vec3 tbC = abs((uCutBox * vec4(vTbWorld, 1.0)).xyz);
+  if (max(tbC.x, max(tbC.y, tbC.z)) < 1.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }
 #ifdef TB_OVERVIEW
 // 細かいタイルを読み込んである所は、粗い版を描かない（画面の外へ飛ばす）
@@ -320,8 +356,17 @@ if (tbOwn.x >= 0.0 && texture2D(uTileMask, tbOwn).r > 0.5) gl_Position = vec4(2.
 const FS_HEAD = /* glsl */ `
 uniform int uEvMode;
 uniform bool uScenic;
+uniform int uSeason, uPlant, uSnow;
+uniform sampler2D uTracks;
+uniform float uWet;
 uniform sampler2D uGrain;
 varying float vTint;
+#ifdef TB_FOLIAGE
+varying float vCrownUp;
+#endif
+#ifdef TB_GROUND_UP
+varying float vGroundUp;
+#endif
 varying vec3 vTbEv;
 varying float vTbSel;
 varying vec3 vTbWorld;
@@ -371,6 +416,26 @@ if (uScenic) {
   diffuseColor.rgb *= tint * (.86 + .28 * dapple);
 }
 #endif
+${seasonBody}
+${snowBody}
+// 夕立に濡れた面（上を向いた面ほど）。土の道は色が濃くなり、くぼみに水がたまって空を映す
+if (uWet > 0. && uEvMode == 0) {
+  vec3 tbN = normalize(cross(dFdx(vTbWorld), dFdy(vTbWorld)));
+  float wet = uWet * smoothstep(.12, .7, abs(tbN.y));
+  #ifdef TB_DIRT
+    vec2 tbQ = vTbWorld.xz / 256.;
+    // 水たまりは、くぼみ（2〜3 m のむら）にだけ。縁は細かいむらで崩す
+    float low = .74 * texture2D(uGrain, tbQ * .37).r + .20 * texture2D(uGrain, tbQ * 1.21 + .3).r + .06 * texture2D(uGrain, tbQ * 7.3).r;
+    float full = smoothstep(.35, 1., uWet) * step(.9, abs(tbN.y)), depth = low + .05 * uWet;
+    float pool = smoothstep(.700, .775, depth) * full, mud = smoothstep(.645, .715, depth) * full; // 水と、まわりのぬかるみ
+    // 足もとの水は底の土が見え、遠くの水ほど空を映す
+    float graze = pow(1. - abs(normalize(cameraPosition - vTbWorld).y), 3.);
+    diffuseColor.rgb *= mix(vec3(1.), vec3(.55, .53, .52), wet) * (1. - .30 * mud);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * .72, vec3(.40, .46, .52), graze), pool * .92);
+  #else
+    diffuseColor.rgb *= mix(1., .68, wet);
+  #endif
+}
 #ifdef TB_GROUND
 // 地面は淡く塗る（広い面が濃い色だと、上に建つ物の色が読めない）
 if (uEvMode > 0) diffuseColor.rgb = mix(vec3(0.66), vTbEv, 0.42);
@@ -417,6 +482,10 @@ export class Materials {
     mask.needsUpdate = true;
     /** どの材料も、同じ uniform を見る（値を替えると、全部に効く）。 */
     this.uniforms = {
+      uSeason: { value: 0 },
+      uWind: { value: new THREE.Vector4(0, 0, 0, 0) }, // [ふだんの強さ, 突風, 秒, 効かせるか]（weather.js）
+      uWet: { value: 0 }, // 夕立の濡れ（0〜1）
+      uTracks: { value: blank },
       uScenic: { value: false },
       uGrain: { value: noiseMap() },
       uEvMode: { value: 0 },
@@ -427,14 +496,33 @@ export class Materials {
       uBaseRect: { value: new THREE.Vector4(0, 0, 1, 1) },
       uBaseOpacity: { value: 0 },
       uEdge: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uCut: { value: false },
+      uCutBox: { value: new THREE.Matrix4() }, // 世界の座標 → 箱の中が −1〜1
       uEdgeWidth: { value: 0 }, // 0 なら、端を溶かさない（AR の画面はこのまま）
     };
     this._cache = new Map();
   }
 
+  setSeason(key, bounds, paths, objects, meshes) {
+    const season = SEASON_ORDER.indexOf(key);
+    if (season < 0) return false;
+    const tkey = (paths ? 1 : 0) | (meshes?.length ? 2 : 0);
+    if (key === 'yuki' && bounds && (!this._tracks || tkey > (this._tracksKey || 0))) {
+      this._tracks?.dispose();
+      this._tracks = tracks(bounds, paths, objects, meshes);
+      this._tracksKey = tkey;
+      this.uniforms.uTracks.value = this._tracks;
+    }
+    this.uniforms.uSeason.value = season;
+    for (const m of this._cache.values()) {
+      if (m.name === 'broad_leaf') m.map = seasonalLeaves(foliageTexture(m.name), season);
+    }
+    return true;
+  }
+
   /**
    * テクスチャの台帳を渡す（無ければ、色だけで描く）。
-   * @param {object|null} registry textures/manifest.json（材料の担当が作る）。materials[名前] = {texture, uv_m, tint_linear}、textures[名前] = {file}
+   * @param {object|null} registry textures/manifest.json（materials/gen が書く）。materials[名前] = {texture, uv_m, tint_linear}、textures[名前] = {file}
    * @param {object|null} glbMaterials materials.json（まとめの段が書く）。名前 → {uv_m}。GLB の UV は、m を、この uv_m で割ってある
    * @param {(path: string) => Promise<ArrayBuffer>} read ファイルを読む口
    * @param {() => void} onChange テクスチャが届いた（描き直す）
@@ -460,20 +548,17 @@ export class Materials {
     const key = `${tex.file}|${repeat}`;
     if (!this._textures.has(key)) {
       if (!this._images.has(tex.file)) {
-        this._images.set(tex.file, this._read(`textures/${tex.file}`).then(async (buf) => {
-          const img = new Image();
-          img.src = URL.createObjectURL(new Blob([buf], { type: tex.file.endsWith('.jpg') ? 'image/jpeg' : 'image/png' }));
-          await img.decode();
-          return img;
-        }));
+        const type = tex.file.endsWith('.jpg') ? 'image/jpeg' : 'image/png';
+        this._images.set(tex.file, withRetry(async () => decodeImage(await this._read(`textures/${tex.file}`), type)));
       }
       const t = new THREE.Texture();
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 4;
       t.repeat.set(repeat, repeat);
-      const ready = this._images.get(tex.file).then((img) => {
-        t.image = img;
+      const ready = this._images.get(tex.file).then(({ image, flipY }) => {
+        t.image = image;
+        t.flipY = flipY;
         t.needsUpdate = true;
         return t;
       });
@@ -490,6 +575,7 @@ export class Materials {
    */
   convert(src, o) {
     const ground = GROUND_LAYERS.has(o.layer);
+    const groundUp = ground && !o.flat;
     const foliage = src.name === 'cedar_leaf' || src.name === 'broad_leaf';
     const ema = src.name === 'ema_me';
     const bark = src.name === 'tree_trunk';
@@ -509,6 +595,7 @@ export class Materials {
       transparent: opacity < 1,
       opacity,
     });
+    if (src.name === 'broad_leaf') m.map = seasonalLeaves(m.map, this.uniforms.uSeason.value);
     const tex = !foliage && !ema && !src.map && o.hasUv && this._registry ? this._textureFor(src.name) : null;
     if (tex) {
       tex.ready.then((t) => {
@@ -529,6 +616,7 @@ export class Materials {
     m.defines = {};
     if (o.overview) m.defines.TB_OVERVIEW = '';
     if (ground) m.defines.TB_GROUND = '';
+    if (groundUp) m.defines.TB_GROUND_UP = '';
     if (foliage) m.defines.TB_FOLIAGE = '';
     if (bark) m.defines.TB_BARK = '';
     if (['road_soil', 'plaza_soil', 'block_town', 'ground_soil'].includes(src.name)) m.defines.TB_DIRT = '';
@@ -536,15 +624,21 @@ export class Materials {
     const uniforms = this.uniforms;
     m.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
+      const plants = { hedge: 1, ground_grass: 2, rampart_grass: 2, crop_leaf: 2, paddy_soil: 3, paddy_stubble: 4 };
+      const snow = { water: 0, moat_bed: 0, ema_me: 0, opening_dark: 0, hedge: 2, tree_trunk: 2,
+        tree_leaf: 2, bamboo_leaf: 2, road_soil: 3, plaza_soil: 3, ground_soil: 4, block_town: 4, block_jisha: 4 };
+      shader.uniforms.uSnow = { value: snow[src.name] ?? 1 };
+      shader.uniforms.uPlant = { value: plants[src.name] || 0 };
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `${VS_HEAD}\n#include <common>`)
+        .replace('#include <common>', `${VS_HEAD}\n${WIND_GLSL}\n#include <common>`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VS_WIND}`)
         .replace('#include <project_vertex>', `#include <project_vertex>\n${VS_BODY}`);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `${FS_HEAD}\n#include <common>`)
         .replace('#include <map_fragment>', `#include <map_fragment>\n${FS_BODY}`)
         .replace('#include <fog_fragment>', `#include <fog_fragment>\n${FS_END}`);
     };
-    m.customProgramCacheKey = () => `tb|${o.overview ? 1 : 0}|${ground ? 1 : 0}|${foliage ? 1 : 0}|${bark ? 1 : 0}`;
+    m.customProgramCacheKey = () => `tb|${o.overview ? 1 : 0}|${ground ? 1 : 0}|${groundUp ? 1 : 0}|${foliage ? 1 : 0}|${bark ? 1 : 0}`;
     m.userData.shared = !!key;
     if (key) this._cache.set(key, m);
     return m;

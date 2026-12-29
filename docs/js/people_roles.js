@@ -33,7 +33,18 @@ export const FABRICS = {
   beniasanoha: { name: '紅の麻の葉', band: 13, dyed: 0xb23a30 },
 };
 
+const elder = {
+  elderly: true,
+  young: false,
+  hair: 'bald',
+  obi: 0x483932,
+  obis: [0x463933, 0x393940, 0x565044],
+  kimono: [0x645c53, 0x465060, 0x695442, 0x555954, 0x404750],
+  fabrics: ['shima', 'muji', 'kasuri', 'koshi'],
+};
 export const BODIES = {
+  rojin: { ...elder, name: '年寄りの男', h: 0.925, wideObi: false },
+  roba: { ...elder, name: '年寄りの女', h: 0.875, wideObi: true },
   otoko: {
     name: '男',
     h: 1.0,
@@ -97,8 +108,60 @@ const plain = ['muji'],
   shop = ['shima', 'shima', 'koshi', 'komon', 'kasuri', 'bojima', 'benkei', 'muji'],
   indigo = [0x1f2f4a, 0x27384f, 0x2a3a3a, 0x34443a, 0x4a4436, 0x3d4b52, 0x55503f],
   trade = [0x4a4f5a, 0x5f5140, 0x3d4b52, 0x5a4a3a, 0x4a5a48, 0x39465c, 0x6b5a45];
+const jacket = { ...otoko, kimono: indigo, fabrics: work, legs: 0x252d3b, hachimaki: true, hanten: true };
+const apronWork = { tasuki: true, apron: 0x2b3549, kimono: trade, fabrics: shop };
+const sprinkle = grasp(
+  [[-0.34, 1.034, 0.216], [-0.26, 0.956, 0.028], 'swing'],
+  [
+    [0.32, 0.743, 0.105],
+    [0.263, 0.979, 0.027],
+  ],
+);
+const lantern = [
+  [-0.298, 0.878, 0.283],
+  [-0.237, 0.975, 0.046],
+];
+const nightHands = grasp(
+  lantern,
+  [
+    [0.295, 0.995, 0.243],
+    [0.238, 0.96, 0.03],
+  ],
+  {
+    pole: false,
+    toolbox: false,
+    staff: false,
+    cane: false,
+  },
+);
 export const ROLES = {
-  chonin: { ...otoko },
+  yomawari: { ...jacket, ...nightHands, name: '夜回り', hair: 'bald', hachimaki: false, towel: true, cheeks: true },
+  mizumaki: {
+    ...otokonoko,
+    ...apronWork,
+    ...sprinkle,
+    name: '水まき',
+    h: 0.79,
+    legs: 0x283043,
+    as: { otokonoko: { ...apronWork, h: 0.79 }, onna: { ...apronWork, hair: 'bald', towel: true, legs: null } },
+  },
+  hanten: { ...jacket, name: '半纏の職人' },
+  kagokaki: { ...jacket, name: '駕籠かき', pad: true },
+  kurumahiki: { ...jacket, name: '車引き', guards: true },
+  komori: {
+    ...musume,
+    name: '子守',
+    h: 0.85,
+    hair: 'chigo',
+    baby: true,
+    as: { musume: { h: 0.85, hair: 'chigo' }, onna: {} },
+    hands: {
+      [-1]: { hand: [-0.08, 0.91, -0.238], elbow: [-0.24, 0.974, -0.13] },
+      1: { hand: [0.08, 0.91, -0.238], elbow: [0.24, 0.974, -0.13] },
+    },
+  },
+  inkyo: { ...BODIES.rojin, name: '隠居', cane: true, as: { rojin: {}, roba: {} } },
+  chonin: { ...otoko, as: { rojin: {} } },
   shonin: {
     ...otoko,
     kimono: trade,
@@ -108,7 +171,7 @@ export const ROLES = {
     as: { onna: { fabrics: ['shima', 'kasuri', 'koshi', 'komon', 'kobana', 'bojima', 'muji'] } }, // 女の商人。前掛けと背の荷は同じ
   },
   shokunin: { ...otoko, kimono: indigo, fabrics: work, obi: undefined, legs: 0x232a38, toolbox: true },
-  onna: { ...onna },
+  onna: { ...onna, as: { roba: {} } },
   musume: { ...musume },
   kodomo: { ...otokonoko, as: { onnanoko: {} } },
   bushi: {
@@ -184,9 +247,14 @@ export const ROLES = {
     legs: 0x2a2f38,
     kasa: true,
     pole: true,
+    as: {
+      rojin: { pole: false },
+      roba: { pole: false },
+      onna: { ...apronWork, kasa: false, pole: false, hair: 'bald', towel: true, guards: true, basket: true },
+    },
   },
   bannin: { ...otoko, kimono: [0x1d2b45], fabrics: plain, obi: undefined, legs: 0x232a38, band: 0xd8d4c8, staff: true },
-  tedai: { ...otoko, kimono: trade, fabrics: shop, apron: 0x24344d },
+  tedai: { ...otoko, kimono: trade, fabrics: shop, apron: 0x24344d, as: { onna: apronWork } },
   uoya: {
     ...otoko,
     kimono: indigo,
@@ -260,7 +328,164 @@ const lap = (s) => ({ hand: [s * 0.105, 0.955, 0.255], elbow: [s * 0.225, 1.0, 0
 const reach = (s) => ({ part: 'scrub', hand: [s * 0.1, 1.1, 0.5], elbow: [s * 0.21, 1.04, 0.27] });
 const spread = (s) => ({ hand: [s * 0.5, 1.16, 0.1], elbow: [s * 0.33, 1.2, 0.03] });
 const hold = (s) => ({ hand: [s * 0.15, 1.03, 0.3], elbow: [s * 0.235, 0.99, 0.1] });
+// 握りの中心は体格の横幅によらず一定。座る・歩く前の足元が原点で、各軸に h を掛ける。
+function grasp(right, left, extra = {}) {
+  const hands = {},
+    grips = {};
+  for (const [side, point] of [
+    [-1, right],
+    [1, left],
+  ]) {
+    if (!point) continue;
+    const [hand, elbow, part = 'body', shape = 'fist'] = point;
+    hands[side] = { hand, elbow, part, shape };
+    grips[side] = hand;
+  }
+  return { ...extra, hands, grips };
+}
+
+function carry(z) {
+  return {
+    exact: true,
+    spec: grasp(
+      [
+        [-0.29, 1.01, 0.22],
+        [-0.25, 0.98, 0.015],
+      ],
+      [
+        [0.15, 1.3, z],
+        [0.27, 1.07, 0.18],
+      ],
+      { fork: true, shoulder: [0.15, 1.3, 0] },
+    ),
+  };
+}
 export const ACTS = {
+  sumo: {
+    spec: grasp(
+      [
+        [-0.153, 1.16, 0.441],
+        [-0.248, 1.041, 0.235],
+      ],
+      [
+        [0.139, 0.98, 0.406],
+        [0.228, 0.949, 0.208],
+      ],
+      { tilt: 0.24, sink: 0.057 },
+    ),
+  },
+  imomushi: {
+    stance: 'crouch',
+    spec: grasp(
+      [
+        [-0.116, 1.051, 0.453],
+        [-0.222, 1.002, 0.223],
+      ],
+      [
+        [0.116, 1.051, 0.453],
+        [0.222, 1.002, 0.223],
+      ],
+    ),
+  },
+  ayatori: {
+    spec: grasp(
+      [[-0.174, 1.151, 0.349], [-0.227, 0.971, 0.113], 'body', 'string'],
+      [[0.174, 1.151, 0.349], [0.227, 0.971, 0.113], 'body', 'string'],
+    ),
+  },
+  matoi: {
+    spec: grasp(
+      [
+        [0.013, 1.31, 0.319],
+        [-0.188, 1.092, 0.157],
+      ],
+      [
+        [0.013, 0.957, 0.319],
+        [0.214, 0.952, 0.106],
+      ],
+      { hachimaki: true },
+    ),
+  },
+  hashigo: {
+    spec: grasp(
+      [
+        [-0.166, 1.33, 0.205],
+        [-0.261, 1.063, 0.118],
+      ],
+      [
+        [0.19, 1.322, 0.239],
+        [0.274, 1.095, 0.14],
+      ],
+      { hachimaki: true },
+    ),
+  },
+  mamagoto: {
+    stance: 'seiza',
+    spec: grasp([[-0.09, 0.857, 0.371], [-0.219, 0.979, 0.146], 'work'], [[0.129, 0.897, 0.255], [0.225, 0.968, 0.087], 'body', 'palm']),
+  },
+  kisago: {
+    stance: 'crouch',
+    spec: grasp(
+      [[-0.133, 0.799, 0.562], [-0.215, 0.983, 0.317], 'work', 'flick'],
+      [
+        [0.155, 0.96, 0.291],
+        [0.241, 0.951, 0.121],
+      ],
+    ),
+  },
+  mizudeppo: {
+    spec: grasp(
+      [
+        [-0.14, 1.17, 0.219],
+        [-0.294, 1.027, 0.041],
+      ],
+      [
+        [0.06, 1.196, 0.472],
+        [0.218, 1.032, 0.26],
+      ],
+    ),
+  },
+  tako: {
+    spec: grasp(
+      [
+        [-0.199, 1.437, 0.342],
+        [-0.273, 1.179, 0.222],
+      ],
+      [
+        [0.112, 1.067, 0.241],
+        [0.238, 0.966, 0.056],
+      ],
+      { sky: true },
+    ),
+  },
+  hanetsuki: {
+    spec: grasp([[-0.306, 1.229, 0.304], [-0.264, 0.999, 0.11], 'swing'], [[0.127, 1.117, 0.372], [0.228, 0.979, 0.15], 'body', 'palm']),
+  },
+  chochin: { spec: nightHands },
+  hyoshigi: { spec: grasp(lantern, [[0.152, 1.069, 0.292], [0.236, 0.98, 0.093], 'swing']) },
+  mizumaki: { spec: sprinkle },
+  kago: carry(0.26),
+  kago2: carry(0.17),
+  hiku: {
+    exact: true,
+    spec: grasp(
+      [
+        [-0.225, 0.97, 0.32],
+        [-0.235, 0.91, 0.075],
+      ],
+      [
+        [0.225, 0.97, 0.32],
+        [0.235, 0.91, 0.075],
+      ],
+      { tilt: 0.36, sink: 0.075 },
+    ),
+  },
+  osu: {
+    exact: true,
+    spec: grasp([[-0.18, 1.05, 0.55], [-0.239, 1.034, 0.31], 'body', 'palm'], [[0.18, 1.05, 0.55], [0.239, 1.034, 0.31], 'body', 'palm'], {
+      tilt: 0.43,
+    }),
+  },
   guard: {}, // 城の門の番人。棒を突いて立つ
   sit: { stance: 'sit', spec: { staff: false, hands: { [-1]: lap(-1), 1: lap(1) } } }, // 番所の縁に腰を掛ける
   tea: {
@@ -486,6 +711,73 @@ export const ACTS = {
         1: { hand: [0.1, 0.95, 0.34], elbow: [0.215, 1.0, 0.12] },
       },
     },
+  },
+  // 雨の日・雪の日のしぐさ: 傘を差す（片手は柄を胸の前・肩の高さで握り、もう片手は裾をつまむか荷を持つ）、相合傘（右手を少し外へ）
+  kasasu: {
+    spec: grasp(
+      [
+        [-0.14, 1.22, 0.27],
+        [-0.25, 0.99, 0.14],
+      ],
+      [
+        [0.16, 0.78, 0.18],
+        [0.24, 0.98, 0.05],
+      ],
+      { pole: false, toolbox: false, staff: false, cane: false },
+    ),
+  },
+  kasasu2: {
+    spec: grasp(
+      [
+        [-0.26, 1.21, 0.26],
+        [-0.3, 0.98, 0.1],
+      ],
+      [
+        [0.16, 0.78, 0.18],
+        [0.24, 0.98, 0.05],
+      ],
+      { pole: false, toolbox: false, staff: false, cane: false },
+    ),
+  },
+  // 雨具なしで背をかがめて小走り（片手で頭の手拭い・額をかざし、もう片手は走る腕振り）
+  nureru: {
+    spec: grasp(
+      [[-0.075, 1.535, 0.245], [-0.255, 1.265, 0.23], 'body', 'palm'],
+      [
+        [0.225, 0.885, 0.245],
+        [0.255, 0.995, 0.085],
+        'arm',
+      ],
+      { tilt: 0.24, sink: 0.045, nureru: true, pole: false, toolbox: false, staff: false, cane: false },
+    ),
+  },
+  // 年始の供のしぐさ: 挟箱を肩に担ぐ・年玉の盆を両手で持つ・長柄の槍を立てて持つ
+  hasamibako: {
+    spec: grasp(
+      [
+        [-0.17, 1.29, 0.26],
+        [-0.28, 1.06, 0.16],
+      ],
+      null,
+      { pole: false, toolbox: false, staff: false, cane: false },
+    ),
+  },
+  toshidama: {
+    spec: grasp(
+      [[-0.155, 1.03, 0.31], [-0.235, 0.99, 0.11], 'body', 'palm'],
+      [[0.155, 1.03, 0.31], [0.235, 0.99, 0.11], 'body', 'palm'],
+      { pole: false, toolbox: false, staff: false, cane: false },
+    ),
+  },
+  yari: {
+    spec: grasp(
+      [
+        [-0.25, 1.18, 0.22],
+        [-0.28, 0.98, 0.09],
+      ],
+      null,
+      { pole: false, toolbox: false, staff: false, cane: false },
+    ),
   },
 };
 

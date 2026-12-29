@@ -11,6 +11,10 @@
   --btn: 40px;
   --nav-h: 52px;
   --strip: 0px; /* 下の端の、出典の帯の高さ（スマートフォンの縦） */
+  /* 上の帯の実際の下の端（main.js が測って入れる。ボタンが折り返して帯が高くなっても、板は、その下から始まる） */
+  --bar-bottom: 0px;
+  --side: 0px; /* 右の列（色分けの凡例・全体の地図）の下の端＋すき間（main.js の placeMini が入れる）。説明の札は、その下に収める */
+  --top: max(calc(var(--gap) + var(--btn) + 8px + var(--safe-t)), calc(var(--bar-bottom) + 8px)); /* 帯の下に出る板の、上の端 */
   --shadow: 0 1px 2px rgba(20, 30, 40, 0.18), 0 6px 20px rgba(20, 30, 40, 0.14);
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -95,9 +99,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 
 /* ---- 開く板（見どころの一覧・見せ方・共有・操作のしかた）---- */
 .sheet {
-  position: fixed; left: calc(var(--gap) + var(--safe-l)); top: calc(var(--gap) + var(--btn) + 8px + var(--safe-t)); z-index: 6;
+  position: fixed; left: calc(var(--gap) + var(--safe-l)); top: var(--top); z-index: 6;
   width: 300px; max-width: calc(100% - 2 * var(--gap));
-  max-height: calc(100% - var(--btn) - 2 * var(--gap) - 8px - var(--safe-t) - var(--safe-b));
+  max-height: calc(100% - var(--top) - var(--gap) - var(--safe-b));
   overflow: auto; overscroll-behavior: contain; padding: 0 14px 12px;
   background: #fff; border-radius: 10px; box-shadow: var(--shadow);
 }
@@ -188,13 +192,15 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
 .sw { flex: none; display: inline-block; width: 13px; height: 13px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.45); vertical-align: -2px; }
 #legend .n { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink-soft); white-space: nowrap; font-size: 12px; }
 
+/* 幅が 721〜1100px の窓では、上の帯が右端近くまで伸びるので、色分けの凡例は、帯の下から始める */
+@media (min-width: 721px) and (max-width: 1100px) { #legend { top: var(--top); } }
+
 /* ---- 選んだ物の説明 ---- */
 #info {
   position: fixed; right: calc(var(--gap) + var(--safe-r)); bottom: calc(var(--gap) + var(--nav-h) + 10px + var(--safe-b)); z-index: 6;
-  width: 340px; max-width: calc(100% - 2 * var(--gap)); max-height: calc(100% - var(--nav-h) - 3 * var(--gap) - 10px); overflow: auto; overscroll-behavior: contain;
+  width: 340px; max-width: calc(100% - 2 * var(--gap)); max-height: calc(100% - max(var(--top), var(--side)) - var(--gap) - var(--nav-h) - 10px - var(--safe-b)); overflow: auto; overscroll-behavior: contain;
   background-color: #fff; border-radius: 10px; box-shadow: var(--shadow); padding: 12px 14px 12px;
 }
-#info[data-legend="1"] { max-height: calc(100% - var(--nav-h) - 200px); }
 #info-close { position: sticky; float: right; top: -4px; margin: -6px -8px 0 6px; background: #fff; }
 #info h2 { margin: 0; font-size: 17px; line-height: 1.4; }
 #info .sub { color: var(--ink-soft); font-size: 12.5px; margin: 1px 0 0; }
@@ -225,10 +231,18 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
   width: min(620px, calc(100% - 2 * var(--gap))); padding: 8px 8px 10px 16px;
   background: var(--paper); border-radius: 12px; box-shadow: var(--shadow);
 }
+/* 伝説のカメラワークのあいだ、小さい画面では、説明の板を低くして（中は送って読める）、絵の見える所を広くする */
+@media (max-width: 1000px), (max-height: 700px) {
+  body.cine #guide { max-height: 34vh; overflow-y: auto; }
+  body.cine #guide-actions { position: sticky; bottom: -10px; margin-bottom: -10px; padding: 6px 0 10px; background: var(--paper); } /* 送っても、ボタンはいつも見える */
+}
 .guide-head { display: flex; align-items: center; gap: 9px; }
 #guide-no { font-size: 12px; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #guide-name { margin: 0; flex: 1; font-size: 16px; font-weight: 700; line-height: 1.35; }
 #guide-text { margin: 2px 8px 4px 0; font-size: 13.5px; line-height: 1.65; }
+#guide-legend { margin: 0 8px 4px 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-soft); }
+#guide-kind { display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 700; line-height: 1.6; vertical-align: 1px; }
+#guide-fx { margin: 0 8px 4px 0; font-size: 12px; line-height: 1.5; color: #8a5a00; }
 #guide-source { margin: 0 8px 6px 0; font-size: 11.5px; color: var(--ink-soft); line-height: 1.5; }
 #guide .less { display: none; }
 #guide.under { visibility: hidden; }
@@ -246,6 +260,33 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
 #nav button span { font-size: 10px; line-height: 14px; color: var(--ink-soft); white-space: nowrap; }
 #nav button[data-nav="speed"] { width: 52px; }
 
+/* ---- 全体の地図 ----
+   右上。上の帯・色分けの凡例と重なるときは、その下（場所は main.js の placeMini が決める）。スマートフォンの縦で歩くときは、右下（棒の反対側）。 */
+#mini { --w: 232px; position: fixed; right: calc(var(--gap) + var(--safe-r)); top: calc(var(--gap) + var(--safe-t)); z-index: 4; transition: opacity 0.25s; }
+#mini-map { position: relative; width: var(--w); overflow: hidden; border: 3px solid var(--paper); border-radius: 10px; background: #f1ecdf; box-shadow: var(--shadow); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+#mini-map > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#mini-fan { stroke: #fff; stroke-width: 1; stroke-opacity: 0.85; }
+#mini-me { fill: #cf2f1c; stroke: #fff; stroke-width: 2; }
+#mini-marks text { font-size: 9.5px; font-weight: 700; text-anchor: middle; fill: #4a3526; }
+#mini-names text { paint-order: stroke; stroke: rgba(255, 255, 255, 0.85); stroke-width: 2.6px; stroke-linejoin: round; }
+#mini-names .water { font-size: 10.5px; fill: #174b66; }
+#mini-north path { fill: #b5342a; }
+#mini-north text { fill: var(--ink-soft); }
+#mini-fold { position: absolute; right: 3px; top: 3px; min-width: 26px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-soft); }
+#mini-fold svg, #mini-fold span { display: none; }
+#mini-fold i { font-style: normal; font-size: 16px; line-height: 26px; }
+#mini.folded #mini-map, #mini.folded #mini-fold i { display: none; }
+#mini.folded #mini-fold { position: static; display: flex; align-items: center; gap: 6px; height: var(--btn); padding: 0 12px 0 10px; border: 1px solid transparent; border-radius: 9px; background: var(--paper); box-shadow: var(--shadow); color: var(--ink); }
+#mini.folded #mini-fold svg { display: block; width: 20px; height: 20px; }
+#mini.folded #mini-fold span { display: inline; }
+#mini.under { visibility: hidden; }
+#mini.mute { opacity: 0; pointer-events: none; }
+@media (hover: hover) { #mini-fold:hover { background: #eef1f4; color: var(--ink); } #mini.folded #mini-fold:hover { border-color: #8b97a3; } }
+@media (min-width: 1700px) and (min-height: 800px) { #mini { --w: 290px; } }
+@media (max-width: 1099px) { #mini { --w: 204px; } }
+@media (max-width: 720px), (max-height: 500px) { #mini { --w: 126px; } #mini-names { display: none; } }
+@media (pointer: coarse) { #mini:not(.folded) #mini-fold { min-width: 40px; height: 40px; right: 0; top: 0; padding: 0 6px 12px 12px; } } /* 押せる広さ。×は角に置いたまま（地図のこの角は、町の外） */
+
 /* ---- いる所・出典 ---- */
 #hud, #credits { position: fixed; left: calc(var(--gap) + var(--safe-l)); z-index: 3; color: var(--ink-soft); pointer-events: none; font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, 0.86); }
 #hud { bottom: calc(var(--gap) + 22px + var(--safe-b)); max-width: 310px; padding: 4px 10px; border-radius: 8px; font-size: 11px; line-height: 1.5; }
@@ -256,7 +297,7 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
 
 /* ---- 歩く棒 ---- */
 #stick {
-  position: fixed; left: calc(18px + var(--safe-l)); bottom: calc(96px + var(--safe-b)); width: 124px; height: 124px; border-radius: 50%; z-index: 4;
+  position: fixed; left: calc(18px + var(--safe-l)); bottom: calc(134px + var(--safe-b)); /* 「いまいるあたり」（4 行になる）の上 */ width: 124px; height: 124px; border-radius: 50%; z-index: 4;
   background: rgba(255, 255, 255, 0.5); border: 2px solid rgba(29, 33, 38, 0.45); touch-action: none;
 }
 #stick-knob {
@@ -270,7 +311,7 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
 
 /* ---- 知らせ・読み込み ---- */
 #toast {
-  position: fixed; left: 50%; top: calc(var(--gap) + var(--btn) + 14px + var(--safe-t)); transform: translateX(-50%); z-index: 9;
+  position: fixed; left: 50%; top: calc(var(--top) + 6px); transform: translateX(-50%); z-index: 9;
   max-width: min(460px, calc(100% - 2 * var(--gap))); padding: 8px 16px; border-radius: 9px; background: #1b1f24; color: #fff; font-size: 13px; box-shadow: var(--shadow);
 }
 #loading {
@@ -280,7 +321,7 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
 #loading progress { display: block; width: 100%; margin-top: 8px; accent-color: var(--accent); }
 #loading[data-error="1"] { border: 2px solid #b42318; color: #7a1a12; }
 #notice {
-  position: fixed; left: 50%; top: calc(var(--gap) + var(--btn) + 14px + var(--safe-t)); transform: translateX(-50%); z-index: 9;
+  position: fixed; left: 50%; top: calc(var(--top) + 6px); transform: translateX(-50%); z-index: 9;
   max-width: min(560px, calc(100% - 2 * var(--gap))); padding: 8px 14px; border-radius: 8px;
   background: #fff4e5; border: 1px solid #b54708; color: #7a2e0e; font-size: 13px;
 }
@@ -295,7 +336,7 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
 
 /* 歩いている間は、説明を上へ（左下は、歩く棒と「いる所」の場所） */
 @media (min-width: 721px) and (min-height: 501px) {
-  body[data-mode="walk"] #guide { left: calc(var(--gap) + var(--safe-l)); transform: none; top: calc(var(--gap) + var(--btn) + 8px + var(--safe-t)); bottom: auto; width: min(520px, calc(100% - 2 * var(--gap))); }
+  body[data-mode="walk"] #guide { left: calc(var(--gap) + var(--safe-l)); transform: none; top: var(--top); bottom: auto; width: min(520px, calc(100% - 2 * var(--gap))); }
 }
 
 /* ---- スマートフォンの縦 ---- */
@@ -304,7 +345,7 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
   #bar { gap: 6px; right: calc(var(--gap) + var(--safe-r)); }
   #bar h1 { display: none; }
   #bar button { padding: 0 10px; }
-  #bar #spots-toggle, #bar #panel-toggle { flex: 1 1 auto; }
+  #bar #spots-toggle, #bar #panel-toggle { flex: 1 0 auto; }
   #bar #share { flex: 0 0 auto; }
   /* 板は、下から出す。上半分に絵が見えるので、切り替えの結果がその場で分かる */
   .sheet { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: 58%; border-radius: 14px 14px 0 0; padding-bottom: calc(14px + var(--safe-b)); z-index: 8; }
@@ -314,16 +355,19 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
   #panel-jump button { flex: 1 1 auto; height: 36px; padding: 0 8px; border: 1px solid #9aa5b0; border-radius: 18px; background: #fff; font-size: 13px; white-space: nowrap; }
   #spots ul.grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6px; }
   /* 小さな板は、押したボタンのすぐ下に出す */
-  #sharebox, #help { left: calc(var(--gap) + var(--safe-l)); right: calc(var(--gap) + var(--safe-r)); top: calc(var(--gap) + var(--btn) + 8px + var(--safe-t)); bottom: auto; width: auto; border-radius: 10px; padding-bottom: 12px; }
-  #legend { left: calc(var(--gap) + var(--safe-l)); width: auto; top: calc(var(--gap) + var(--btn) + 8px + var(--safe-t)); padding: 2px 2px 8px 12px; }
+  #sharebox, #help { left: calc(var(--gap) + var(--safe-l)); right: calc(var(--gap) + var(--safe-r)); top: var(--top); bottom: auto; width: auto; border-radius: 10px; padding-bottom: 12px; }
+  #legend { left: calc(var(--gap) + var(--safe-l)); width: auto; top: var(--top); padding: 2px 2px 8px 12px; }
   #legend-mode button { height: 34px; }
   #legend ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
   #legend .n { display: none; }
-  #info, #info[data-legend="1"] { left: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: 54%; z-index: 8; border-radius: 14px 14px 0 0; padding-bottom: calc(14px + var(--safe-b)); }
+  /* 説明の札は、下の操作の列（北を上・拡大…）の上に出す（札が列を隠さない）。「いまいるあたり」は、札が出ている間はたたむ */
+  #info { left: calc(var(--gap) + var(--safe-l)); right: calc(var(--gap) + var(--safe-r)); bottom: calc(var(--gap) + var(--strip) + var(--nav-h) + 6px + var(--safe-b)); width: auto; max-width: none; max-height: min(54%, calc(100% - var(--top) - var(--gap) - var(--strip) - var(--nav-h) - 6px - var(--safe-b) - var(--gap))); z-index: 8; border-radius: 12px; padding-bottom: 14px; }
+  #info:not([hidden]) ~ #hud { display: none; }
   #credits { left: 0; right: 0; bottom: 0; padding: 0 0 var(--safe-b); border-radius: 0; text-align: center; font-size: 10px; line-height: 16px; background: none; text-shadow: 0 0 2px #fff, 0 0 2px #fff; }
   #nav { left: calc(var(--gap) + var(--safe-l)); bottom: calc(var(--gap) + var(--strip) + var(--safe-b)); justify-content: space-between; }
   #nav button { width: auto; flex: 1 1 0; }
   #hud { bottom: calc(var(--gap) + var(--strip) + var(--nav-h) + 6px + var(--safe-b)); max-width: calc(100% - 2 * var(--gap)); }
+  body[data-mode="walk"] #hud { max-width: calc(100% - 2 * var(--gap) - 142px); } /* 右下の、全体の地図の分 */
   #hud-pos:not([data-keep="1"]) { display: none; }
   #guide { left: calc(var(--gap) + var(--safe-l)); right: calc(var(--gap) + var(--safe-r)); width: auto; transform: none; bottom: calc(var(--gap) + var(--strip) + var(--nav-h) + 8px + var(--safe-b)); padding: 6px 4px 10px 14px; }
   #guide:not([hidden]) ~ #hud { display: none; }
@@ -331,24 +375,24 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
   #guide-actions button { flex: 1 1 auto; }
   #stick { bottom: calc(var(--gap) + var(--strip) + var(--nav-h) + 54px + var(--safe-b)); }
   /* 歩いている間は、説明を上に寄せて 1 行にたたむ（棒と指の場所を空ける） */
-  body[data-mode="walk"] #guide { top: calc(var(--gap) + var(--btn) + 8px + var(--safe-t)); bottom: auto; }
-  body[data-mode="walk"] #guide #guide-text, body[data-mode="walk"] #guide #guide-source { display: none; }
+  body[data-mode="walk"] #guide { top: var(--top); bottom: auto; }
+  body[data-mode="walk"] #guide #guide-text, body[data-mode="walk"] #guide #guide-source, body[data-mode="walk"] #guide #guide-legend { display: none; }
   body[data-mode="walk"] #guide { padding-bottom: 8px; }
 }
 
-/* ---- スマートフォンの横 ---- */
-@media (max-height: 500px) {
+/* ---- スマートフォンの横（縦長で、背の低い窓は、上の「縦」の形のまま） ---- */
+@media (max-height: 500px) and (min-width: 560px) {
   :root { --gap: 8px; --btn: 40px; --nav-h: 46px; }
   #bar h1 { display: none; }
-  .sheet { max-height: calc(100% - var(--btn) - 2 * var(--gap) - 6px); top: calc(var(--gap) + var(--btn) + 6px); bottom: auto; left: calc(var(--gap) + var(--safe-l)); right: auto; width: 340px; border-radius: 10px; }
-  #spots { width: 420px; max-height: calc(100% - var(--btn) - 2 * var(--gap) - 6px); }
+  .sheet { max-height: calc(100% - var(--top) - var(--gap)); top: var(--top); bottom: auto; left: calc(var(--gap) + var(--safe-l)); right: auto; width: 340px; border-radius: 10px; }
+  #spots { width: 420px; max-height: calc(100% - var(--top) - var(--gap)); }
   .sheet-head { flex-wrap: wrap; }
   #panel-jump { display: flex; gap: 6px; flex: 1 0 100%; padding: 0 8px 6px 0; }
   #panel-jump button { flex: 1 1 auto; height: 32px; padding: 0 8px; border: 1px solid #9aa5b0; border-radius: 16px; background: #fff; font-size: 12.5px; white-space: nowrap; }
   #spots ul.grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6px; }
   #spots li button { min-height: 38px; }
-  #info, #info[data-legend="1"] { left: auto; right: calc(var(--gap) + var(--safe-r)); top: calc(var(--gap) + var(--safe-t)); bottom: calc(var(--gap) + var(--safe-b)); width: 330px; max-height: none; z-index: 8; border-radius: 10px; }
-  #legend { left: auto; right: calc(var(--gap) + var(--safe-r)); top: calc(var(--gap) + var(--safe-t)); width: 290px; }
+  #info { left: auto; right: calc(var(--gap) + var(--safe-r)); top: calc(var(--gap) + var(--safe-t)); bottom: calc(var(--gap) + var(--safe-b)); width: 330px; max-height: none; z-index: 8; border-radius: 10px; }
+  #legend { left: auto; right: calc(var(--gap) + var(--safe-r)); top: var(--top); width: 290px; }
   #nav { left: auto; }
   #nav button { width: 40px; padding: 2px 0; }
   #nav button i { line-height: 24px; }
@@ -365,7 +409,7 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
   #guide-actions button { height: 36px; padding: 0 10px; }
   #guide .x { height: 36px; }
   #stick { width: 104px; height: 104px; bottom: calc(62px + var(--safe-b)); }
-  body[data-mode="walk"] #guide { top: calc(var(--gap) + var(--btn) + 6px); bottom: auto; }
+  body[data-mode="walk"] #guide { top: var(--top); bottom: auto; }
   body[data-mode="walk"] #guide #guide-text { display: none; }
 }
 
@@ -380,10 +424,11 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
   background: var(--paper); box-shadow: var(--shadow); font: inherit; font-size: 13px; color: var(--ink); cursor: pointer;
 }
 #bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+#bar > * { flex-shrink: 0; } /* 幅が足りないときは、字を欠けさせずに、帯を横へ送る */
 #bar::-webkit-scrollbar { display: none; }
 
 #gps-bar {
-  position: fixed; left: 50%; top: calc(var(--gap) + var(--btn) + 10px + var(--safe-t)); transform: translateX(-50%); z-index: 8;
+  position: fixed; left: 50%; top: calc(var(--top) + 2px); transform: translateX(-50%); z-index: 8;
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   max-width: min(560px, calc(100% - 2 * var(--gap))); padding: 8px 12px; border-radius: 10px;
   background: rgba(24, 34, 46, 0.94); color: #fff; font-size: 12.5px; box-shadow: var(--shadow);

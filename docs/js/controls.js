@@ -56,6 +56,9 @@ export class Controls {
     this._ptr = new Map();
     this._gesture = null;
     this._flight = null; // 視点を飛ばしている途中（flyTo）
+    this.cine = null; // 台本で動く視点（伝説のカメラワーク）{x, y, z, dist, az, el}。z は見る点の高さ（標高）
+    this.userSeq = 0; // 人が視点を動かすたびに増える数
+    this.walkLens = 1; // 立って見るときの望遠（伝説の主役を目で追うあいだだけ、少し大きく写す）
     this._bind();
   }
 
@@ -63,6 +66,7 @@ export class Controls {
 
   setOrbit(o) {
     this._flight = null;
+    this.cine = null;
     this.mode = 'orbit';
     Object.assign(this.orbit, o);
     this._targetZ = null;
@@ -72,7 +76,9 @@ export class Controls {
 
   setWalk(w) {
     this._flight = null;
+    this.cine = null;
     this.mode = 'walk';
+    this.walkLens = 1;
     Object.assign(this.walk, w);
     this._feetZ = null;
     this._limit();
@@ -84,6 +90,7 @@ export class Controls {
    * ms が 0（動きを減らす設定の端末など）なら、すぐに移る。歩いているときは、頭の上へ上がってから向かう。
    */
   flyTo(to, ms = 1400) {
+    this.leaveCine();
     const target = { ...this.orbit, ...to };
     if (this.mode === 'walk') {
       const w = this.walk;
@@ -103,6 +110,58 @@ export class Controls {
   /** 飛んでいる途中か。 */
   get flying() {
     return this._flight !== null;
+  }
+
+  /** 着くまでの時間（ms）。飛んでいなければ 0。 */
+  get flightMs() {
+    const f = this._flight;
+    return f ? Math.max(0, f.at + f.ms - performance.now()) : 0;
+  }
+
+  /**
+   * 台本で決めた視点を置く（伝説のカメラワーク。毎こま呼ぶ）。見る点の高さ z まで台本が決めるので、足もとの地面の高低では揺れない。
+   * 俯角は負（見上げる）でもよい。人が動かすと leaveCine で、ふつうの視点に戻る。
+   */
+  setCine(p) {
+    this._flight = null;
+    this.mode = 'orbit';
+    this.cine = p;
+    Object.assign(this.orbit, { x: p.x, y: p.y, dist: p.dist, az: norm360(p.az), el: clamp(p.el, 3, 89.5) });
+    this._targetZ = p.z;
+  }
+
+  /** 台本の視点をやめて、いま見えている絵のまま、ふつうの視点（地面の点のまわりを回る）に戻す。 */
+  leaveCine() {
+    const c = this.cine;
+    if (!c) return;
+    this.cine = null;
+    const o = this.orbit, a = c.az * DEG, e = c.el * DEG;
+    const eyeZ = c.z + c.dist * Math.sin(e);
+    const g = this.ground(c.x, c.y) ?? c.z;
+    let d = c.dist;
+    if (c.lens > 1.02) { // 望遠をやめる分だけ、近づいて、見ている物の大きさを保つ
+      const near = c.dist / c.lens;
+      return this._land({ ...c, dist: near, lens: 1 });
+    }
+    if (Math.sin(e) > 0.06 && eyeZ > g + 0.5) d = Math.min((eyeZ - g) / Math.sin(e), Math.max(400, c.dist)); // 見ている線の先の、地面の点を、注視点にする
+    const k = (c.dist - d) * Math.cos(e);
+    o.x = c.x + k * Math.sin(a);
+    o.y = c.y + k * Math.cos(a);
+    o.dist = d;
+    this._targetZ = eyeZ - d * Math.sin(e);
+    this._limit();
+  }
+
+  /** 台本の視点 c（望遠なし）を、ふつうの視点に直す。 */
+  _land(c) {
+    this.cine = c;
+    this.leaveCine();
+  }
+
+  /** 人が視点を動かした。 */
+  _touch() {
+    this.leaveCine();
+    this.userSeq++;
   }
 
   _fly() {
@@ -200,7 +259,7 @@ export class Controls {
           moving = true;
         }
       }
-    } else {
+    } else if (!this.cine) {
       const o = this.orbit;
       if (this._flight) {
         this._fly();
@@ -247,8 +306,8 @@ export class Controls {
       cam.near = 0.5;
       cam.far = 6000;
     } else {
-      const o = this.orbit;
-      const z = this._targetZ ?? this._fallbackZ();
+      const o = this.cine || this.orbit;
+      const z = this.cine ? o.z : this._targetZ ?? this._fallbackZ();
       const a = o.az * DEG;
       const e = o.el * DEG;
       cam.position.set(
@@ -258,9 +317,11 @@ export class Controls {
       );
       cam.up.set(0, 1, 0);
       cam.lookAt(o.x, z, -o.y);
-      cam.near = Math.max(0.5, o.dist * 0.02);
+      cam.near = Math.max(this.cine ? 0.2 : 0.5, o.dist * 0.02);
       cam.far = o.dist * 3 + 8000;
     }
+    const lens = this.mode === 'walk' ? this.walkLens : this.cine?.lens; // 台本の望遠
+    cam.fov = lens && lens !== 1 ? (2 * Math.atan(Math.tan((FOV / 2) * DEG) / lens)) / DEG : FOV;
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
   }
@@ -277,6 +338,17 @@ export class Controls {
   /** いまの視点の地面の高さが、決まっているか。 */
   get grounded() {
     return this.mode === 'walk' ? this._feetZ !== null : this._targetZ !== null;
+  }
+
+  /** 立つ所だけを、すぐに移す（伝説の場面が切り替わるとき。向きは呼ぶ側が決める）。 */
+  standOn(x, y) {
+    Object.assign(this.walk, { x, y });
+    this._feetZ = this.ground(x, y);
+  }
+
+  /** 立っている人の目の高さ（標高）。眺めているとき・足もとの高さが決まるまでは null。 */
+  get eyeZ() {
+    return this.mode === 'walk' && this._feetZ !== null ? this._feetZ + EYE_HEIGHT : null;
   }
 
   // ---- 眺めるときの動き ----
@@ -312,6 +384,7 @@ export class Controls {
 
   /** 寄る（factor < 1）・離れる。画面の点 (cx, cy) の地面を、なるべく動かさない。 */
   zoomBy(factor, cx = null, cy = null) {
+    this._touch();
     const o = this.orbit;
     this._flight = null;
     const before = o.dist;
@@ -344,6 +417,7 @@ export class Controls {
 
   /** ボタン用: 回す（度）・傾ける（度）。 */
   rotateBy(daz, del = 0) {
+    this._touch();
     this._flight = null;
     if (this.mode === 'walk') {
       this.walk.heading += daz;
@@ -358,6 +432,7 @@ export class Controls {
 
   /** ボタン用: 北を上にする（眺める）・北を向く（歩く）。 */
   faceNorth() {
+    this._touch();
     this._flight = null;
     if (this.mode === 'walk') this.walk.heading = 0;
     else this.orbit.az = 180;
@@ -372,6 +447,9 @@ export class Controls {
     el.addEventListener('pointermove', (e) => this._move(e));
     el.addEventListener('pointerup', (e) => this._up(e));
     el.addEventListener('pointercancel', (e) => this._up(e, true));
+    // 指で絵を押すと、ブラウザは、離したあとに同じ所へ「押した」の知らせ（click）も送る。その時には、押して出た説明の札が
+    // 指の下に来ていて、札のボタン（情報提供など）まで続けて押されてしまう。絵の上では、その知らせを止める。
+    el.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('wheel', (e) => this._wheel(e), { passive: false });
     window.addEventListener('keydown', (e) => this._key(e, true));
@@ -387,6 +465,7 @@ export class Controls {
       'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract', 'ShiftLeft', 'ShiftRight'];
     if (!used.includes(e.code)) return;
     if (down) {
+      if (!e.code.startsWith('Shift')) this._touch();
       this._keys.add(e.code);
       this._flight = null;
       if (!e.code.startsWith('Shift')) this.onMove?.();
@@ -432,6 +511,7 @@ export class Controls {
     if (this._ptr.size === 1) {
       if (!g.moved && Math.hypot(p.x - p.x0, p.y - p.y0) < 6) return;
       g.moved = true;
+      this._touch();
       if (g.kind === 'two') return; // 2 本のうち 1 本を離したあと
       if (this.mode === 'walk') {
         // 見回す: 画面をつかんで引く向きに、景色が付いてくる
@@ -440,6 +520,7 @@ export class Controls {
       } else if (g.kind === 'rotate') this._dragRotate(dx, dy);
       else this._dragPan(dx, dy);
     } else if (this._ptr.size === 2 && g.kind === 'two') {
+      this._touch();
       const s = this._twoState();
       if (this.mode === 'walk') {
         this.walk.heading -= (s.cx - g.cx) * 0.18;
