@@ -1,5 +1,6 @@
 // 町の人の持ち物と乗り物を、画面に出す（three.js）。形は street_props.js、動きは people_rigs.js・people_motion.js が決め、ここは置くだけ。
 // 近い物だけを作り、作った物は使い回す。毎こま形を作り直さない（糸・綱だけは点を動かす）。
+import * as Finish from './shiage_props.js';
 import * as THREE from 'three';
 import { BUILDS } from './figure.js';
 import { posed } from './gait.js';
@@ -18,8 +19,16 @@ import {
 } from './street_props_winter.js';
 import { HEAP } from './people_snow.js';
 import { doughAt, out } from './people_koyomi.js';
+import * as KURASHI from './people_kurashi_props.js';
+import * as BUGEI from './people_bugei_props.js';
+import * as NIWA from './people_niwa_props.js';
+import * as YUKARI from './people_yukari_props.js';
+import * as SHIGOTO from './people_shiro_shigoto_props.js';
+import * as SHIRO_GOTEN from './people_shiro_goten_props.js';
 import { rainLift } from './figure_rain.js';
+import { matome } from './matome.js';
 import { windAt } from './wind.js';
+import { saddleUp } from './people_uma.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(),
@@ -47,7 +56,7 @@ export function grips(spec) {
   if (!g) {
     g = [-1, 1]
       .filter((side) => spec.hands?.[side])
-      .map((side) => ({ part: spec.hands[side].part || 'body', side, at: (spec.grips?.[side] || spec.hands[side].hand).map((v, n) => (v + (n === 1 && spec.rain ? rainLift(spec) : 0)) * spec.h) }));
+      .map((side) => ({ part: spec.hands[side].part || 'body', side, at: (spec.grips?.[side] || spec.hands[side].hand).map((v, n) => (v + (n === 1 && spec.rain ? rainLift(spec) : 0)) * spec.h + (n === 1 && spec.horse === 'ride' ? saddleUp(spec.h) : 0)) }));
     gripsOf.set(spec, g);
   }
   return g;
@@ -311,8 +320,11 @@ function makeTsutsumi({ detail = true, seed = 0 } = {}) {
 function makeBo({ detail = true } = {}) {
   const group = node(),
     m = new Parts(detail, 3);
-  m.rod(0x7a5a3a, [0, 0, 0], [0, 1.78, 0], 0.016, 0.014, detail ? 8 : 4);
-  for (const y of [0, 1.73]) m.rod(0x3a3a3c, [0, y, 0], [0, y + 0.05, 0], 0.0185, 0.0175, detail ? 8 : 4);
+  if (detail) Finish.staff(m);
+  else {
+    m.rod(0x7a5a3a, [0, 0, 0], [0, 1.78, 0], 0.016, 0.014, 4);
+    for (const y of [0, 1.73]) m.rod(0x3a3a3c, [0, y, 0], [0, y + 0.05, 0], 0.0185, 0.0175, 4);
+  }
   m.add(group);
   return { group };
 }
@@ -321,43 +333,30 @@ function makeShakujo({ detail = true } = {}) {
   const group = node(),
     m = new Parts(detail, 4),
     metal = 0x9a8a5a,
-    n = detail ? 12 : 6;
+    r = new Parts(detail, 5);
   m.rod(0x5a4030, [0, 0.05, 0], [0, 1.5, 0], 0.0135, 0.0125, detail ? 7 : 4);
   m.rod(metal, [0, 0, 0], [0, 0.06, 0], 0.009, 0.015, 6);
   m.rod(metal, [0, 1.48, 0], [0, 1.56, 0], 0.017, 0.012, 6);
-  const loop = Array.from({ length: n + 1 }, (_, i) => {
-    const a = (2 * Math.PI * i) / n;
-    return [0.062 * Math.sin(a), 1.635 - 0.078 * Math.cos(a), 0];
-  });
-  for (let i = 0; i < n; i++) m.rod(metal, loop[i], loop[i + 1], 0.0065, 0.0065, 4);
+  if (detail) Finish.finial(m, r, metal);
+  else {
+    const n = 6;
+    const loop = Array.from({ length: n + 1 }, (_, i) => {
+      const a = (2 * Math.PI * i) / n;
+      return [0.062 * Math.sin(a), 1.635 - 0.078 * Math.cos(a), 0];
+    });
+    for (let i = 0; i < n; i++) m.rod(metal, loop[i], loop[i + 1], 0.0065, 0.0065, 4);
+  }
   m.rod(metal, [0, 1.71, 0], [0, 1.755, 0], 0.008, 0.002, 5);
   m.add(group);
   // 鐶は、突くたびに揺れる
-  const rings = node(group, 0, 1.6),
-    r = new Parts(detail, 5);
-  if (detail)
-    for (const s of [-1, 1])
-      for (const d of [0, 1, 2]) {
-        const cx = s * (0.05 + 0.006 * d),
-          cy = -0.035 + 0.03 * d;
-        for (let i = 0; i < 7; i++) {
-          const p = (q) => [cx + 0.004 * s, cy - 0.022 - 0.022 * Math.cos((2 * Math.PI * q) / 7), 0.022 * Math.sin((2 * Math.PI * q) / 7)];
-          r.rod(metal, p(i), p(i + 1), 0.003, 0.003, 3);
-        }
-      }
+  const rings = node(group, 0, 1.6);
   if (detail) r.add(rings);
   return { group, set: (k) => (rings.rotation.x = 0.5 * k) };
 }
 // 数珠。原点は両手のまん中（輪は、手から下へ垂れる）
 function makeJuzu({ detail = true } = {}) {
-  const group = node(),
-    m = new Parts(detail, 6),
-    n = detail ? 26 : 10;
-  for (let i = 0; i < n; i++) {
-    const a = (2 * Math.PI * i) / n;
-    m.oval(i ? 0x4a2a20 : 0xb08a5a, 0.052 * Math.sin(a), -0.115 + 0.13 * Math.cos(a), 0.012, i ? 0.0085 : 0.013, i ? 0.0085 : 0.013, i ? 0.0085 : 0.013, 4);
-  }
-  for (const s of [-1, 1]) m.rod(0xc9b38a, [0, -0.245, 0.012], [0.014 * s, -0.315, 0.012], 0.005, 0.009, 4); // 房
+  const group = node(), m = new Parts(detail, 6);
+  Finish.beads(m);
   m.add(group);
   return { group };
 }
@@ -373,12 +372,14 @@ function makeOi({ detail = true, seed = 0 } = {}) {
   for (const x of [-0.1, 0.1]) m.box(0x7a5638, x, 0.33, 0.142, 0.17, 0.42, 0.008);
   m.box(0x9a8a5a, 0, 0.34, 0.15, 0.03, 0.06, 0.01);
   m.rod(0xcfc4a4, [-0.2, 0.67, 0], [0.2, 0.67, 0], 0.048, 0.048, detail ? 9 : 5); // 巻いた敷物
-  for (const x of [-0.13, 0.13]) {
-    m.box(cord, x, 0.36, 0.154, 0.018, 0.56, 0.008);
-    m.box(cord, x, 0.67, 0, 0.02, 0.104, 0.104);
+  if (detail) Finish.pack(m, wood, cord);
+  else {
+    for (const x of [-0.13, 0.13]) {
+      m.box(cord, x, 0.36, 0.154, 0.018, 0.56, 0.008);
+      m.box(cord, x, 0.67, 0, 0.02, 0.104, 0.104);
+    }
+    m.box(cord, 0, 0.5, 0.158, 0.4, 0.018, 0.008);
   }
-  m.box(cord, 0, 0.5, 0.158, 0.4, 0.018, 0.008);
-  if (detail) for (const s of [-1, 1]) m.rod(cord, [0, 0.5, 0.165], [s * 0.055, 0.525, 0.175], 0.006, 0.012, 4);
   m.add(group);
   return { group };
 }
@@ -390,11 +391,7 @@ function makeDogubako({ detail = true, seed = 0 } = {}) {
   m.box(wood, 0, 0.16, 0, 0.56, 0.3, 0.27);
   m.box(0x7a5a38, 0, 0.32, 0, 0.6, 0.026, 0.3);
   for (const s of [-1, 1]) m.box(0x6a4c30, s * 0.284, 0.19, 0, 0.018, 0.04, 0.12);
-  if (detail) {
-    for (const x of [-0.2, 0.2]) m.box(0x3a3a3c, x, 0.16, 0, 0.022, 0.304, 0.276);
-    m.box(0x8a6a44, 0.02, 0.345, -0.07, 0.42, 0.02, 0.045); // 載せたままの物差しと鋸の柄
-    m.rod(0x5a4030, [-0.16, 0.347, 0.06], [0.1, 0.347, 0.075], 0.013, 0.011, 6);
-  }
+  if (detail) Finish.tools(m, wood);
   m.add(group);
   return { group };
 }
@@ -402,17 +399,8 @@ function makeDogubako({ detail = true, seed = 0 } = {}) {
 function makeTenugui({ detail = true, seed = 0 } = {}) {
   const group = node(),
     m = new Parts(detail, seed),
-    color = [0xe8e6dc, 0xd9dde4, 0xe6dccb][seed % 3],
-    rows = detail ? 5 : 2;
-  for (const s of [-1, 1])
-    for (let i = 0; i < rows; i++) {
-      const y = (q) => -0.17 * (q / rows),
-        x = (q) => s * (0.012 + 0.018 * (q / rows)),
-        w = (q) => 0.03 + 0.03 * Math.sqrt(q / rows);
-      m.face(color, [x(i), y(i), -w(i)], [x(i + 1), y(i + 1), -w(i + 1)], [x(i + 1), y(i + 1), w(i + 1)], [x(i), y(i), w(i)], 0.92 + 0.08 * (i % 2));
-      m.face(color, [x(i), y(i), w(i)], [x(i + 1), y(i + 1), w(i + 1)], [x(i + 1), y(i + 1), -w(i + 1)], [x(i), y(i), -w(i)], 0.84);
-    }
-  m.oval(color, 0, 0.004, 0, 0.026, 0.02, 0.036, 6);
+    color = [0xe8e6dc, 0xd9dde4, 0xe6dccb][seed % 3];
+  Finish.towel(m, color);
   m.add(group);
   // k = あおぐ振れ・out = 胸や首に沿うとき、垂れた端を前へ逃がす割合
   return { group, set: (k, out = 0) => group.children[0].rotation.set(-0.55 * out, 0, 0.5 * k) };
@@ -426,8 +414,8 @@ function makeKyohon({ detail = true, seed = 0 } = {}) {
       const half = node(group),
         m = new Parts(detail, seed + s);
       m.box(cover, s * 0.052, -0.007, 0, 0.1, 0.006, 0.255);
-      m.box(paper, s * 0.05, 0.002, 0, 0.092, 0.012, 0.24);
-      if (detail) for (let i = 0; i < 5; i++) m.box(0x3a3a3c, s * (0.016 + 0.017 * i), 0.0085, 0.004, 0.004, 0.0012, 0.17); // 字の行
+      if (detail) Finish.folds(m, s, cover, paper);
+      else m.box(paper, s * 0.05, 0.002, 0, 0.092, 0.012, 0.24);
       m.add(half);
       return half;
     },
@@ -466,7 +454,10 @@ function makeNawa(opt) {
   };
 }
 
-const MAKE = {
+const BUNYA = [KURASHI, BUGEI, NIWA, YUKARI, SHIGOTO, SHIRO_GOTEN]; // 分野ごとのファイル（people_extra.js）
+const DRAW = matome('組の種類', ...BUNYA.map((b) => b.DRAW)); // 組の道具
+const AWAY = matome('組の種類', ...BUNYA.map((b) => b.AWAY)); // 持ち主が場を離れている間も残る据え物（Props.left）
+const MAKE = matome('道具', ...BUNYA.map((b) => b.MAKE), {
   usu(opt) {
     const v = makeMochitsuki(opt);
     v.group.remove(v.kine); // 杵は、つき手ごとに持つ
@@ -534,7 +525,7 @@ const MAKE = {
     group.add(left, right);
     return { group, left, right };
   },
-};
+});
 
 // 灯りのまわりのにじみ（紙の光・足もとの明るみ）。まん中ほど明るい円の絵を、光を足す描き方で重ねる。
 function glowTexture([r0, g0, b0] = [255, 176, 84], [r1, g1, b1] = [255, 196, 124]) {
@@ -628,13 +619,18 @@ export class Props {
     this.beds = new Map(); // 敷く物の所 → 地面の高さと傾き
     this.floors = new Map(); // 凧の組 → 揚げた所の地面の高さ
     this.fingers = new Map(); // あやとりの組 → 2 人の指の先
+    this.played = new Set(); // このこまに、0 番の人が道具を出した組
+    this.busy = new Set(); // このこまに、道具を出した人
     this.env = { seconds: 0, night: false, season: 'natsu', focus: { x: 0, y: 0 } };
   }
 
   begin() {
+    this.played.clear();
+    this.busy.clear();
     for (const v of this.lent.values()) v.live = false;
     this.lamps.begin();
     this.fingers.clear();
+    this.jimaku = null; // いま芝居をしている舞台（狂言の稽古。people_yukari_props.js が書く）
   }
 
   /** その人が、道具か、置いてある物を持つか。 */
@@ -672,6 +668,30 @@ export class Props {
   end() {
     for (const [key, v] of this.lent) if (!v.live) this.giveBack(key, v);
     this.lamps.end(this.env.night);
+  }
+
+  /**
+   * 持ち主が場を離れている間（夜・季節の外・夕立で軒へ走った間）も、庭に残る据え物（井戸の釣瓶と水甕・物干しの柱と竿など）を置く。
+   * 分野ごとのファイルの AWAY = { 種類: (props, c, id) => 置く }。組に 1 度、0 番の人の分として呼ぶ（関数に each があれば、離れている人ごとに呼ぶ）。paths は人の番号 → path、away(i, path) は、その人が、いま場を離れているか
+   * （夕立で離れているときは、そのときの姿を返す。c.motion に入る。夜と季節の外は true で、c.motion は null）。
+   * 人が遠くて出ていないだけ（近くの人の数の上限を含む）のときは、置かない。
+   */
+  left(paths, ground, away) {
+    if (this.fixturesOf !== paths) {
+      this.fixturesOf = paths;
+      this.fixtures = [...paths].filter(([, p]) => AWAY[p.game?.kind] && (p.game.order === 0 || AWAY[p.game.kind].each));
+    }
+    const { focus } = this.env;
+    for (const [i, path] of this.fixtures) {
+      const g = path.game,
+        d = Math.hypot(g.c[0] - focus.x, g.c[1] - focus.y);
+      if (d > 60 || (AWAY[g.kind].each ? this.busy.has(i) : this.played.has(g.id))) continue;
+      const why = away(i, path),
+        z = why && ground(g.c[0], g.c[1]);
+      if (!why || z == null) continue;
+      const close = this.env.close?.(d, g.c[0], g.c[1], z + 1) ?? d;
+      AWAY[g.kind](this, { i, path, motion: why === true ? null : why, x: g.c[0], y: g.c[1], z, up: 0, yaw: 0, near: close < 27, d: close, ground }, 'g' + g.id);
+    }
   }
 
   /** 風の強さ（0〜1）と、向き yaw の物の局所で見た、風の押す向き [前, 左]（風は東へ吹く）。 */
@@ -805,6 +825,8 @@ export class Props {
       g = path.game,
       id = 'g' + g.id,
       lead = g.order === 0;
+    if (lead) this.played.add(g.id);
+    this.busy.add(c.i);
     const floor = (x, y) => c.ground(x, y) ?? c.z;
     const lay = (kind, opt, r, up = 0.004) => this.spread(this.use(kind, id, near, opt), g.c[0], g.c[1], (g.turn * Math.PI) / 180, r, up, c.ground, c.z);
     if (g.kind === 'sumo' && lead) lay('dohyo', { radius: 1.4 }, 1.3, 0.014);
@@ -839,6 +861,7 @@ export class Props {
     else if (g.kind === 'netsuki') this.stakes(c, id);
     else if (g.kind === 'takenango') this.slats(c, id);
     else if (g.kind === 'tomari') this.linger(c, id + ':' + g.order);
+    else if (DRAW[g.kind]) DRAW[g.kind](this, c, id);
     else if (c.act === 'toshidama') this.tote(c);
   }
 
@@ -1458,7 +1481,7 @@ export class Props {
     else if (motion.maki) this.sprinkle(c);
     else if (c.role === 'yomawari') this.watch(c);
     else if (c.act === 'chochin') this.lantern(c, lampOf(c.role) || 'yumihari');
-    else if (path?.game && !motion.off) this.play(c);
+    else if (path?.game && (!motion.off || motion.motsu)) this.play(c); // motsu: 夕立で軒へ入る間も、道具を持っている組
     else if (TOTE.has(c.act)) this.tote(c);
     else if (path?.game?.kind === 'sumo' && path.game.order === 0) this.ring(c); // 土俵の輪は、子がいなくても残る
     if (motion.splash) this.spray(c);

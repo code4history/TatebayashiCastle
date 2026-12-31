@@ -4,6 +4,7 @@
 //
 // path.game = { kind, id: 組の番号, c: [東, 北] 遊びのまん中, order: 順, turn: 向き（度）, … }（model3d/people_play.py）。
 // path.k は子の背丈の比、path.home は [東, 北, 向き]。座標は現地（x = 東・y = 北）、向きは北から時計回り（ラジアン）。
+import { EXTRA } from './people_extra.js';
 import { KOTO, kotoAt } from './people_koyomi.js';
 import { YUKI, yukiAt } from './people_snow.js';
 import { TOMARI, tomariAt } from './people_still.js';
@@ -635,10 +636,14 @@ function hanetsuki(path, t) {
 
 const GAMES = { sumo, imomushi, hikeshi, ayatori, mamagoto, kisago, mizudeppo, tako, hanetsuki };
 export const GAME_KINDS = Object.keys(GAMES);
-/** 遊びの子の、時刻 seconds の姿。組の時計は、組の番号でずらす。 */
+/** 組の時計。組の番号でずらす。 */
+export const kumiAt = (game, seconds) => seconds + mod(game.id * 7.37, 31);
+/** 遊びの子の、時刻 seconds の姿。 */
 export function gameAt(path, seconds) {
-  const t = seconds + mod(path.game.id * 7.37, 31);
+  const t = kumiAt(path.game, seconds);
   if (path.gear === 'miru' || path.gear === 'miruta') return Object.assign(watcher(path, t), { game: path.game.kind, t });
-  const { kind } = path.game;
+  const { kind } = path.game,
+    more = EXTRA.get(kind); // 分野ごとのファイルの組（people_extra.js）
+  if (more) return Object.assign(more(path, t, seconds), { game: kind, t });
   return Object.assign(KOTO.has(kind) ? kotoAt(path, t) : TOMARI.has(kind) ? tomariAt(path, t) : YUKI.has(kind) ? yukiAt(path, t, seconds) : GAMES[kind](path, t, seconds), { game: kind, t });
 }

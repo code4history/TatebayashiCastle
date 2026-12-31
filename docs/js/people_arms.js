@@ -4,6 +4,7 @@
 // 手の行き先は、握りのまん中の点。座標は人の局所（足もとが原点・前 +z・上 +y・左手 +x。m）。
 import { rainLift } from './figure_rain.js';
 import { incline } from './figure_town.js';
+import { saddleUp } from './people_uma.js';
 
 const len = (a) => Math.hypot(a[0], a[1], a[2]);
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -27,7 +28,7 @@ export function chainOf(spec, side, build = 1) {
   }
   const elbow = set.elbow || [side * 0.243, 0.964, 0.024],
     shoulder = spec.tilt ? incline(spec, side * 0.174, 1.21, 0) : [side * 0.174, 1.21, 0];
-  const up = spec.rain ? rainLift(spec) : 0; // 足駄の高さ
+  const up = (spec.rain ? rainLift(spec) : 0) + (spec.horse === 'ride' ? saddleUp(k) / k : 0); // 足駄の高さと、馬上の人の鞍の高さ
   const place = ([x, y, z]) => {
     if (spec.elderly) {
       const d = Math.max(0, Math.min(0.54, y - 0.81));
@@ -47,6 +48,8 @@ function away(p, a, b) {
   return Math.hypot(ap[0] - ab[0] * t, ap[1] - ab[1] * t, ap[2] - ab[2] * t);
 }
 
+/** 袂の袋の頂点の印（bindArms の fore）。 */
+export const HANG = 2;
 /** 形の頂点を、上腕と前腕に振り分ける。返すのは、部位の番号 → { S, E, H, L1, L2, fore（頂点ごとの、前腕の割合） }。1 つの形に 1 度だけ。 */
 export function bindArms(base, spec, build = 1) {
   const rest = base.attributes.position.array,
@@ -54,11 +57,16 @@ export function bindArms(base, spec, build = 1) {
     out = [];
   for (let j = 0; j < parts.length; j++) {
     const { side, start, name } = parts[j];
-    if (!side || name === 'leg' || name === 'stilt' || name === 'hoof' || !bendable(spec, side)) continue;
+    if (!side || name === 'leg' || name === 'stilt' || name === 'hoof' || parts[j].low || !bendable(spec, side)) continue; // low は、馬上の人の脚と鐙（figure.js）
     const end = parts[j + 1]?.start ?? rest.length,
       { S, E, H } = chainOf(spec, side, build);
-    const fore = new Float32Array((end - start) / 3);
+    const fore = new Float32Array((end - start) / 3),
+      hang = parts[j].hang; // 袂のある袖（figure_town.js の tamoto）: 上腕に付く所は 0、肘から垂れる袋は HANG
     for (let a = start, n = 0; a < end; a += 3, n++) {
+      if (hang && n < hang.length) {
+        fore[n] = hang[n] ? HANG : 0;
+        continue;
+      }
       const p = [rest[a], rest[a + 1], rest[a + 2]];
       fore[n] = smooth(clamp(0.5 + (away(p, S, E) - away(p, E, H)) / 0.09));
     }
@@ -98,9 +106,9 @@ const scratch = new Float64Array(9);
 
 /**
  * 手を p へ伸ばしたときの、上腕と前腕の回し方。届かないときは、腕を 8% まで伸ばし、残りを gap（m）で返す。
- * 肘は、基準の姿の張り出しのまま動かし、手が遠くへ行くほど、下・外へ向ける。
+ * 肘は、基準の姿の張り出しのまま動かし、手が遠くへ行くほど、下・外へ向ける。hint があれば、肘をその向き（弓を引く腕など）へ張る。
  */
-export function solveArm(arm, p, out = {}) {
+export function solveArm(arm, p, out = {}, hint = null) {
   const { side, S, E, H } = arm;
   const to = sub(p, S),
     d = len(to) || 1e-6,
@@ -118,7 +126,7 @@ export function solveArm(arm, p, out = {}) {
   pole = len(pole) > 0.004 ? unit(apply(turn(line, dir, scratch), pole)) : [side * 0.5, -0.8, -0.2];
   const q = smooth(clamp(Math.hypot(p[0] - H[0], p[1] - H[1], p[2] - H[2]) / 0.45)) * 0.85,
     low = [side * 0.55, -0.8, -0.22];
-  pole = pole.map((v, n) => v * (1 - q) + low[n] * q);
+  pole = hint ? hint.slice() : pole.map((v, n) => v * (1 - q) + low[n] * q);
   const along = dot(pole, dir);
   pole = pole.map((v, n) => v - along * dir[n]);
   pole = len(pole) > 1e-4 ? unit(pole) : unit([side * dir[1] || 1e-3, -side * dir[0], 0]);

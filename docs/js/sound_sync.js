@@ -162,3 +162,52 @@ export function choirs(season, night, storm = null, water = 0) {
 }
 /** 時の鐘の数。hour = 24 時間の時刻。暁九つ・八つ・七つ・明け六つ・五つ・四つ・昼九つ…。 */
 export const tokiOf = (hour) => [9, 8, 7, 6, 5, 4][Math.floor(mod(hour + 1, 12) / 2)];
+
+// ---------------------------------------------------------------- 場所の音（竹やぶ・松・御厩・寺社・水門と舟着き）
+
+/**
+ * 近くにいるとき、間をおいて鳴る音。reach = 鳴らす遠さ（m）・wait = 次までの秒（短い・長い）。
+ * 御厩は、昼は馬がよく動き、夜は、ときどき鼻を鳴らすくらい。寺社に参る人は、昼だけ（雨の間と雪の日は、まばら）。
+ */
+export const BASHO = {
+  take: { reach: 90, wait: [5, 16] }, matsu: { reach: 55 },
+  umaya: { reach: 70, wait: { day: [4, 11], night: [9, 26] } },
+  yashiro: { reach: 90, wait: [40, 110] }, tera: { reach: 90, wait: [50, 130] },
+  fune: { reach: 60, nami: [2, 6], moyai: [8, 20], atari: [15, 40] },
+};
+/** 馬房の馬の音を 1 つ選ぶ: [[音の名（sound.js の STRIKE）, 何秒あとか, 大きさ], …]。u = 0〜1 の乱数 2 つ。藁を食む音は、3〜5 口つづく。 */
+export function umayaOf(night, u, v) {
+  const table = night ? [['hanaiki', 0.45], ['yukaita', 0.25], ['warahami', 0.25], ['ibae', 0.05]] : [['yukaita', 0.3], ['hanaiki', 0.22], ['warahami', 0.38], ['ibae', 0.1]];
+  let name = table[0][0];
+  for (let i = 0, s = 0; i < table.length; i++) { s += table[i][1]; if (u < s) { name = table[i][0]; break; } }
+  if (name === 'warahami') return Array.from({ length: 3 + Math.floor(3 * v) }, (_, i) => [name, 0.62 * i, i ? 0.8 : 1]);
+  if (name === 'yukaita' && v < 0.3) return [[name, 0, 1], [name, 0.42, 0.7]]; // 2 度、踏み替える
+  return [[name, 0, 1]];
+}
+/** 参る人の音の並び。社: 賽銭 → 鈴 → 柏手 2 つ。寺の堂: 賽銭 → 鰐口（柏手は打たない）。 */
+export const sanpaiOf = (tera) => (tera ? [['saisen', 0, 1], ['waniguchi', 1.3, 1]] : [['saisen', 0, 1], ['yashirosuzu', 1.2, 1], ['te', 4.4, 1], ['te', 5.1, 1]]);
+/**
+ * 寺の堂の、朝と夕方のお勤めの音の並び（木魚と鉦だけ。読経の声は作らない）。sec = 長さ（秒）・u = 0〜1 の乱数。
+ * 鉦を 1 つ打ってから、木魚を、はじめはゆっくり、だんだん詰めて、同じ間で打ち続ける。区切りに鉦。
+ */
+export function okyoOf(sec, u) {
+  const out = [['fusegane', 0, 1]], beat = 0.58 + 0.1 * u;
+  let t = 2.6, n = 0;
+  for (; t < sec - 3; n++) { out.push(['mokugyo', t, n < 4 ? 0.8 : 1]); t += n < 4 ? beat * (1.9 - 0.22 * n) : beat; if (n > 6 && n % 24 === 0) out.push(['fusegane', t - beat / 2, 0.7]); }
+  out.push(['fusegane', t + 0.6, 1], ['fusegane', t + 2.2, 0.8]);
+  return out;
+}
+/** 物の一覧（objects.json）の 1 行 → 場所の音の種類（無ければ null）。社は、拝殿か、1 棟だけの社殿。灯籠・鳥居・狛犬などは除く。 */
+export function bashoOf(o) {
+  const type = String(o.type || ''), name = o.name || '', note = o.note || '';
+  if (type === 'turret.taiko') return 'taiko';
+  if (type === 'tree.take' || (type.startsWith('tree') && /竹/.test(name))) return 'take';
+  if (type === 'prop.pine' || (type.startsWith('tree') && /松/.test(name + note))) return 'matsu';
+  if (type === 'building.umaya' || /^御厩/.test(name)) return 'umaya';
+  if (type === 'prop.funatsuki' || type === 'gate.suimon') return 'fune';
+  if (/鳥居|灯籠|狛犬|手水|神狐|絵馬|標|碑|塔|水盤|長屋|住宅|庫裏|墓|門|鐘楼|納屋|学頭|石/.test(name)) return null;
+  if (/本堂/.test(name)) return 'hondo';
+  if (/(観音|薬師|阿弥陀|不動|地蔵|太子|観世音|権現)堂/.test(name)) return 'tera';
+  if (type === 'building.shaden' || type === 'building.shrine' || (/^temple/.test(type) && /拝殿|稲荷|天満宮|八幡|神社|天王|聖天/.test(name) && !/本殿/.test(name))) return 'yashiro';
+  return null;
+}

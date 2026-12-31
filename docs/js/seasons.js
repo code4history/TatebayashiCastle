@@ -26,21 +26,31 @@ function twigs(g, random) {
   for (let j = 0; j < 10; j++) fork(128, 132, -.5 * Math.PI + (j - 4.5) * .55, 31 + random() * 10, 5, 4);
 }
 
-function blossoms(g, random) {
-  const pink = ['#b37078', '#db9ca3', '#eebbc2', '#ffd7d8', '#fff0ea'];
-  for (let i = 0; i < 850; i++) {
-    const a = random() * 6.283, r = Math.sqrt(random()) * (100 + 10 * Math.sin(a * 5));
-    const x = 128 + r * Math.cos(a), y = 127 + r * Math.sin(a);
-    g.fillStyle = pink[Math.min(4, Math.floor(i / 330 + (1 - y / 256) * 2 + random()))];
-    g.beginPath();
-    for (let j = 0; j < 5; j++) {
-      const t = a + j * 1.257;
-      g.ellipse(x + 4 * Math.cos(t), y + 4 * Math.sin(t), 4.5, 3.4, t, 0, 6.284);
+/** 桜: 葉の房の形（すき間と、ふちの凹凸）をそのまま花の房にして、枝の上に重ねる。すき間なく塗ると、遠くで、紙を重ねた箱に見える。 */
+function blossoms(g, leaves, random) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const f = c.getContext('2d');
+  f.drawImage(leaves, 0, 0);
+  f.globalCompositeOperation = 'source-atop';
+  f.globalAlpha = .84;
+  f.fillStyle = '#eec3cb';
+  f.fillRect(0, 0, 256, 256);
+  f.globalAlpha = 1;
+  const pink = ['#cf949f', '#e3aeb8', '#f0c8cf', '#fae0e2', '#fff3ef'];
+  for (let i = 0; i < 900; i++) {
+    const x = random() * 256, y = random() * 256, a = random() * 6.283;
+    f.fillStyle = pink[Math.min(4, Math.floor((1 - y / 256) * 2.2 + random() * 2.9))];
+    f.beginPath();
+    for (let k = 0; k < 5; k++) {
+      const t = a + k * 1.257;
+      f.ellipse(x + 2.7 * Math.cos(t), y + 2.7 * Math.sin(t), 2.9, 2.2, t, 0, 6.284);
     }
-    g.fill();
-    g.fillStyle = '#c07478';
-    g.fillRect(x - 1, y - 1, 2, 2);
+    f.fill();
+    f.fillStyle = '#c98089';
+    f.fillRect(x - .7, y - .7, 1.4, 1.4);
   }
+  g.drawImage(c, 0, 0);
 }
 
 export function seasonalLeaves(summer, season) {
@@ -61,7 +71,7 @@ export function seasonalLeaves(summer, season) {
     g.clip();
     if (slot >= 2 && (key === 3 || (key === 1 && slot === 2))) {
       twigs(g, random);
-      if (key === 1) blossoms(g, random);
+      if (key === 1) blossoms(g, summer.image, random);
     } else {
       g.drawImage(summer.image, 0, 0);
       if (slot) {
@@ -107,6 +117,12 @@ if (uSeason != 0 && uPlant != 0 && uEvMode == 0) {
     if (fall) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.16,.03), .55*smoothstep(.75,.96,grain));
   } else if (uPlant == 2) {
     diffuseColor.rgb = (spring ? vec3(.84,1.41,.32) : fall ? vec3(1.48,1.21,.41) : vec3(1.72,1.36,.76)) * luma * 1.24;
+  } else if (uPlant == 6) {
+    // 春の「竹の秋」: 所どころが、うすく黄ばむ。秋冬にも葉は落とさない。
+    if (spring) diffuseColor.rgb *= mix(vec3(1.05,1.03,.95), vec3(1.24,1.04,.83), smoothstep(.3,.75,grain));
+  } else if (uPlant == 5) {
+    // 屋敷の菜園の野菜: 冬も青い（大根・葱・冬菜）。春は若く明るく、秋から冬は少し沈む
+    diffuseColor.rgb *= spring ? vec3(1.24,1.2,.98) : fall ? vec3(1.03,.98,.88) : vec3(.83,.9,.86);
   } else if (uPlant == 3 || uPlant == 4) {
     if (spring && uPlant == 3) {
       float rim = 1. - abs(normalize(cameraPosition - vTbWorld).y);

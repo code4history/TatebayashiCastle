@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="tb-pack" content="koe.bin">
-<meta name="tb-data" content="data/v3/">
-<meta name="tb-version" content="v3">
-<title>館林の復元 3D（v3）</title>
+<meta name="tb-data" content="data/v4/">
+<meta name="tb-version" content="v4">
+<title>館林の復元 3D（v4）</title>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
@@ -17,7 +17,7 @@
 <div id="labels" aria-hidden="true"></div>
 
 <header id="bar">
-  <h1><span data-i18n="title">館林の復元 3D</span><small data-i18n="versionBadge">v3</small></h1>
+  <h1><span data-i18n="title">館林の復元 3D</span><small data-i18n="versionBadge">v4</small></h1>
   <button id="spots-toggle" type="button" aria-expanded="false" aria-controls="spots" data-i18n="btnSpots">見どころ</button>
   <div id="mode" role="group" aria-label="動かし方" data-i18n-aria="ariaMode">
     <button type="button" data-mode="orbit" aria-pressed="true" data-i18n="btnOrbit">眺める</button>
@@ -50,6 +50,10 @@
   <div id="find-box">
     <input id="find" type="search" autocomplete="off" enterkeyhint="search" placeholder="名前で探す（町・寺社・門・藩士の名）" aria-label="名前で探す" data-i18n-aria="ariaFind" aria-controls="find-list">
     <ul id="find-list" hidden></ul>
+  </div>
+  <div id="spots-set" role="group" aria-label="見どころの分け方" data-i18n-aria="ariaSpotsSet">
+    <button type="button" id="spots-place" aria-pressed="true"><span data-i18n="spotsPlaces">場所</span><small id="spots-place-n"></small></button>
+    <button type="button" id="spots-scene" aria-pressed="false"><span data-i18n="spotsScenes">場面</span><small id="spots-scene-n"></small></button>
   </div>
   <div id="spots-list"></div>
 </nav>
@@ -87,6 +91,7 @@
       <output id="sound-volume-out">80%</output>
     </label>
     <div class="choices row" id="sound-kinds" role="group" aria-label="鳴らす音" data-i18n-aria="ariaSoundKinds"></div>
+    <div class="choices"><label><input type="checkbox" id="jimaku-on" checked> <span data-i18n="jimakuOn">狂言のせりふを、字幕で出す</span></label></div>
     <p class="note" data-i18n="soundNote">iPhone・iPad では、消音にしていると鳴りません。</p>
   </section>
   <section id="sec-color">
@@ -197,6 +202,8 @@
   <button id="info-close" class="x" type="button" aria-label="説明を閉じる" data-i18n-aria="ariaCloseInfo">×</button>
   <div id="info-body"></div>
 </div>
+
+<div id="jimaku" hidden role="group" aria-label="狂言のせりふの字幕" data-i18n-aria="ariaJimaku"></div>
 
 <div id="stick" hidden aria-label="歩く棒（上へ倒すと前へ、横へ倒すと向きを変える）" data-i18n-aria="ariaStick"><div id="stick-knob"></div></div>
 

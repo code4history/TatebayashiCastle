@@ -37,6 +37,7 @@ export function defaultState() {
     light: 'day',
     season: null, // 選んだ季節（calendar.js）。null は、暦に合わせる
     weather: true, // 空模様を動かすか
+    jimaku: true, // 狂言のせりふを字幕で出すか
     color: 'normal',
     evGroup: false,
     walkGround: 'restored',
@@ -74,6 +75,7 @@ export function encodeState(st) {
   if (st.light && st.light !== 'day') p.push('light=' + st.light);
   if (st.season) p.push('ss=' + st.season);
   if (st.weather === false) p.push('wx=0');
+  if (st.jimaku === false) p.push('cc=0');
   if (st.evGroup) p.push('eg=1');
   if (st.walkGround === 'modern') p.push('g=modern');
   const off = LAYERS.filter((l) => st.off.includes(l));
@@ -125,6 +127,8 @@ export function decodeState(hash, base = defaultState()) {
       if (SEASONS.includes(val)) st.season = val;
     } else if (key === 'wx') {
       st.weather = val !== '0';
+    } else if (key === 'cc') {
+      st.jimaku = val !== '0';
     } else if (key === 'eg') {
       st.evGroup = val === '1';
     } else if (key === 'g') {

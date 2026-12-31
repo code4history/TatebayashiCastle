@@ -11,7 +11,7 @@ import { facing, stand, walk, wrap } from './people_koyomi.js';
 import { restless, stampOf, steedPoint } from './people_uma.js';
 
 /** いまの空の明るさ（people.js が毎こま入れる）。夜は、提灯を提げて立つ。 */
-export const mood = { night: false };
+export const mood = { night: false, storm: null, pace: 1 }; // pace: 歩く人と馬の時計の進み（雪の日は遅い）
 export const TOMARI = new Set(['tomari']);
 
 const TAU = Math.PI * 2,
@@ -201,33 +201,52 @@ function kosatsu({ g, t, k }) {
   m.free = rest;
   return m;
 }
+/** 高札場の正面の柵の、竪の棒: まん中（0）からの前後・棒の間（m）・棒の太さの半分（kosatsuba.py の _side・_bar）。 */
+export const SAKU = { z: -0.94, step: 4.58 / 27, r: 0.0385 };
 /**
  * 高札場へ来て、読んで帰る人（行き先を持って歩く人の、行き先での姿。people_motion.js の trip）。u は着いてからの秒、stay は居る秒、k は身長の比。
- * 近い札から順に読む。spot は立つ所 [左, 前]（台の中心が 0。people_still.py の COMERS）。brim が真なら、右の手で笠の縁を上げて見上げる。
+ * 近い札から順に読む。spot は立つ所 [左, 前]（台の中心が 0。people_still.py の COMERS）。gear が yomikasa なら、右の手で笠の縁を上げて見上げる。
+ * saku なら、柵の竪の棒に両手でつかまり、のぞき込んで、下の段から読む。1 枚読むごとに、片手を持ち替える。
  */
-export function reading(u, stay, k, brim, spot = [0, -3.4]) {
+export function reading(u, stay, k, gear, spot = [0, -3.4]) {
   const on = span(u, 0.7, stay - 0.4, 0.8),
     [x, back] = spot,
+    grab = gear === 'saku',
     z = back - FACE, // 札の面から
-    order = BOARDS.map(([bx], j) => [Math.abs(bx - x) + (j < 3 ? 0 : 0.35), j]).sort((a, b) => a[0] - b[0]),
+    order = BOARDS.map(([bx], j) => [Math.abs(bx - x) + (j < 3 ? (grab ? 3 : 0) : grab ? 0 : 0.35), j]).sort((a, b) => a[0] - b[0]),
     s = Math.max(0, u - 0.9),
     n = Math.floor(s / READ),
-    [ex, ey] = eyesOn(s - n * READ, order[n % order.length][1]),
-    face = Math.atan2(-0.55 * x, -back), // 立つ向き（板のまん中寄り。people_still.py の yaw と同じ）
+    [ex, ey] = eyesOn(s - n * READ, order[n % (grab ? 4 : order.length)][1]),
+    face = grab ? 0 : Math.atan2(-0.55 * x, -back), // 立つ向き（板のまん中寄り。people_still.py の yaw と同じ）
     a = Math.atan2(ey - EYE * k, Math.hypot(ex - x, z));
   const q = { look: wrap(Math.atan2(ex - x, -z) - face) * on, nod: clamp(-a / 0.29, -1.75, 0.4) * on, stoop: -0.16 * on * clamp(a - 0.2, 0, 0.6), free: 1 - on };
-  if (brim) q.arms = { [-1]: { p: up(blend(DOWN[-1], BRIM, span(u, 1.1, stay - 1.2, 0.8)), k) } };
+  if (gear === 'yomikasa') q.arms = { [-1]: { p: up(blend(DOWN[-1], BRIM, span(u, 1.1, stay - 1.2, 0.8)), k) } };
+  if (grab) {
+    const f = s - n * READ,
+      swap = n > 0 ? Math.sin(Math.PI * smooth((f - 0.1) / 1.1)) : 0; // 札を移るとき、代わる代わる、片手を離して握り直す
+    q.stoop += 0.12 * on; // 柵のほうへ寄りかかる
+    q.arms = Object.fromEntries([-1, 1].map((side) => {
+      const w = span(u, 0.8 + 0.25 * (side + 1), stay - 1.1, 0.7), off = side === (n % 2 ? 1 : -1) ? swap : 0;
+      return [side, { p: up(DOWN[side], k), to: [side * SAKU.step, (side < 0 ? 1.27 : 1.17) * k + 0.05 * off, SAKU.z - back - 0.16 * off], k: w }];
+    }));
+  }
   return q;
 }
 
 // ---- 町の口の木戸守 ----
-/** 棒を突いて立ち、通る人に会釈し、右手から左手へ持ち替え、ときどき木戸の外を見に出る。g.out は、外をうかがう所 [左, 前, 向き]、g.via は扉の端をよける途中の点。 */
+/**
+ * 棒を突いて立ち、通る人に会釈し、右手から左手へ持ち替え、ときどき木戸の外を見に出る。g.out は、外をうかがう所 [左, 前, 向き]、g.via は扉の端をよける途中の点。
+ * g.haya（早馬の通る時刻。people_motion.js の passTimes）のある人は、出て戻るまでの間に早馬が来る回は、持ち場に残る。
+ */
 function kido({ g, t, k }) {
   const T = 58,
     u = mod(t, T),
-    q = visit(g, u, [0, 0, 0], g.out || [0, 1.2, 0], { leave: 27, stay: 9, v: 0.72, via: g.via }),
+    trip = (leave) => visit(g, u, [0, 0, 0], g.out || [0, 1.2, 0], { leave, stay: 9, v: 0.72, via: g.via }),
+    plan = trip(27),
+    over = 27 + 9 + 2 * plan.T, // 戻った時刻
+    horse = !!g.haya && g.haya.at.some((s) => mod(s - (t - u + 25) * mood.pace, g.haya.cycle) < (over - 25 + 1.5) * mood.pace),
+    q = horse ? trip(1e9) : plan,
     { m } = q;
-  const over = 27 + 9 + 2 * q.T; // 戻った時刻
   const toLeft = smooth((u - 14.5) / 1.2) * (1 - smooth((u - over - 2) / 1.2)), // 棒の移り具合（0 = 右手・1 = 左手）
     both = span(u, 13.6, 16.8, 0.5) + span(u, over + 1.1, over + 4.3, 0.5);
   // 突く: 棒を少し浮かせて、地面へコツと落とす。歩く間は浮かせておく
@@ -774,7 +793,7 @@ function kyo({ g, t, k }) {
     page = turn < 7.2 ? smooth((turn - 6.2) / 1.0) : 0, // 繰っている 1 折り
     over = smooth((turn - 6.2) / 1.0) * (1 - smooth((turn - 7.2) / 0.8)), // 右の手が、本の左へ渡っている割合
     y = 1.06 + 0.3 * (1 - w),
-    z = 0.33;
+    z = 0.33 + 0.09 * (1 - w); // 押しいただくときは、下げた頭の前へ出す
   // 行を追って、うつむいた顔が、右から左へゆっくり動く
   m.nod = 1.05 * w + 0.07 * w * Math.sin(t * 2.6) + 0.3 * (1 - w);
   m.look = 0.16 * w * (2 * (smooth(turn / 6.2) - smooth((turn - 6.4) / 1.7)) - 1);

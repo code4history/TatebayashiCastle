@@ -6,6 +6,7 @@
   --paper: rgba(255, 255, 255, 0.96);
   --line: #cbd2d8;
   --accent: #23527c; /* 藍 */
+  --edo: #a3301a; /* 朱（江戸期の人の名） */
   --accent-soft: #e8eff6;
   --gap: 10px;
   --btn: 40px;
@@ -70,6 +71,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .tb-label[data-look="town"] { font-size: 14px; height: 20px; line-height: 20px; letter-spacing: 1.5px; color: #6b2a10; }
 .tb-label[data-look="street"] { font-size: 12px; height: 18px; line-height: 18px; letter-spacing: 1px; font-weight: 600; color: #4a3a22; }
 .tb-label[data-look="water"] { font-size: 14px; height: 20px; line-height: 20px; letter-spacing: 3px; color: #0f4a63; }
+/* 人の名: 江戸期は朱、明治初めは墨。両方を出したときは、江戸期を上に積む（下の名札が物を指すので、棒は出さない） */
+.tb-label[data-group="edo"] { color: var(--edo); border-color: var(--edo); }
+.tb-label[data-stacked="1"]::after { content: none; }
 .tb-label[data-unsure="1"] { font-style: italic; border-style: dashed; }
 .tb-label[data-picked="1"] { background: #ffe9a8; border-color: #b57a00; color: #14181c; text-shadow: none; border-radius: 10px; }
 
@@ -122,6 +126,15 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .choices.row { flex-flow: row wrap; column-gap: 14px; }
 .choices label { display: block; padding: 4px 0; cursor: pointer; }
 .choices label small { display: block; margin-left: 24px; color: var(--ink-soft); font-size: 12px; line-height: 1.45; }
+/* 選択肢の横の ⓘ: 押すと、すぐ下に説明が開く */
+.choice-line { display: flex; align-items: center; gap: 2px; }
+.info-btn { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--accent); line-height: 1; }
+.info-btn span { display: inline-block; width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; font: 700 11px/13px Georgia, serif; text-align: center; }
+.info-btn[aria-expanded="true"] span { background: var(--accent); color: #fff; }
+.info-text { margin: 0 0 6px 24px; padding: 6px 9px; border-left: 3px solid var(--line); background: var(--accent-soft); border-radius: 0 6px 6px 0; font-size: 12px; line-height: 1.55; }
+#label-kinds [data-label-group="edo"] { color: var(--edo); }
+@media (pointer: coarse) { .info-btn { width: 44px; height: 40px; } }
+@media (hover: hover) { .info-btn:hover { background: var(--accent-soft); } }
 .choices input { margin: 0 8px 0 0; accent-color: var(--accent); vertical-align: -2px; width: 16px; height: 16px; }
 .slider { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
 .slider input { flex: 1; min-width: 0; accent-color: var(--accent); }
@@ -146,6 +159,17 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
 #spots li button[aria-current="true"] { background: var(--accent); color: #fff; font-weight: 700; }
 #spots li button[aria-current="true"] .no { background: #fff; }
 @media (pointer: coarse) { #spots li button { min-height: 44px; } }
+#spots li button .name { flex: 1; min-width: 0; }
+#spots li button .when { flex: none; padding: 0 6px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 11px; line-height: 1.6; }
+#spots li button[aria-current="true"] .when { background: #fff; }
+/* 場所と場面の切り替え。一覧を送っても、見出しの下に残る */
+#spots-set { position: sticky; top: 40px; z-index: 1; display: flex; gap: 6px; margin: 0 -14px; padding: 6px 14px; background: #fff; }
+#spots-set button { flex: 1; min-height: 34px; padding: 0 8px; border: 1px solid #c3ccd4; border-radius: 8px; background: #fff; color: var(--ink); font-size: 13.5px; }
+#spots-set button small { margin-left: 6px; color: var(--ink-soft); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+#spots-set button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+#spots-set button[aria-pressed="true"] small { color: inherit; }
+@media (hover: hover) { #spots-set button:not([aria-pressed="true"]):hover { border-color: var(--accent); color: var(--accent); } }
+@media (pointer: coarse) { #spots-set { top: 52px; } #spots-set button { min-height: 44px; } }
 #find-box { margin: 10px 0 4px; }
 #find { width: 100%; height: 36px; padding: 0 10px; border: 1px solid #9aa5b0; border-radius: 8px; background: #fff; font-size: 13px; }
 @media (pointer: coarse) { #find { height: 44px; font-size: 16px; } } /* 16px より小さいと、iPhone が画面を拡大する */
@@ -309,6 +333,14 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
 }
 #stick::after { content: "▼"; top: auto; bottom: 3px; }
 
+/* ---- 狂言のせりふの字幕（下のまん中。ほかの部品に重なるときは、jimaku.js が上げる）---- */
+#jimaku {
+  position: fixed; left: 50%; bottom: calc(var(--gap) + 10px + var(--safe-b)); transform: translateX(-50%); z-index: 4; pointer-events: none;
+  display: grid; gap: 5px; justify-items: center; width: max-content; max-width: min(680px, calc(100% - 2 * var(--gap)));
+}
+#jimaku p { margin: 0; padding: 5px 15px 6px; border-radius: 8px; background: rgba(24, 20, 16, 0.84); color: #fff; font-size: 18px; line-height: 1.55; text-wrap: balance; }
+#jimaku b { margin-right: 0.75em; color: #f3cf85; font-size: 12.5px; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
+
 /* ---- 知らせ・読み込み ---- */
 #toast {
   position: fixed; left: 50%; top: calc(var(--top) + 6px); transform: translateX(-50%); z-index: 9;
@@ -342,6 +374,8 @@ summary { cursor: pointer; padding: 6px 0; font-size: 13px; font-weight: 600; co
 /* ---- スマートフォンの縦 ---- */
 @media (max-width: 720px) {
   :root { --strip: 14px; }
+  #jimaku { bottom: calc(var(--gap) + var(--strip) + var(--nav-h) + 8px + var(--safe-b)); width: calc(100% - 2 * var(--gap)); }
+  #jimaku p { font-size: 16.5px; padding: 5px 12px 6px; }
   #bar { gap: 6px; right: calc(var(--gap) + var(--safe-r)); }
   #bar h1 { display: none; }
   #bar button { padding: 0 10px; }

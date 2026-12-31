@@ -19,8 +19,13 @@ import { LIFE, aburazemi, kaeruGassho, playFrog, playHibari, playHigurashi, play
 import { CROWD, ashiOku } from './sound_crowd.js';
 import { KOE, makeKoe } from './sound_koe.js';
 import { SHIGUSA, playShigusa } from './sound_shigusa.js';
+import { BUKE, playBuke } from './sound_buke.js';
+import { SHIRO, makeMatsukaze, makeTakeyabu, playShiro } from './sound_shiro.js';
+import { gotenHits } from './sound_shiro_toki.js';
+import { TALE, playFusegane, playKami, playKigoto, playKoto, playKuwa, playMokugyo, playSao } from './sound_tales.js';
+import { gameAt } from './people_games.js';
 import { deedHits, hasDeed } from './sound_deeds.js';
-import { FEET, WORKS, cadence, choirs, hoofPhase, landings, scaleOf, shoeOf, singers, stepPhase, voicesOf, workHits } from './sound_sync.js';
+import { BASHO, FEET, WORKS, bashoOf, cadence, choirs, hoofPhase, landings, okyoOf, sanpaiOf, scaleOf, shoeOf, singers, stepPhase, umayaOf, voicesOf, workHits } from './sound_sync.js';
 import { AHEAD, OWN, Stage, between, wavesOf } from './sound_stage.js';
 import { SOUNDS, Score } from './legend_sounds.js';
 import { toWorld } from './legend_core.js';
@@ -30,6 +35,8 @@ import { toWorld } from './legend_core.js';
  * 96 節で、1 秒の音を作るのに 35 ms（VM のブラウザで実測。40 節なら 19 ms）。40 だったときは、人の声と風だけで埋まり、鍛冶の槌が鳴らなくなった。
  */
 export const LIMIT = 96, SPARE = 16;
+/** 時の太鼓を、町じゅうへ届かせるときの遠さ（m）。 */
+const TOWN = 1600;
 /** 動きから音までの、決まった遅れ（秒）。こまとこまの間の時刻まで合わせて並べるために、少し先へ置く。 */
 const LAG = 0.045;
 /** 種類ごとの音量（画面のつまみ用の名）。 */
@@ -43,8 +50,10 @@ const GEAR = {
 };
 /** しぐさの音の 1 行。 */
 const deed = (name, gain, near, hear, kind = 'shigoto') => [playShigusa(name), SHIGUSA[name], gain, near, hear, kind];
+const buke = (name, gain, near, hear, kind = 'shigoto') => [playBuke(name), BUKE[name], gain, near, hear, kind];
+const shiro = (name, gain, near, hear, kind = 'shigoto') => [playShiro(name), SHIRO[name], gain, near, hear, kind];
 /** 1 度ずつ鳴らす音（しぐさ・戸など。strike で鳴らす）: [鳴らし方, 要る波形, 大きさ dB, near m, hear m, 種類]。 */
-const STRIKE = {
+export const STRIKE = {
   houki: deed('houki', -5, 3, 45), sasa: deed('sasa', -6, 3, 22), yukikaki: deed('yukikaki', -4, 3, 45), yukidosa: deed('yukidosa', -3, 3.5, 40), yukidama: deed('yukidama', -4, 3, 34, 'hito'),
   kui: deed('kui', -3, 3.5, 42, 'hito'), kachi: deed('kachi', -6, 3.5, 42, 'hito'), take: deed('take', -9, 2.5, 16, 'hito'), temari: deed('temari', -4, 3, 28, 'hito'), mizudeppo: deed('mizudeppo', -7, 2.5, 20, 'hito'),
   arai: deed('arai', -6, 3, 30), togi: deed('togi', -8, 2.5, 18), yasuri: deed('yasuri', -7, 2.5, 22), kogatana: deed('kogatana', -10, 2.5, 12), ai: deed('ai', -7, 2.5, 18), shakujo: deed('shakujo', -2, 5, 80),
@@ -52,7 +61,55 @@ const STRIKE = {
   mochi: [playMochi, WORK.mochi, 2, 5, 90, 'shigoto'], hane: [playHane, WORK.hane, 3, 4, 60, 'hito'], te: [playClap, WORK.teuchi, 2, 5, 60, 'hito'], to: [playTo, WORK.to, -4, 3.5, 40, 'shigoto'], hata: [playHata, WORK.hata, -4, 3, 40, 'shigoto'],
   hishaku: [playHishaku, WORK.hishaku, -5, 3, 32, 'shigoto'], nomi: [playNomi, WORK.nomi, -1, 5, 80, 'shigoto'], kanazuchi: [playKanazuchi, WORK.kanazuchi, 2, 6, 120, 'shigoto'], hyoshigi: [playHyoshigi, WORK.hyoshigi, 4, 14, 260, 'shigoto'],
   kanabo: [playKanabo, WORK.kanabo, 0, 5, 70, 'shigoto'], inanaki: [playNeigh, WORK.inanaki, -2, 9, 140, 'uma'],
+  // 武家の屋敷。竹刀と薪割りは塀の外まで響き、碁石や糸車は、縁のそばまで寄らないと聞こえない
+  shinai: buke('shinai', 1, 5, 110), bokuto: buke('bokuto', 0, 5, 100), suburi: buke('suburi', -12, 2.5, 14), tsuru: buke('tsuru', -2, 4, 60), ya: buke('ya', -3, 3.5, 45), mato: buke('mato', 0, 5, 90),
+  maki: buke('maki', 2, 5, 110), ito: buke('ito', -11, 2.5, 18), tsurube: buke('tsurube', -5, 3, 34), taguru: buke('taguru', -9, 2.5, 20), go: buke('go', -9, 2.5, 18), tsuba: buke('tsuba', -8, 2.5, 20),
+  hyoshi: buke('hyoshi', -2, 4, 48), ogi: buke('ogi', -7, 2.5, 18), tsue: buke('tsue', -9, 2.5, 20), // 狂言の稽古・字突き棒
+  pata: buke('pata', -4, 3.5, 45), hake: buke('hake', -12, 2, 10), tsumi: buke('tsumi', -11, 2, 9), // 物干し・刷毛・菜摘み
+  koto: [playKoto, TALE.koto, -2, 5, 90, 'shigoto'], kuwa: [playKuwa, TALE.kuwa, -5, 3.5, 45, 'shigoto'],
+  oke: [playKigoto, TALE.kigoto, -12, 2.5, 18, 'shigoto'], kami: [playKami, TALE.kami.sawaru, -6, 2, 9, 'shigoto'],
+  fumikomi: [(ctx, to, t, q) => playStep(ctx, to, t, { ground: 'tsuchi', shoe: 'zori', weight: 1.5, ...q }), WORK.steps.tsuchi.zori, -7, 3, 26, 'ashi'],
+  // 城の仕事。鉄炮は、そばでも驚かない大きさにおさえ（薪割りより小さい。16 m より近くは、同じ大きさ）、300 m 離れても、こもった音がかすかに届く（そばの 25 dB 下）
+  teppo: shiro('teppo', -3, 16, 520), karuka: shiro('karuka', -7, 3, 24), masu: shiro('masu', -4, 3, 30), tokaki: shiro('tokaki', -7, 3, 24), masukotsu: shiro('masukotsu', -5, 3, 28), komesara: shiro('komesara', -9, 2.5, 18),
+  tawara: shiro('tawara', 0, 4, 50), nawashime: shiro('nawashime', -8, 2.5, 20), jorenzabu: shiro('jorenzabu', -3, 4, 45), dorobota: shiro('dorobota', -4, 3.5, 35), usu: shiro('usu', -3, 5, 70), furui: shiro('furui', -11, 2.5, 14),
+  hasami: shiro('hasami', -7, 3, 28), edaochi: shiro('edaochi', -5, 3, 30), takebiki: shiro('takebiki', -6, 3.5, 40), taketaore: shiro('taketaore', 0, 6, 80), kama: shiro('kama', -8, 2.5, 20), kawara: shiro('kawara', -3, 4, 50),
+  sao: [playSao, TALE.sao, -6, 3, 30, 'mizu'],
+  // 御殿と登城。時の太鼓は、鐘の前に打つ巡りだけ、町まで届かせる（strike の reach）。座敷の中の音は、縁のそばまで寄らないと聞こえない
+  odaiko: shiro('odaiko', -1, 40, 260, 'kane'), tama: shiro('tama', -9, 2.5, 22), gohasan: shiro('gohasan', -7, 2.5, 24), kamisoroe: shiro('kamisoroe', -10, 2.5, 14), kamitoji: shiro('kamitoji', -14, 2, 8), susuru: shiro('susuru', -13, 2, 9),
+  zokinsusugi: shiro('zokinsusugi', -7, 2.5, 18), zokinfuki: shiro('zokinfuki', -12, 2.5, 14), kiseru: shiro('kiseru', -8, 2.5, 20), zorihataki: shiro('zorihataki', -5, 3, 26), koi: shiro('koi', -4, 3, 28), hifuki: shiro('hifuki', -8, 2.5, 18),
+  hitai: shiro('hitai', -8, 2.5, 18, 'hito'), warauchi: shiro('warauchi', -3, 3.5, 40), warasuri: shiro('warasuri', -12, 2, 10), jomae: shiro('jomae', -3, 4, 45), yashirosuzu: shiro('yashirosuzu', -6, 6, 90, 'hito'), onusa: shiro('onusa', -9, 2.5, 16, 'hito'),
+  hashikishimi: shiro('hashikishimi', -9, 2.5, 18, 'ashi'),
+  // 場所の音: 竹やぶ・御厩・寺社・水門と舟着き
+  takekon: shiro('takekon', -8, 8, 90, 'kaze'), takekii: shiro('takekii', -12, 5, 50, 'kaze'), yukaita: shiro('yukaita', -2, 4, 45, 'uma'), warahami: shiro('warahami', -13, 2.5, 14, 'uma'), ibae: shiro('ibae', -6, 5, 60, 'uma'),
+  hanaiki: [playSnort, WORK.hanaiki, -3, 4, 40, 'uma'], waniguchi: shiro('waniguchi', -1, 6, 100, 'hito'), saisen: shiro('saisen', -7, 3, 26, 'hito'),
+  mokugyo: [playMokugyo, TALE.mokugyo, -4, 5, 70, 'hito'], fusegane: [playFusegane, TALE.fusegane, -6, 6, 90, 'hito'],
+  kishinami: shiro('kishinami', -8, 3, 30, 'mizu'), moyai: shiro('moyai', -9, 3, 26, 'mizu'), funeatari: shiro('funeatari', -5, 4, 45, 'mizu'),
 };
+/** 同じ名の値を、いくつもの組が出すとき、組の種類（path.game.kind）で、音を分ける。 */
+const kumi = (c) => c.path?.game?.kind;
+/**
+ * 姿の値（motion）に出る「それからの秒」→ その瞬間に、1 度だけ鳴らす音: [STRIKE の名（人によって違うときは関数。null なら鳴らさない）, 高さ m, ほかの値（人と、この部品から）]。
+ * 動かす側は、突く・当たる・離れる・落ちる瞬間からの秒を出しておく（無い間は null か無し）。値が始まりへ戻るたびに鳴る。
+ */
+export const SINCE = {
+  tsuku: [(c, role) => (kumi(c) === 'horizarai' ? 'sao' : role === 'yamabushi' ? 'shakujo' : 'bou'), 0.6], // 杖や棒を突く・堀ざらいの舟の棹を、底へ突き直す
+  fumi: [(c) => (c.motion.hizume === undefined ? 'fumi' : null), 0, (c, s) => ({ ground: s._ground(c.x, c.y) })], // 立っている馬が、足を踏み替える
+  hizume: ['fumi', 0, (c, s) => ({ ground: s._ground(c.x, c.y), push: c.motion.gallop ? 1.15 : 0.75 + 0.25 * (c.motion.trot || 0), gain: 1.2 })], // 馬場の馬の蹄
+  utsu: [(c) => (c.motion.tools?.some((q) => q.kind === 'shinai') ? 'shinai' : 'bokuto'), 1.3], // 竹刀・木刀が当たる
+  furu: ['suburi', 1.4], fumikomu: ['fumikomi', 0], hanare: ['tsuru', 1.4], atari: [(c) => (c.motion.hanare === undefined ? null : 'ya'), 1], // 矢が刺さる（馬場の師範が、鞭で背を直す atari は、鳴らさない）
+  mato: ['mato', 0.6],
+  zaku: [(c) => ({ fuchimai: 'masu', kusa: 'kama' })[kumi(c)] ?? 'kuwa', 0, (c) => (kumi(c) === 'horizarai' ? { kind: 'nure' } : {})], // 鍬・枡を米に差す・鎌で刈る
+  ochi: ['tsurube', 0], taguru: ['taguru', 0.8], sosogu: ['hishaku', 0.5], wari: ['maki', 0.4], mawaru: ['ito', 0.5], hajiku: ['koto', 0.6, (c) => ({ n: c.motion.gen ?? 4 })], pachi: ['go', 0.6], tsuba: ['tsuba', 1],
+  oku: ['oke', 0], mekuru: ['kami', 0.8], // 手桶を置く・本の丁をめくる
+  hyoshi: ['hyoshi', 0.5], ogi: ['ogi', 1], // 狂言の稽古: 足拍子・扇を閉じる
+  // 城の仕事: 斗掻き・箱の縁・米をあける（塩硝の組では、ふるい）・俵・縄・鋤簾・泥・鉄炮・槊杖・石臼（塀の組では、瓦）・鋏・落ちる枝・鋸・倒れる竹
+  kaku: ['tokaki', 0.9], kotsu: ['masukotsu', 0.8], sara: [(c) => (kumi(c) === 'ensho' ? 'furui' : 'komesara'), 0.9], don: ['tawara', 0.3], gyu: ['nawashime', 0.6], zabu: ['jorenzabu', 0], bota: ['dorobota', 0.2],
+  dan: ['teppo', 1.4], katsu: ['karuka', 1], ton: [(c) => (kumi(c) === 'hei' ? 'kawara' : 'usu'), 0.6], chokin: ['hasami', 1.4], basa: ['edaochi', 0], giko: ['takebiki', 0.3], zaza: ['taketaore', 1.5],
+  // 御厩: 飼葉を食む・藁の束で体をこする・脚をすすぐ
+  taberu: ['warahami', 1.2], kosuru: ['warasuri', 1.2, () => ({ gain: 0.8 })], mizu: [(c) => (kumi(c) === 'umaya' ? 'arai' : null), 0.3],
+  pata: ['pata', 1.2], haku: ['hake', 0.9], naderu: ['hake', 0.8, () => ({ gain: 0.6 })], tsumi: ['tsumi', 0.3], tsutsuku: ['tsue', 0.6, () => ({ gain: 0.45 })], // 濡れた布をさばく・刷毛と手のひら・菜を折る・字突き棒
+};
+const SINCES = Object.keys(SINCE), NOKEYS = [], IDLE = Object.freeze({});
 const VOICE = {
   uguisu: [playUguisu, LIFE.uguisu], hibari: [playHibari, LIFE.hibari], tsubame: [playTsubame, LIFE.tsubame], suzume: [playSuzume, LIFE.suzume], tobi: [playTobi, LIFE.tobi], karasu: [playKarasu, LIFE.karasu],
   niwatori: [playNiwatori, LIFE.niwatori], mozu: [playMozu, LIFE.mozu], kari: [playKari, LIFE.kari], kamo: [playKamo, LIFE.kamo], higurashi: [playHigurashi, LIFE.higurashi], hototogisu: [playHototogisu, LIFE.hototogisu],
@@ -72,14 +129,14 @@ export class Sound {
   constructor({ limit = LIMIT, seed = 1848, make = () => new AudioContext({ latencyHint: 'interactive' }), load = null } = {}) {
     Object.assign(this, { limit, make, load, on: false, ctx: null, volume: 0.8, muted: false, kinds: Object.fromEntries(Object.keys(KINDS).map((k) => [k, 1])), bellEvery: 480 });
     this.r = dice(seed);
-    this.spots = { kane: null, numa: new Set(), bridge: new Set() };
+    this.spots = { kane: null, numa: new Set(), bridge: new Set(), taiko: null, take: [], matsu: [], umaya: [], yashiro: [], tera: [], hondo: [], fune: [] };
     this.cost = 0; // update の計算の時間（ms。ならした値）
     this._forget();
   }
 
   /** いまの場面の覚え書きを、まっさらにする。 */
   _forget() {
-    Object.assign(this, { loops: {}, phases: new Map(), hands: new Map(), deeds: new Map(), queue: [], birds: new Map(), bells: [], turn: 0, slow: 0, seen: null, stepAt: 0, side: 0, since: null, now: null, night: null, many: 0, voices: {}, bellAt: null, ready: new Map(), cells: new Map(), tiles: null, look: null, water: null, tale: null, hush: 1 });
+    Object.assign(this, { loops: {}, phases: new Map(), hands: new Map(), deeds: new Map(), queue: [], birds: new Map(), bells: [], goten: new Map(), due: {}, far: null, hold: null, rite: null, rited: false, turn: 0, slow: 0, seen: null, stepAt: 0, side: 0, since: null, now: null, night: null, many: 0, voices: {}, bellAt: null, ready: new Map(), cells: new Map(), tiles: null, look: null, water: null, tale: null, hush: 1 });
   }
 
   // ---- 始める・止める・音量
@@ -130,6 +187,9 @@ export class Sound {
       if (o.anchor && /鐘楼（館林城鐘）/.test(o.name || '')) this.spots.kane = [o.anchor[0], o.anchor[1], 5];
       if (o.type === 'bridge.wooden') this.spots.bridge.add(o.n);
       if (String(o.type).startsWith('water') && /沼|池/.test(o.name || '')) this.spots.numa.add(o.n);
+      const basho = o.anchor && bashoOf(o); // 太鼓櫓・竹やぶ・松・御厩・社・堂・水門と舟着き
+      if (basho === 'taiko') this.spots.taiko = [o.anchor[0], o.anchor[1], 7];
+      else if (basho) this.spots[basho].push([o.anchor[0], o.anchor[1]]);
     }
   }
 
@@ -153,9 +213,9 @@ export class Sound {
       for (const [, play] of go) if (this._room(4)) play();
     }
     this.slow += dt;
-    // 急がない物は、順番に、0.03 秒に 1 つずつ（ひとまわり 0.2 秒ほど）。描くのが遅い端末では、1 こまに 3 つまで
+    // 急がない物は、順番に、0.03 秒に 1 つずつ（ひとまわり 0.25 秒ほど）。描くのが遅い端末では、1 こまに 3 つまで
     for (let n = 0; n < 3 && this.slow > 0.03; n++, this.slow -= 0.03) {
-      const job = [this._wind, this._rain, this._crowd, this._water, this._choir, this._sing, this._bell][this.turn++ % 7];
+      const job = JOBS[this.turn++ % JOBS.length];
       if (!this.tale || job !== this._crowd) job.call(this, v); // 景の間は、町の人の声と大勢の足音は休む（祭や市の人出は、景の束の nigiwai が鳴らす）
     }
     this.slow = Math.min(this.slow, 0.03);
@@ -269,18 +329,20 @@ export class Sound {
   _people(v) {
     const { ear, shown, now } = v, { ctx } = this, from = this.now, at = ctx.currentTime + LAG, span = from == null ? 0 : now - from;
     this.now = now;
+    this.tick = (this.tick || 0) + 1;
     if (from != null && span === 0) return; // 人の時計が進まないこま（画面のほうが細かく描いている・止めている）
-    const near = [], horses = [], works = [], deeds = [];
+    const near = [], horses = [], works = [], deeds = [], goten = [];
     for (const c of shown) {
       if (c.motion?.hidden) continue;
       const d = Math.hypot(c.x - ear.x, c.y - ear.y, ear.up - 1.5);
+      if (c.motion?.butai) { goten.push([d, c]); continue; } // 御殿と登城の人は、場の帳面から（下）
       if (d < 95 && c.motion && hasDeed(c.path)) deeds.push(c);
-      if (c.horse) { if (d < 110) horses.push([d, c]); } else if (WORKS[c.path?.idle]) { if (d < 170) works.push([d, c]); } else if (d < 20 && c.motion && (c.motion.stride ?? 1) > 0.25 && c.motion.speed > 0.1) near.push([d, c]);
+      if (c.horse) { if (d < 110 && c.motion?.hizume === undefined) horses.push([d, c]); } else if (WORKS[c.path?.idle]) { if (d < 170) works.push([d, c]); } else if (d < 20 && c.motion && (c.motion.stride ?? 1) > 0.25 && c.motion.speed > 0.1) near.push([d, c]);
     }
     near.sort((a, b) => a[0] - b[0]);
     horses.sort((a, b) => a[0] - b[0]);
     this.many = Math.max(0, near.length - 4);
-    if (!(span > 0) || span > 0.5) { this.phases.clear(); this.hands.clear(); this.deeds.clear(); return; } // 始まり・時刻が飛んだ
+    if (!(span > 0) || span > 0.5) { this.phases.clear(); this.hands.clear(); this.deeds.clear(); this.goten.clear(); return; } // 始まり・時刻が飛んだ
     const keep = new Set();
     for (const [, c] of near.slice(0, 4)) {
       keep.add(c.i);
@@ -326,9 +388,17 @@ export class Sound {
       return [c.i, memo];
     }));
     for (const k of this.phases.keys()) if (!keep.has(k)) this.phases.delete(k);
+    // 御殿と登城の人: 帳面の音の欄・場の marks・持ち物の姿から（sound_shiro_toki.js）。足音は、近い 4 人だけ
+    goten.sort((a, b) => a[0] - b[0]);
+    this.goten = new Map(goten.map(([d, c], n) => {
+      const { memo, hits, steps } = gotenHits(c, this.goten.get(c.i), d, n < 4 && d < 20);
+      for (const { ago, kind, up, uma, ...opt } of hits) this.strike(kind, [c.x, c.y, up], { soon: LAG - ago, ...(uma && { ground: this._ground(c.x, c.y) }), ...(kind === 'odaiko' && this.hold?.far && { reach: TOWN }), ...opt });
+      for (const s of steps) this._ashi(c, s, v.roleOf(c));
+      return [c.i, memo];
+    }));
     let kite = null;
     for (const c of shown) {
-      if (c.motion?.clap != null || c.motion?.pour != null || c.motion?.tsuku != null || c.motion?.fumi != null || c.motion?.post === 'lantern') this._hands(c, v.roleOf(c));
+      if (c.motion && !c.motion.hidden && (c.path?.game || c.motion.clap != null || c.motion.pour != null || c.motion.tsuku != null || c.motion.fumi != null || c.motion.post === 'lantern')) this._hands(c, v.roleOf(c));
       if (c.motion?.kite) { const { x, y, z, w } = c.motion.kite, p = place(ear, [x, y, z], { near: 14 }); if (p.d < 90 && (!kite || p.d < kite.p.d)) kite = { p, w }; }
     }
     this.kite = kite;
@@ -338,25 +408,49 @@ export class Sound {
    * 決まった所で、1 度だけ鳴らす（しぐさ・戸など。名は STRIKE の表）。at = [東, 北, 高さ]。聞こえない遠さ・数の上限なら、何もしない。
    * soon = いまから何秒あとか（動きの、当たる時刻に合わせる）。
    */
-  strike(name, at, { soon = LAG, ...opt } = {}) {
+  strike(name, at, { soon = LAG, reach = null, ...opt } = {}) {
     const q = STRIKE[name];
     if (!q || !this.on || this.ctx.state !== 'running' || !this.v) return false;
     const [play, waves, gain, near, hear, kind] = q, to = this._at(at, { near, gain: db(gain) * this.kinds[kind] });
-    if (to.d > hear || !this._room(4, to.d < 40) || !this._has(waves)) return false; // 目の前のしぐさは、先に鳴らす
+    if (to.d > (reach ?? hear) || !this._room(4, to.d < 40 || reach != null) || !this._has(waves)) return false; // 目の前のしぐさと、町じゅうへ届かせる音（reach）は、先に鳴らす
     play(this.ctx, to, this.ctx.currentTime + soon, { seed: this._seed(), ...opt });
     return true;
   }
 
-  /** 人と馬の姿の値（motion）に出る、ほかの音: 夜回りの拍子木（clap = 2 本の間 m）と金棒・水まき（pour = 水が離れてからの秒）・杖や棒を突く（tsuku = 突いてからの秒）・馬の足踏み（fumi = 蹄が着いてからの秒）。 */
+  /**
+   * 御殿と登城の人の 1 歩（帳面の足が、地に着いた時）。外では、履物と地面の音。橋の板の上では、ときどき板がきしむ。
+   * 座敷と縁の中は、足袋のすり足なので鳴らさない（雑巾がけで縁を駈ける足と、踏み鳴らす足だけ、板の間の音）。
+   */
+  _ashi(c, { ago, side, shod, stamp }, role) {
+    const fast = c.motion.speed > 1.2;
+    if (!shod && !fast && !stamp) return;
+    const ground = shod ? this._ground(c.x, c.y) : 'ita', shoe = shoeOf(role, c.i);
+    if (!this._room(4) || !this._has(this._steps(ground, shoe))) return;
+    const to = this._at([c.x, c.y, 0], { near: 2.2, gain: db(-6) * this.kinds.ashi }), at = this.ctx.currentTime + Math.max(0, LAG - ago);
+    playStep(this.ctx, to, at, { ground, shoe, side, seed: this._seed(), gain: shod ? 0.9 : 0.5, weight: shod ? 1 : 0.8 });
+    if (ground === 'hashi' && this.r() < 0.28) this.strike('hashikishimi', [c.x, c.y, 0], { soon: Math.max(0, LAG - ago) + 0.03 });
+  }
+
+  /** 人と馬の姿の値（motion）に出る、ほかの音: 夜回りの拍子木（clap = 2 本の間 m）と金棒・水まき（pour = 水が離れてからの秒）・「それからの秒」の表 SINCE の物。 */
   _hands(c, role) {
-    const m = c.motion, was = this.hands.get(c.i), now = { clap: m.clap, pour: m.pour, tsuku: m.tsuku, fumi: m.fumi, rod: m.post === 'lantern' ? (m.travel / 1.22 + 0.5) % 1 : null }, again = (k) => now[k] != null && now[k] < 0.3 && !(now[k] >= was[k]);
+    const m = c.motion, was = this.hands.get(c.i), now = { clap: m.clap, pour: m.pour, rod: m.post === 'lantern' ? (m.travel / 1.22 + 0.5) % 1 : null };
+    // この人の姿に出る値の名を覚えておく。表の名を全部見るのは、初めてのこまと、8 こまに 1 度だけ（城内では、値を出す人が 100 人近く並ぶ。毎こま全部見ると、1 こま 2 ms かかった）。
+    // 働いていない間は値の欄そのものが無い人でも、初めての 1 度が、0.3 秒より遅れることは無い
+    let keys = was?.keys;
+    if (!was || ((this.tick + c.i) & 7) === 0) for (const k of SINCES) if (m[k] !== undefined && !keys?.includes(k)) keys = keys ? [...keys, k] : [k];
+    if (!keys && now.clap == null && now.pour == null && now.rod == null) { if (!was) this.hands.set(c.i, IDLE); return; } // 音の値を出さない人（帳場の役人・見ている人）
+    now.keys = keys || NOKEYS;
+    for (const k of now.keys) if (m[k] != null) now[k] = m[k];
     this.hands.set(c.i, now);
     if (!was) return;
     if (now.clap < 0.02 && was.clap >= 0.02) this.strike('hyoshigi', [c.x, c.y, 1.1], { times: 1 });
     if (now.pour > 0 && !(was.pour > 0)) this.strike('hishaku', [c.x, c.y, 0.3], { from: 0.35 });
     if (now.rod != null && was.rod != null && now.rod < was.rod - 0.5 && (m.stride ?? 0) > 0.4) this.strike('kanabo', [c.x, c.y, 0.2]);
-    if (again('tsuku')) this.strike(role === 'yamabushi' ? 'shakujo' : 'bou', [c.x, c.y, 0.6]);
-    if (again('fumi')) this.strike('fumi', [c.x, c.y, 0], { ground: this._ground(c.x, c.y) });
+    for (const k of now.keys) {
+      if (now[k] == null || now[k] >= 0.3 || now[k] >= was[k]) continue;
+      const [what, up, more] = SINCE[k], name = typeof what === 'function' ? what(c, role) : what;
+      if (name) this.strike(name, [c.x, c.y, up], { soon: Math.max(0, LAG - now[k]), ...more?.(c, this) });
+    }
   }
 
   /** 稲光に、遠さの分だけ遅れて、雷鳴を付ける。 */
@@ -518,19 +612,137 @@ export class Sound {
     return [ear.x + d * Math.sin(a), ear.y + d * Math.cos(a), up];
   }
 
-  /** 時の鐘を打つ（捨て鐘 3 つ → 時の数 n）。 */
-  bell(n = 6, opt = {}) {
+  // ---- 場所の音（城内・寺社・御厩・水門）と、遠くまで届く音（時の太鼓・鉄炮）
+
+  /** 名 name の間が明けたか。明けたら、次の間（lo〜hi 秒）を取り直す。はじめての時は、間の途中から始める。 */
+  _due(name, t, lo, hi) {
+    const at = this.due[name];
+    if (at == null) { this.due[name] = t + pick(this.r, 0.15, 1) * lo; return false; }
+    if (t < at) return false;
+    this.due[name] = t + pick(this.r, lo, hi);
+    return true;
+  }
+  /** いちばん近い所 [東, 北]（reach m まで。無ければ null）→ { d, at }。 */
+  _nearest(list, ear, reach) {
+    let best = null;
+    for (const at of list) { const d = Math.hypot(at[0] - ear.x, at[1] - ear.y); if (d < reach && (!best || d < best.d)) best = { d, at }; }
+    return best;
+  }
+  /** 音の並び rows = [[音の名, 何秒あとか, 大きさ], …] を、at（[東, 北, 高さ]）で鳴らす。先の音は、時刻が来てから節を作る。 */
+  _row(rows, at, opt = {}) {
+    const t0 = this.ctx.currentTime;
+    for (const [name, after, gain] of rows) {
+      if (after < 0.1) this.strike(name, at, { soon: LAG + after, gain, ...opt });
+      else this.queue.push([t0 + after, () => this.strike(name, at, { soon: Math.max(0, t0 + after - this.ctx.currentTime), gain, ...opt })]);
+    }
+  }
+  /**
+   * 近くにいるとき、間をおいて鳴る音。竹やぶの葉と、幹の当たる音・松風・馬房の馬・寺社に参る人と、朝夕のお勤め・水門と舟着き。
+   * 間と遠さは sound_sync.js の BASHO。雪の日は、葉が雪を負って静か。雨の間と夜は、参る人がいない。
+   */
+  _basho(v) {
+    const { ear, season, night } = v, { spots } = this, t = this.ctx.currentTime, storm = v.storm || none, snow = season === 'yuki';
+    const wind = v.windT == null ? 0.12 : clamp(windAt(v.windT, ear.x, ear.y, season) + 0.22 * storm.rain), up = fade(Math.max(0, ear.up - 1.5), 16), hush = this.tale || v.calm; // 伝説の景の間は、休む
+    // 竹やぶ: 葉は鳴り続け、幹は、風のある時だけ、ときどき当たる
+    const take = hush ? null : this._nearest(spots.take, ear, BASHO.take.reach);
+    if (!take) this._drop('take');
+    else {
+      const p = place(ear, [take.at[0], take.at[1], 4], { near: 9 }), level = wind * (snow ? 0.55 : 1), far = Math.max(0, p.d - 8); // やぶの広がり（8 m）の内は、まん中にいるのと同じ
+      this._loop('take', SHIRO.takeha, (ctx) => makeTakeyabu(ctx, { level, seed: this._seed() }), { far, pan: p.pan * Math.min(1, p.d / 12), near: 9, gain: 0.2 * this.kinds.kaze * up })?.set({ level }); // 冬の西風の中でも、まわりの音（−22 LUFS のあたり）を超えない大きさ
+      if (level > 0.2 && this._due('take', t, ...BASHO.take.wait.map((s) => s / (0.4 + 1.6 * level)))) {
+        const a = this.r() * Math.PI * 2, far1 = pick(this.r, 0, 7);
+        this.strike(this.r() < 0.74 ? 'takekon' : 'takekii', [take.at[0] + far1 * Math.sin(a), take.at[1] + far1 * Math.cos(a), pick(this.r, 2, 5)], { gain: pick(this.r, 0.5, 1) * clamp(0.4 + level) });
+      }
+    }
+    // 松風
+    const matsu = hush ? null : this._nearest(spots.matsu, ear, BASHO.matsu.reach);
+    if (!matsu || wind < 0.08) this._drop('matsu');
+    else {
+      const p = place(ear, [matsu.at[0], matsu.at[1], 6], { near: 7 });
+      this._loop('matsu', SHIRO.matsukaze, (ctx) => makeMatsukaze(ctx, { level: wind, seed: this._seed() }), { far: p.d, pan: p.pan, near: 7, gain: 0.25 * this.kinds.kaze * up })?.set({ level: wind });
+    }
+    if (hush) return;
+    // 馬房の馬
+    const umaya = this._nearest(spots.umaya, ear, BASHO.umaya.reach);
+    if (umaya && this._due('umaya', t, ...BASHO.umaya.wait[night ? 'night' : 'day'])) this._row(umayaOf(night, this.r(), this.r()), [umaya.at[0] + pick(this.r, -5, 5), umaya.at[1] + pick(this.r, -5, 5), 0.6]);
+    // 参る人（昼。雨と雪の日は、まばら）。堂の前では、賽銭と鰐口。社では、賽銭と鈴と、柏手 2 つ
+    const quiet = night || storm.rain > 0.15, sparse = snow || storm.wet > 0.3 ? 2.5 : 1;
+    for (const [key, list] of [['yashiro', spots.yashiro], ['tera', spots.tera.concat(spots.hondo)]]) {
+      const q = quiet ? null : this._nearest(list, ear, BASHO[key].reach);
+      // 拝む人が、そこに出ているとき（八幡宮の侍・町の初詣の人）は、その人の動きから鳴る。場所の音は重ねない
+      const busy = q && v.shown?.some((c) => (c.motion?.butai || c.path?.game?.kind === 'omairi') && Math.abs(c.x - q.at[0]) < 30 && Math.abs(c.y - q.at[1]) < 30);
+      if (q && !busy && this._due(key, t, ...BASHO[key].wait.map((s) => s * sparse))) this._row(sanpaiOf(key === 'tera'), [q.at[0], q.at[1], 1.2]);
+    }
+    // 朝と夕方のお勤め（昼夜を切り替えてから 5 分の間に、近くの本堂で 1 度）
+    const hondo = this.rite != null && t - this.rite < 300 && !this.rited ? this._nearest(spots.hondo, ear, BASHO.tera.reach) : null;
+    if (hondo && t - this.rite > 20) { this.rited = true; this._row(okyoOf(pick(this.r, 38, 55), this.r()), [hondo.at[0], hondo.at[1], 1]); }
+    // 水門と舟着き: 岸の波・舫い縄・舟どうし
+    const fune = this._nearest(spots.fune, ear, BASHO.fune.reach);
+    if (fune) {
+      const at = () => [fune.at[0] + pick(this.r, -4, 4), fune.at[1] + pick(this.r, -4, 4), 0], calm = 1.5 - wind;
+      if (this._due('nami', t, ...BASHO.fune.nami.map((s) => s * calm))) this.strike('kishinami', at(), { gain: pick(this.r, 0.5, 1) * (0.6 + 0.8 * wind) });
+      if (this._due('moyai', t, ...BASHO.fune.moyai.map((s) => s * calm))) this.strike('moyai', at(), { gain: pick(this.r, 0.6, 1) });
+      if (this._due('atari', t, ...BASHO.fune.atari.map((s) => s * calm))) this.strike('funeatari', at(), { gain: pick(this.r, 0.5, 1) });
+    }
+  }
+
+  /**
+   * 画面に出ていない遠さの、時の太鼓と鉄炮。人の並び（shown）には、聞く人から 95 m ほどの人しかいないので、太鼓を打つ者と鉄炮を放つ足軽は、同じ動きの式（gameAt）を、ここで引く。
+   * v.crowd = 人の部品（people.js。paths・data・inSeason）。近くにいて、姿の値から鳴らした人は、ここでは鳴らさない。
+   */
+  _far(v) {
+    const crowd = v.crowd, { ear } = v;
+    if (!crowd?.paths || this.tale || v.calm) { this.far = null; return; }
+    if (this.far?.data !== crowd.data) {
+      const who = [];
+      for (const [i, path] of crowd.paths) if (path.game?.kind === 'gt_taiko' || (path.game?.kind === 'teppo' && path.yaku === 'ite')) who.push({ i, path, taiko: path.game.kind === 'gt_taiko', was: null });
+      this.far = { data: crowd.data, who, at: null };
+    }
+    const from = this.far.at, now = v.now, jump = from == null || !(now > from) || now - from > 1.5;
+    this.far.at = now;
+    for (const q of this.far.who) {
+      const here = !(v.night && !crowd.data.people[q.i][4]) && crowd.inSeason(q.path), near = this.goten.has(q.i) || this.hands.has(q.i);
+      if (!here || (!q.taiko && (v.storm?.cloud || 0) > 0.25)) { q.was = null; if (q.taiko) this.far.taiko = false; continue; } // 夕立の間、鉄炮の組は軒へ入る
+      const m = gameAt(q.path, now);
+      if (q.taiko) {
+        const { memo, hits } = gotenHits({ path: q.path, motion: m }, jump ? null : q.was, Infinity, false);
+        q.was = memo;
+        this.far.taiko = true;
+        for (const { ago, kind, up, ...opt } of hits) {
+          if (kind !== 'odaiko') continue;
+          const { UTSU } = m.butai.C.marks, n = UTSU.findIndex((u) => Math.abs(m.butai.u - ago - u) < 1e-6);
+          if (this.hold && n === 0) this.hold.far = true; // 鐘の前の巡り: 捨て太鼓の 1 つめから、町へ届かせる
+          if (!near) this.strike(kind, [m.x, m.y, up], { soon: LAG - ago, ...(this.hold?.far && { reach: TOWN }), ...opt });
+          if (this.hold?.far && n === UTSU.length - 1) { this.bell(this.hold.n, { after: 4.5 }); this.hold = null; } // 打ち終わって、余韻のあとに、鐘
+        }
+      } else {
+        const was = q.was, dan = m.dan ?? null;
+        q.was = dan;
+        if (!jump && !near && dan != null && (was == null || dan < was)) this.strike('teppo', [m.x, m.y, 1.4], { soon: LAG - dan, gain: pick(this.r, 0.45, 1) }); // 遠くの 1 発ごとに、風で、届き方が変わる
+      }
+    }
+  }
+
+  /** 時の鐘を打つ（捨て鐘 3 つ → 時の数 n）。after = 何秒あとから打つか。 */
+  bell(n = 6, { after = 1.5, ...opt } = {}) {
     if (!this.on) return;
     this._has(WORK.bell);
-    this.bells = strokes(n, opt).map((q) => ({ ...q, at: this.ctx.currentTime + 1.5 + q.at }));
+    this.bells = strokes(n, opt).map((q) => ({ ...q, at: this.ctx.currentTime + after + q.at }));
   }
   /** 並べた鐘を、時が来たら打つ。昼夜を切り替えたときは、暮れ六つか明け六つ。ほかは、bellEvery 秒ごとに。 */
   _bell(v) {
     const t = this.ctx.currentTime;
-    if (this.night != null && this.night !== v.night && !v.calm) { this.bell(6); this.bellAt = t + this.bellEvery; }
+    if (this.night != null && this.night !== v.night && !v.calm) { this.bell(6); this.bellAt = t + this.bellEvery; this.hold = null; this.rite = t; this.rited = false; } // 明け六つ・暮れ六つ。寺の堂は、このあと、お勤め
     this.night = v.night;
     this.bellAt ??= t + 40;
-    if (this.bellEvery && t > this.bellAt && !v.calm) { this.bellAt = t + this.bellEvery; this.bell(v.toki ?? (v.night ? 5 : 8)); }
+    if (this.hold && (v.calm || !this.far?.taiko || t > this.hold.until)) { if (!v.calm) this.bell(this.hold.n); this.hold = null; } // 太鼓を打つ者がいなくなった・待ちすぎた
+    if (this.bellEvery && t > this.bellAt && !v.calm) {
+      this.bellAt = t + this.bellEvery;
+      const n = v.toki ?? (v.night ? 5 : 8);
+      // 太鼓櫓に打つ者がいる間は、時の太鼓が先、鐘があと: 次に太鼓を打ち終わるまで、鐘を待たせる（_far が、打ち終わりに鐘を呼ぶ）
+      if (this.far?.taiko) this.hold = { n, far: false, until: t + 200 };
+      else this.bell(n);
+    }
     while (this.bells.length && this.bells[0].at < t + 0.4) {
       const q = this.bells.shift(), from = this.spots.kane || [v.ear.x + 300, v.ear.y, 5];
       if (this._has(WORK.bell) && this._room(4, true)) playBell(this.ctx, this._at(from, { near: 90, gain: 1.15 * q.gain * this.kinds.kane, muffle: 2.2 }), q.at, { seed: this._seed() });
@@ -541,10 +753,13 @@ export class Sound {
   stats() { return { on: this.on, state: this.ctx?.state, nodes: this.ctx ? { ...tally(this.ctx), rang: { ...tally(this.ctx).rang } } : null, loops: Object.keys(this.loops), tale: this.tale && { act: this.tale.act, t: this.tale.q.t, beds: this.tale.stage ? [...this.tale.stage.beds.keys()] : [], going: this.tale.stage?.going.length ?? 0, lost: this.tale.stage?.lost ?? [] }, birds: [...this.birds.keys()], waiting: this.oven ? this.oven.queue.length + (this.oven.job ? 1 : 0) : 0, cost: this.cost }; }
 }
 
+/** 順番に回る、急がない物。 */
+const JOBS = [Sound.prototype._wind, Sound.prototype._rain, Sound.prototype._crowd, Sound.prototype._water, Sound.prototype._choir, Sound.prototype._sing, Sound.prototype._bell, Sound.prototype._basho, Sound.prototype._far];
+
 /**
  * 閲覧画面の部品から、update に渡す物を作る。main.js の変数を、そのまま渡せばよい。
  * people は、gather の返り値を shown（出している人の並び）と states（乗り物）に控えておく（docs/sound.md）。air = 風・雨・雷を動かしているか。
- * calm = 伝説の演出の間（夕立と時の鐘を出さない）。quiet = 演出の無い見せ方（何も鳴らさない）。legend = いま出ている伝説の景 { act, t, stage, scene }（無ければ null）。toki = 時の鐘の数（無ければ、昼 8・夜 5）。
+ * crowd = 人の部品そのもの（遠くの時の太鼓と鉄炮を、動きの式から引く）。calm = 伝説の演出の間（夕立と時の鐘を出さない）。quiet = 演出の無い見せ方（何も鳴らさない）。legend = いま出ている伝説の景 { act, t, stage, scene }（無ければ null）。toki = 時の鐘の数（無ければ、昼 8・夜 5）。
  */
 export function viewOf({ controls, weather, people, sky, season, world = null, air = true, calm = false, quiet = false, toki = null, ground = null, legend = null }) {
   const walk = controls.mode === 'walk', o = controls.cine || controls.orbit, rad = Math.PI / 180, k = 0.45; // 眺めるときは、見ている点とカメラの間（注視点の側から 45%）で聞く
@@ -557,7 +772,7 @@ export function viewOf({ controls, weather, people, sky, season, world = null, a
   if (legend) legend = { ...legend, ear: z0 == null ? ear : between({ ...o, z: o.z - z0 }, k) };
   return {
     ear, walk, legend, season, night: !!sky?.night, storm: air ? weather?.storm : null, since: weather?.since, windT: air && weather && !weather.paused ? weather.clock : null, calm, quiet, toki, ground, world,
-    now: people?.seconds ?? 0, shown: live ? people.shown : null, rigs: live ? people.states : null, roles: data?.roles || [],
+    now: people?.seconds ?? 0, shown: live ? people.shown : null, rigs: live ? people.states : null, roles: data?.roles || [], crowd: live ? people : null,
     roleOf: (c) => data.roles[c.r].key,
     bodyOf: (c) => data.bodies?.[data.people[c.i][5]]?.key,
     specOf: (c) => { const act = c.act ?? c.path?.idle ?? c.path?.gear; return [people.specOf(data.roles[c.r].key, data.bodies?.[data.people[c.i][5]]?.key, act)[1], c.path?.idle === 'saw' || c.path?.gear === 'takeuma' || c.path?.gear === 'kaiuma']; },

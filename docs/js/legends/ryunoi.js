@@ -150,7 +150,7 @@ function build() {
   { const a = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 1.1), lam(0x4a2c1c)), b = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.05, 0.86), lam(0x7a3b52)); a.position.y = 0.05; b.position.y = 0.12; a.castShadow = b.receiveShadow = true; raiban.add(a, b); raiban.position.copy(P(PRIEST[0], PRIEST[1], 0.055)); raiban.userData.touch = true; root.add(raiban); }
   const lamps = [-1, 1].map((s) => { const h = makeTakahari({ text: '善導寺' }); h.userData.touch = true; g.add(h); const paper = []; h.traverse((q) => { if (q.material?.emissive?.getHex() === 0x9e4716) { q.material.emissive.setHex(0xd9823a); paper.push(q.material); } }); const glow = glowSprite(0xffb050, 1.5, 0.5); h.userData.swing.add(glow); glow.position.y = -0.29; return { h, s, paper, glow }; });
   const roles = ['onna', 'chonin', 'shonin', 'hyakusho', 'musume', 'chonin', 'onna', 'shokunin'];
-  const crowd = CROWD.map((_, i) => { const f = rigFigure({ role: roles[i], id: 81 + i * 5, seed: i % 6, detail: i < 2, look: roles[i] === 'hyakusho' ? { kasa: false, hair: 'mage' } : null }); f.group.userData.label = `聴聞の人${i + 1}`; g.add(f.group); return f; });
+  const crowd = CROWD.map((_, i) => { const f = rigFigure({ role: roles[i], id: 81 + i * 5, seed: i % 6, look: roles[i] === 'hyakusho' ? { kasa: false, hair: 'mage' } : null }); f.group.userData.label = `聴聞の人${i + 1}`; g.add(f.group); return f; });
   // ---- 上人・女・竜
   const priest = rigFigure({ role: 'bozu', id: 32, seed: 1 });
   priest.group.userData.label = '上人';

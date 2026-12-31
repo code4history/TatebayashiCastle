@@ -273,6 +273,39 @@ export const ROLES = {
     hachimaki: true,
     rank: 2,
   },
+  // ---- 武家の屋敷の中の人（置き場所は people_buke.py）。着物の色は、町の人より沈めた地味な色（見立て）----
+  // 武家の女（奥方・娘・老女）。小紋・無地・縞の、鼠や藍鼠の着物
+  okusama: {
+    ...onna,
+    kimono: [0x5d6272, 0x4c5560, 0x6a5f63, 0x55595a, 0x6b6470, 0x4f5f63],
+    fabrics: ['komon', 'komon', 'muji', 'shima', 'kasuri', 'kobana'],
+    obis: [0x2c2f3a, 0x3a2a3a, 0x4a3a2a, 0x2f3a44],
+    as: {
+      musume: { kimono: [0x9a5560, 0x6f8a9c, 0x8a78a8, 0x7f8f5f, 0xa87a86], fabrics: ['komon', 'yagasuri', 'yagasuri', 'kobana', 'asanoha', 'kanoko'], obis: [0x7a2d36, 0x3a4a7a, 0x6a4a2a] },
+      roba: { kimono: [0x4a4a50, 0x514a46, 0x44505a], fabrics: ['muji', 'komon', 'shima'] },
+    },
+  },
+  // 下女。前掛けと襷
+  gejo: { ...onna, ...apronWork, kimono: [0x4d5a70, 0x5f5140, 0x4a5a58, 0x5a4a5a, 0x3f4f68], fabrics: ['shima', 'kasuri', 'konkasuri', 'koshi'], as: { musume: { ...apronWork, kimono: [0x7a5a62, 0x55708a, 0x6f7a55] } } },
+  // 下男（中間の、家の内の働き。紺の短い着物と股引）
+  genan: { ...otoko, kimono: [0x26344c, 0x2f3d4a, 0x3a3f44], fabrics: ['muji', 'shima', 'konkasuri'], obi: undefined, legs: 0x232a38, as: { rojin: {} } },
+  // 日傭取（屋敷の菜園を耕す、近くの村の人）。野良着と股引。頭は手拭い
+  hiyotori: { ...otoko, hair: 'bald', towel: true, kimono: [0x2a3a55, 0x3a4636, 0x4a4436, 0x34443a, 0x55503f], fabrics: ['konkasuri', 'shima', 'kasuri', 'koshi', 'muji'], obi: undefined, legs: 0x2a2f38, as: { rojin: {} } },
+  // 武家の男の、家の内の姿（着流し。刀は差さない）
+  aruji: { ...otoko, kimono: [0x3a3f4a, 0x4a4436, 0x39465c, 0x55524a, 0x2f3f3a], fabrics: ['muji', 'komon', 'shima', 'shima'], obi: 0x24262b, rank: 2, as: { rojin: {} } },
+  // 武家の子弟（袴の少年・若者）
+  wakato: { ...otoko, kimono: [0x39465c, 0x4a5a6a, 0x5a5046, 0x3f5248, 0x46424e], fabrics: ['kasuri', 'shima', 'muji', 'konkasuri'], obi: undefined, hakama: [0x4a4f5c, 0x55503f, 0x3d4648, 0x5a5660], rank: 1, as: { otokonoko: { h: 0.72, hair: 'wakashu', kimono: [0x4a6a8a, 0x5a5046, 0x3f5a50, 0x6a5a4a], fabrics: ['kasuri', 'konkasuri', 'shima'] } } },
+  // 馬場の乗り手（武家の子弟と若侍。馬は、人の形と一緒に描く）
+  kijo: { ...otoko, kimono: [0x39465c, 0x4a5a6a, 0x5a5046, 0x3f5248, 0x46424e], fabrics: ['muji', 'shima', 'kasuri', 'muji'], obi: undefined, hakama: [0x4a4f5c, 0x55503f, 0x3d4648, 0x5a5660], swords: true, horse: 'ride', rank: 2, as: { otokonoko: { h: 0.82, hair: 'wakashu', kimono: [0x4a6a8a, 0x5a5046, 0x3f5a50, 0x6a5a4a], fabrics: ['kasuri', 'konkasuri', 'shima'] } } },
+  // ---- 城の仕事の人（置き場所は people_shiro_shigoto.py）。幕末の館林の装いの資料は無いので、一般の姿 ----
+  // 足軽（半纏に股引）・升取り（紺の短い着物に前掛け・鉢巻）・俵かつぎ（肩当て）・普請の人足（野良着に手拭い）・船頭（笠）
+  ashigaru: { ...otoko, kimono: [0x27324a, 0x2f3a44, 0x343c4c, 0x2a3a3a], fabrics: plain, obi: undefined, legs: 0x232a38, hanten: true },
+  masutori: { ...otoko, kimono: indigo, fabrics: work, obi: undefined, legs: 0x232a38, hachimaki: true, apron: 0x24344d },
+  koage: { ...jacket, pad: true },
+  ninsoku: { ...otoko, hair: 'bald', towel: true, kimono: [0x2a3a55, 0x3a4636, 0x4a4436, 0x34443a, 0x55503f, 0x5a4a3a], fabrics: ['konkasuri', 'shima', 'kasuri', 'koshi', 'muji'], obi: undefined, legs: 0x2a2f38, as: { rojin: {} } },
+  sendo: { ...otoko, hair: undefined, kasa: true, kimono: indigo, fabrics: work, obi: undefined, legs: 0x252d3b },
+  // 狐（夜の屋敷と土居。形は道具の側が描く。人の形は描かない）
+  kitsune: { ...otoko, fabrics: undefined },
   botefuri: {
     ...otoko,
     kimono: indigo,

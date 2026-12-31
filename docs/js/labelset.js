@@ -16,13 +16,14 @@ export const LABEL_GROUPS = [
   { key: 'temple', name: '寺社' },
   { key: 'public', name: '役所・町の施設・主な家' },
   { key: 'house', name: '武家屋敷・長屋（近くに寄ると出る）' },
-  { key: 'person', name: '人の名（絵図の字）' },
+  { key: 'edo', name: '人の名・江戸期' },
+  { key: 'meiji', name: '人の名・明治初め' },
   { key: 'dimension', name: '寸法の書き込み（堀幅・道幅など）' },
   { key: 'other', name: 'そのほかの字（畑・宗派など）' },
   { key: 'unread', name: '読めていない字' },
 ];
 /** はじめは出さないもの。 */
-export const GROUPS_OFF = ['dimension', 'other', 'person', 'unread'];
+export const GROUPS_OFF = ['dimension', 'edo', 'meiji', 'other', 'unread'];
 
 /**
  * 種類ごとの、切り替えの組・大事さ・出しはじめる距離（カメラからの m）・見た目。
@@ -54,7 +55,7 @@ export const KINDS = {
   nagaya: { group: 'house', rank: 22, far: 230, look: 'small', name: '長屋' },
   samurai: { group: 'house', rank: 10, far: 150, look: 'small', name: '武家の屋敷' },
   machiya: { group: 'house', rank: 9, far: 150, look: 'small', name: '町家' },
-  person: { group: 'person', rank: 30, far: 260, look: 'small', name: '人の名' },
+  person: { group: 'meiji', rank: 30, far: 260, look: 'small', name: '人の名' }, // 組は、江戸期（edo）と明治初め（meiji）に分かれる（addPersons）
   dimension: { group: 'dimension', rank: 24, far: 420, look: 'dim', name: '寸法の書き込み' },
   other: { group: 'other', rank: 20, far: 420, look: 'small', name: '絵図の字' },
   unread: { group: 'unread', rank: 5, far: 300, look: 'small', name: '読めていない字' },
@@ -440,6 +441,11 @@ const sortReadings = (list) => list.sort((a, b) => (a.map === b.map ? 0 : a.map 
  * - 敷地: 主の名を、その屋敷の名札として 1 つ出す。1 つの枠に 2 人の名が並んでいれば、2 人の名を「・」でつないで出す。「同居」の人は、札の中と、名前で探すときだけ
  * - 長屋: 軒の上に、住む人の名を 1 人ずつ出す
  * 絵図の字の名札は、people の label（字の id）で結んで、その物の名札にまとめる。町家の主は id が無いので、同じ名の、いちばん近い字をまとめる。
+ *
+ * 切り替えの組は 2 つ:
+ * - edo（江戸期）: 武家の屋敷は、記録に残る江戸期の住人（role が edo。古い順なので、名札には、嘉永元年にいちばん近い、はじめの人を出す）。町家は、嘉永図の字
+ * - meiji（明治初め）: 秋元図の字（武家の屋敷・長屋）
+ * 両方を出しているとき、同じ屋敷の 2 つの名は、江戸期を上にして 2 段に積む（pair。置き方は labels.js）。
  */
 function addPersons(items) {
   const letters = items.filter((it) => it.kind === 'person');
@@ -458,17 +464,29 @@ function addPersons(items) {
   for (const it of items) {
     const people = (it.object && it.object.people) || [];
     if (!people.length || it.kind === 'person') continue;
-    const label = (text, names, more) => add.push({
-      ...it, text, full: text, kind: 'person', group: 'person', rank: spec.rank + (it.kind === 'officer' ? 12 : 0), far: Math.max(spec.far, it.far),
-      look: 'small', key: `person|${normName(text)}`, readings: [], category: 'person', unsure: false, names, ...more,
-    });
+    const group = it.object.type === 'lot.machiya' ? 'edo' : 'meiji';
+    const label = (text, names, more) => {
+      const made = {
+        ...it, text, full: text, kind: 'person', group, rank: spec.rank + (it.kind === 'officer' ? 12 : 0), far: Math.max(spec.far, it.far),
+        look: 'small', key: `person|${normName(text)}`, readings: [], category: 'person', unsure: false, names, ...more,
+      };
+      add.push(made);
+      return made;
+    };
+    const past = people.filter((x) => x.role === 'edo').map((x) => x.name);
+    const before = past.length ? label(past[0], past, { group: 'edo' }) : null;
     for (const w of people.filter((x) => x.role === 'unit')) label(w.name, [w.name], { x: w.xy[0], y: w.xy[1], readings: [...letterOf(w, it)] });
     const own = people.filter((x) => x.role === 'head' || x.role === 'shared');
     const guests = people.filter((x) => x.role === 'lodger');
-    if (!own.length) continue;
-    label(own.map((w) => w.name).join('・'), [...own, ...guests].map((w) => w.name), { readings: [...own, ...guests].flatMap((w) => letterOf(w, it)) });
+    if (!own.length) {
+      if (before && it.kind !== 'samurai') before.pair = it; // 洋学所・新御殿のように、施設の名札のある所は、その上に積む
+      continue;
+    }
+    const now = label(own.map((w) => w.name).join('・'), [...own, ...guests].map((w) => w.name), { readings: [...own, ...guests].flatMap((w) => letterOf(w, it)) });
+    if (before && before.key !== now.key) before.pair = now; // 同じ名なら、1 つだけ出る（labels.js が、同じ名を近くに 2 つ出さない）
   }
   const rest = items.filter((it) => !used.has(it));
+  for (const it of rest) if (it.kind === 'person') it.group = it.readings[0]?.map === 'kaei' ? 'edo' : 'meiji'; // どの物にも結べていない字
   items.length = 0;
   items.push(...rest, ...add);
 }
@@ -596,7 +614,7 @@ export function countGroups(items) {
 /** 前の版の URL の、名札の分類（labels.json の category）→ いまの切り替えの組。 */
 const OLD_KEYS = {
   enclosure: ['castle'], facility: ['castle', 'public'], town_name: ['place'], road_name: ['place'], temple_shrine: ['temple'],
-  name: ['house'], person: ['person'], dimension: ['dimension'], other: ['other', 'unread'],
+  name: ['house'], person: ['edo', 'meiji'], dimension: ['dimension'], other: ['other', 'unread'],
 };
 /** URL の lx= の値を、いまの切り替えの組の名前にそろえる（前の版の名前も読む）。 */
 export function readGroupKeys(list) {
@@ -608,6 +626,5 @@ export function readGroupKeys(list) {
     if (old && OLD_KEYS[k]) OLD_KEYS[k].forEach((v) => out.add(v));
     else if (known.has(k)) out.add(k);
   }
-  if (!old && out.has('other') && !list.includes('unread') && list.length === 3 && ['dimension', 'other', 'person'].every((k) => list.includes(k))) out.add('unread');
   return [...out].sort();
 }

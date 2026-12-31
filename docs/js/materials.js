@@ -31,21 +31,91 @@ function noiseMap() {
   return t;
 }
 
-// 杉の針葉房（cedar_leaf）と広葉の葉群（broad_leaf）の透過テクスチャを手続き生成して使い回す。
+// 竹の笹葉・杉の針葉房・広葉の葉群の透過テクスチャを手続き生成して使い回す。
+const TAKE_ALPHA = .42;
+
+// 縮小した各段で、葉が透過判定を通る面積を原寸に近づける。
+function takeMips(tex, source) {
+  const cutoff = Math.ceil(255 * TAKE_ALPHA);
+  let coverage = 0;
+  for (let n = source.width; n >= 1; n /= 2) {
+    const c = document.createElement('canvas');
+    c.width = c.height = n;
+    const g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(source, 0, 0, n, n);
+    const pixels = g.getImageData(0, 0, n, n), data = pixels.data;
+    const hist = new Uint32Array(256);
+    for (let i = 3; i < data.length; i += 4) hist[data[i]]++;
+    if (n === source.width) {
+      coverage = hist.slice(cutoff).reduce((a, b) => a + b, 0) / (n * n);
+    } else {
+      let threshold = 255, sum = hist[255];
+      while (threshold > 1 && sum < coverage * n * n) sum += hist[--threshold];
+      const scale = Math.min(5, cutoff / threshold);
+      for (let i = 3; i < data.length; i += 4) data[i] *= scale;
+      g.putImageData(pixels, 0, 0);
+    }
+    tex.mipmaps.push(c);
+  }
+  tex.generateMipmaps = false;
+}
+
 const _foliageCache = new Map();
 function foliageTexture(kind) {
   if (_foliageCache.has(kind)) return _foliageCache.get(kind);
   // 画面の無い所（Node での形の試験）では絵を作らない
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = c.height = kind === 'take_leaf' ? 512 : 256;
   const ctx = c.getContext('2d');
   let seed = kind === 'cedar_leaf' ? 4817 : 9133;
   const rand = () => {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  if (kind === 'cedar_leaf') {
+  if (kind === 'take_leaf') {
+    // 一辺 1.2 m。上端中央から弓なりに下がる小枝に、細い葉を互い違いに付ける。
+    const palette = ['#506c35', '#638337', '#789341', '#8ea849', '#a0b853', '#b3c769'];
+    ctx.lineCap = 'round';
+    // 小枝からさらに短い枝を分ける。左右の葉を一点に集めず、枝に沿ってずらす。
+    function spray(x0, y0, cx, cy, x1, y1, n) {
+      ctx.strokeStyle = '#738544';
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(cx, cy, x1, y1);
+      ctx.stroke();
+      for (let k = 0; k < n; k++) {
+        const t = .08 + .92 * (k + rand()) / n, q = 2 * t * (1 - t), s = (1 - t) ** 2;
+        const x = s * x0 + cx * q + x1 * t * t, y = s * y0 + cy * q + y1 * t * t;
+        const side = k % 2 ? 1 : -1;
+        const len = 43 + rand() * 10, width = 5.4 + rand() * 1.2;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(side * (.12 + .48 * rand()));
+        ctx.fillStyle = palette[Math.floor(rand() * 3 + 3 * (1 - y / 512))];
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(width * (1 + .44 * side), len * .38, 0, len);
+        ctx.quadraticCurveTo(width * (-1 + .44 * side), len * .38, 0, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    for (let j = 0; j < 9; j++) {
+      const dx = (j - 4) * 52 + 14 * (rand() - .5);
+      const dy = [128, 255, 382, 284, 401, 335, 270, 354, 188][j];
+      const cx = dx * .88 + 70 * (rand() - .5), cy = 8 + rand() * 116;
+      spray(256, 22, 256 + cx, cy, 256 + dx, dy, 20);
+      for (let k = 0; k < 3; k++) {
+        const t = .15 + .28 * k + .15 * rand(), q = 2 * t * (1 - t);
+        const x = 256 + cx * q + dx * t * t, y = 22 * (1 - t) ** 2 + cy * q + dy * t * t;
+        const end = Math.max(39, Math.min(473, x + (k % 2 ? -1 : 1) * (47 + rand() * 70)));
+        spray(x, y, end, y + 22, end, Math.min(450, y + 80 + rand() * 114), 14);
+      }
+    }
+  } else if (kind === 'cedar_leaf') {
     // 杉の枝葉: 下端 (y=252) が幹側、上端 (y=12) が枝先。細い針葉の房を幾重にも重ねる。
     ctx.lineCap = 'round';
     // 中央の枝軸と側枝
@@ -147,6 +217,10 @@ function foliageTexture(kind) {
   if (kind === 'broad_leaf') tex.wrapS = THREE.MirroredRepeatWrapping;
   tex.anisotropy = 4;
   tex.needsUpdate = true;
+  if (kind === 'take_leaf') {
+    tex.flipY = false;
+    takeMips(tex, c);
+  }
   _foliageCache.set(kind, tex);
   return tex;
 }
@@ -300,6 +374,9 @@ varying float vTint;
 #ifdef TB_FOLIAGE
 varying float vCrownUp;
 #endif
+#ifdef TB_CULM
+varying vec2 vKan;
+#endif
 #ifdef TB_GROUND_UP
 varying float vGroundUp;
 #endif
@@ -323,6 +400,9 @@ if (uWind.w > 0.) {
   float tbG = tbWind(vec2(tbW.x, -tbW.z)), tbP = dot(tbW, vec3(1.7, 2.3, 1.1));
   vec3 tbD = vec3(.05 * tbG + .19 * tbG * tbG + .05 * tbG * sin(uWind.z * (3.1 + 2. * fract(tbP * .17)) + tbP),
                   .035 * tbG * sin(uWind.z * 4.3 + tbP * 1.3), .04 * tbG * sin(uWind.z * 2.7 + tbP * .7));
+  #ifdef TB_TAKE
+    tbD *= 2.35 * uv.y; // 稈に接する枝元を固定し、垂れた葉先を大きく振る。
+  #endif
   transformed += tbD * mat3(modelMatrix);
 }
 #endif
@@ -337,16 +417,22 @@ vTbWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
   #ifdef TB_GROUND_UP
   vGroundUp = normalize(mat3(modelMatrix) * normal).y;
   #endif
+  #ifdef TB_CULM
+  vKan = uv;
+  #endif
   vTint = fract(tbOid * .618034);
   float tbCode = uEvMode == 2 ? tbEv.y : tbEv.x;
   vTbEv = uEvPalette[int(clamp(tbCode, 0.0, 15.0) + 0.5)];
   vTbSel = (uSelId > 0.5 && abs(tbOid - uSelId) < 0.5) ? 1.0 : 0.0;
 }
 // 伝説の景が、動く物に差し替える所（撞木と鐘・開く戸など。world.cut）。箱の中に丸ごと入る物の頂点を、画面の外へ飛ばす
+// 地面（地形・道・広場の面）は、飛ばさない（地面に立つ物を、地面の下の根もとごと箱に入れられるように。清竜様の井戸）
+#ifndef TB_GROUND
 if (uCut) {
   vec3 tbC = abs((uCutBox * vec4(vTbWorld, 1.0)).xyz);
   if (max(tbC.x, max(tbC.y, tbC.z)) < 1.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }
+#endif
 #ifdef TB_OVERVIEW
 // 細かいタイルを読み込んである所は、粗い版を描かない（画面の外へ飛ばす）
 if (tbOwn.x >= 0.0 && texture2D(uTileMask, tbOwn).r > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -357,12 +443,16 @@ const FS_HEAD = /* glsl */ `
 uniform int uEvMode;
 uniform bool uScenic;
 uniform int uSeason, uPlant, uSnow;
+uniform vec3 uSaien; // 菜園の株を 1 つずつ描いている所 [東, 南, 半径 m]。その中では、町の模型の、低く寝た葉を描かない（saien.js）
 uniform sampler2D uTracks;
 uniform float uWet;
 uniform sampler2D uGrain;
 varying float vTint;
 #ifdef TB_FOLIAGE
 varying float vCrownUp;
+#endif
+#ifdef TB_CULM
+varying vec2 vKan;
 #endif
 #ifdef TB_GROUND_UP
 varying float vGroundUp;
@@ -380,6 +470,20 @@ uniform float uEdgeWidth;
 `;
 
 const FS_BODY = /* glsl */ `
+#if defined(TB_SIDE) && defined(USE_MAP)
+{ // 急な法（土居の端の、立った面）: 真上から貼った草は縦に伸びるので、横から貼った草に替える
+  vec3 tbF = normalize(cross(dFdx(vTbWorld), dFdy(vTbWorld)));
+  vec4 tbT = texture2D(map, (abs(tbF.x) > abs(tbF.z) ? vTbWorld.zy : vTbWorld.xy) * TB_SIDE);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * tbT.rgb, smoothstep(.66, .42, abs(tbF.y)));
+}
+#endif
+#ifdef TB_TAKE
+// 真横からは圧縮された葉が線になりやすいので、交差するもう一方の房に譲る。
+vec3 leafFace = normalize(cross(dFdx(vTbWorld), dFdy(vTbWorld)));
+float facing = abs(dot(leafFace, normalize(cameraPosition - vTbWorld)));
+diffuseColor.a *= smoothstep(.085, .23, facing);
+#endif
+if (uPlant == 5 && distance(vTbWorld.xz, uSaien.xy) < uSaien.z) discard;
 #ifdef TB_DIRT
 if (uScenic) {
   vec2 p = vTbWorld.xz / 256.;
@@ -400,6 +504,38 @@ if (uScenic) {
   diffuseColor.rgb *= (.73+.46*vTint)*(.76+.28*band+.21*fibre);
 }
 #endif
+#ifdef TB_CULM
+if (uScenic && vKan.x > 1.) {
+  // 横の整数部は年齢と節数。節間を伸縮する式は samurai_yard._take_node と共通。
+  float age = floor(vKan.x / 100.);
+  float count = mod(floor(vKan.x), 100.);
+  float a = 6.283185 * vKan.y / count;
+  float joint = vKan.y + .078 * count * sin(a);
+  float t = fract(joint);
+  float pitch = .19 / (1. + .49009 * cos(a));
+  float d = (fract(joint + .5) - .5) * pitch;
+  float aa = clamp(fwidth(joint) * pitch * .5, .0005, .008);
+  // 薄緑から青竹色へ。稈の浅い溝は節をまたぐたびに反対側に移る。
+  float x = fract(vKan.x);
+  float groove = 1. - smoothstep(.03, .15, abs(x - mix(.32,.68,mod(floor(joint),2.))));
+  vec3 col = mix(vec3(.296,.418,.122), vec3(.159,.283,.080), smoothstep(.04,.93,t));
+  if (age == 0.) col = mix(vec3(.266,.497,.195), vec3(.209,.515,.407), smoothstep(.66,.93,t));
+  if (age == 2.) {
+    float spot = texture2D(uGrain, vec2(x * .014, vKan.y * .03)).r;
+    col = mix(col * vec3(1.39,1.06,.86), vec3(.24,.26,.18), smoothstep(.58,.76,spot));
+  }
+  float fibre = .04 * sin(154. * x) * (1. - smoothstep(.01,.04,fwidth(x)));
+  col *= 1. + fibre;
+  col = mix(col, vec3(.56,.77,.39), .37 * groove);
+  // 皮の跡の直下に蝋粉、8 mm 上の輪には下側の影と上側の照りを付ける。
+  float wax = smoothstep(-.03,-.012,d) * (1. - smoothstep(-.005,0.,d));
+  col = mix(col, vec3(.69,.80,.62), wax * (age == 0. ? .84 : .47));
+  col *= 1. - .44 * (1. - smoothstep(.001,.004 + aa,abs(d - .005)));
+  col = mix(col, vec3(.61,.71,.41), 1. - smoothstep(.001,.003 + aa,abs(d - .009)));
+  col = mix(col, vec3(.135,.107,.077), 1. - smoothstep(.001,.003 + aa,abs(d)));
+  diffuseColor.rgb = mix(col, diffuseColor.rgb, smoothstep(.12,.48,fwidth(joint)));
+}
+#endif
 #ifdef TB_BARK
 if (uScenic) {
   vec2 uv = vec2(vTbWorld.x * 1.13 + vTbWorld.z * 1.27, vTbWorld.y) / 32.;
@@ -414,6 +550,9 @@ if (uScenic) {
   float dapple = texture2D(uGrain, (vTbWorld.xz + vTbWorld.y * 0.45) / 22.).r;
   vec3 tint = mix(vec3(.86, .92, .88), vec3(1.12, 1.08, .92), vTint);
   diffuseColor.rgb *= tint * (.86 + .28 * dapple);
+  #ifdef TB_TAKE
+    diffuseColor.rgb *= mix(.49, 1.06, smoothstep(-.28,.76,vCrownUp));
+  #endif
 }
 #endif
 ${seasonBody}
@@ -483,6 +622,7 @@ export class Materials {
     /** どの材料も、同じ uniform を見る（値を替えると、全部に効く）。 */
     this.uniforms = {
       uSeason: { value: 0 },
+      uSaien: { value: new THREE.Vector3() },
       uWind: { value: new THREE.Vector4(0, 0, 0, 0) }, // [ふだんの強さ, 突風, 秒, 効かせるか]（weather.js）
       uWet: { value: 0 }, // 夕立の濡れ（0〜1）
       uTracks: { value: blank },
@@ -565,7 +705,7 @@ export class Materials {
       this._textures.set(key, ready);
     }
     // 色合い（tint）は材料ごと。絵を使い回す材料どうし（土の道と土の地面など）で、混ざらないように、絵とは別に返す
-    return { ready: this._textures.get(key), tint: spec.tint_linear || null };
+    return { ready: this._textures.get(key), tint: spec.tint_linear || null, uvM: spec.uv_m || 1 };
   }
 
   /**
@@ -576,7 +716,8 @@ export class Materials {
   convert(src, o) {
     const ground = GROUND_LAYERS.has(o.layer);
     const groundUp = ground && !o.flat;
-    const foliage = src.name === 'cedar_leaf' || src.name === 'broad_leaf';
+    const take = src.name === 'take_leaf';
+    const foliage = take || src.name === 'cedar_leaf' || src.name === 'broad_leaf';
     const ema = src.name === 'ema_me';
     const bark = src.name === 'tree_trunk';
     const double = src.side === THREE.DoubleSide || foliage || ema;
@@ -589,7 +730,7 @@ export class Materials {
       name: src.name,
       color: foliage || ema ? new THREE.Color(1, 1, 1) : src.color.clone(),
       map: foliage ? foliageTexture(src.name) : ema ? emaTexture() : (src.map || null),
-      alphaTest: foliage ? 0.40 : 0,
+      alphaTest: take ? TAKE_ALPHA : foliage ? 0.40 : 0,
       flatShading: foliage || ema ? false : o.flat,
       side: double ? THREE.DoubleSide : THREE.FrontSide,
       transparent: opacity < 1,
@@ -617,16 +758,19 @@ export class Materials {
     if (o.overview) m.defines.TB_OVERVIEW = '';
     if (ground) m.defines.TB_GROUND = '';
     if (groundUp) m.defines.TB_GROUND_UP = '';
+    if (take) m.defines.TB_TAKE = '';
+    if (src.name === 'take_kan' && o.hasUv) m.defines.TB_CULM = '';
     if (foliage) m.defines.TB_FOLIAGE = '';
     if (bark) m.defines.TB_BARK = '';
+    if (tex && ['rampart_grass', 'ground_grass'].includes(src.name)) m.defines.TB_SIDE = (1 / tex.uvM).toFixed(6);
     if (['road_soil', 'plaza_soil', 'block_town', 'ground_soil'].includes(src.name)) m.defines.TB_DIRT = '';
     if (/^(wood|machiya_wall|fence_board|roof_board|wall_board)/.test(src.name)) m.defines.TB_WOOD = '';
     const uniforms = this.uniforms;
     m.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
-      const plants = { hedge: 1, ground_grass: 2, rampart_grass: 2, crop_leaf: 2, paddy_soil: 3, paddy_stubble: 4 };
-      const snow = { water: 0, moat_bed: 0, ema_me: 0, opening_dark: 0, hedge: 2, tree_trunk: 2,
-        tree_leaf: 2, bamboo_leaf: 2, road_soil: 3, plaza_soil: 3, ground_soil: 4, block_town: 4, block_jisha: 4 };
+      const plants = { take_leaf: 6, hedge: 1, ground_grass: 2, rampart_grass: 2, crop_leaf: 2, paddy_soil: 3, paddy_stubble: 4, saien_leaf: 5 };
+      const snow = { water: 0, moat_bed: 0, ema_me: 0, opening_dark: 0, tatami: 0, tatami_heri: 0, fusuma: 0, wood_floor: 0, hedge: 2, tree_trunk: 2,
+        tree_leaf: 2, take_leaf: 2, bamboo_leaf: 2, saien_leaf: 2, road_soil: 3, plaza_soil: 3, ground_soil: 4, block_town: 4, block_jisha: 4 };
       shader.uniforms.uSnow = { value: snow[src.name] ?? 1 };
       shader.uniforms.uPlant = { value: plants[src.name] || 0 };
       shader.vertexShader = shader.vertexShader
@@ -636,6 +780,8 @@ export class Materials {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `${FS_HEAD}\n#include <common>`)
         .replace('#include <map_fragment>', `#include <map_fragment>\n${FS_BODY}`)
+        // 葉と花は、裏にも光が透ける。板の裏表で、樹冠の法線を反転させない（反転させると、裏から見た板だけが、地面の照り返しの茶色になり、桜が、紙の箱を重ねたように見える）
+        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef TB_FOLIAGE\nnormal *= faceDirection;\n#endif')
         .replace('#include <fog_fragment>', `#include <fog_fragment>\n${FS_END}`);
     };
     m.customProgramCacheKey = () => `tb|${o.overview ? 1 : 0}|${ground ? 1 : 0}|${groundUp ? 1 : 0}|${foliage ? 1 : 0}|${bark ? 1 : 0}`;

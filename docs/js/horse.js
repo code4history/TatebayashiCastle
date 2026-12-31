@@ -98,6 +98,118 @@ export function horse(m, x, z, seed, ride) {
         );
     }
   }
-  m.oval(0x882f24, 0, 1.255, 0, 0.292, 0.092, 0.355);
+  if (ride) saddle(m, seed);
+  else m.oval(0x882f24, 0, 1.255, 0, 0.292, 0.092, 0.355);
   m.transform(start, (a, b, c) => [a + x, b, c + z]);
+}
+
+// 和鞍。居木の両端に前輪と後輪を渡し、覆輪だけ金にする。
+function saddle(m, seed) {
+  const black = 0x221a1b,
+    brass = 0xbd924d,
+    braid = seed % 2 ? 0x622b54 : 0xaa2822,
+    d = m.detail;
+  // 馬体に沿う革と紐は厚みの見えない裏側を省く。雨合羽と合わせても上限内に収める。
+  for (const s of [-1, 1]) {
+    const arch = [
+      [-0.22, 1.245],
+      [-0.145, 1.404],
+      [0, 1.447],
+      [0.145, 1.404],
+      [0.22, 1.245],
+    ];
+    if (s > 0) arch.reverse();
+    const edge = (x, y) => [x, y, s * (0.196 + 0.19 * (y - 1.245))];
+    m.strip(
+      black,
+      arch.map(([x, y]) => [edge(x, 1.229), edge(x, y)]),
+    );
+    if (d)
+      m.strip(
+        brass,
+        arch.map(([x, y]) => [
+          [x, y - 0.014, edge(x, y)[2] + s * 0.004],
+          [x, y, edge(x, y)[2] + s * 0.004],
+        ]),
+      );
+    m.rod(black, [s * 0.151, 1.286, -0.238], [s * 0.151, 1.286, 0.238], 0.049, 0.049, 3);
+    m.strip(
+      0x603427,
+      [
+        [0.835, 0.171, 0.278],
+        [0.894, 0.246, 0.285],
+        [1.18, 0.235, 0.265],
+        [1.296, 0.18, 0.204],
+      ].map(([y, w, x]) => [
+        [s * x, y, s * w - 0.03],
+        [s * x, y, -s * w - 0.03],
+      ]),
+    );
+    for (let t of [-1, 1]) {
+      const path = [
+        [0.22, 1.26, 0.16],
+        [0.257, 1.194, 0.37],
+        [0.253, 1.08, 0.546],
+        [0.17, 1.011, 0.715],
+        [0, 1.004, 0.782],
+      ].map(([x, y, z]) => [s * x, y + (t < 0 ? 0.079 : 0), t * z]);
+      m.strip(
+        braid,
+        path.map(([x, y, z]) => [
+          [x, y - s * t * 0.018, z],
+          [x, y + s * t * 0.018, z],
+        ]),
+      );
+      if (d) {
+        const [x, y, z] = path[2];
+        m.rod(brass, [x, y + 0.018, z], [x, y - 0.025, z], 0.031, 0.021, 3);
+        m.rod(braid, [x, y - 0.025, z], [x + s * 0.015, y - 0.164, z], 0.015, 0.041, 3);
+      }
+    }
+    // 体格と縮尺を反映済みの草履底から鐙の位置を決める。
+    const leg = m.parts.findIndex((p) => p.name === 'body' && p.side === s);
+    let x = 0.33 * s,
+      y = 0.726,
+      z = 0.19;
+    if (leg >= 0) {
+      let lo = Infinity,
+        hi = -Infinity;
+      y = Infinity;
+      for (let i = m.parts[leg].start; i < m.parts[leg + 1].start; i += 3) {
+        y = Math.min(y, m.positions[i + 1]);
+      }
+      for (let i = m.parts[leg].start; i < m.parts[leg + 1].start; i += 3)
+        if (m.positions[i + 1] < y + 0.035) {
+          lo = Math.min(lo, m.positions[i]);
+          hi = Math.max(hi, m.positions[i]);
+        }
+      x = (lo + hi) / 2;
+    }
+    m.part('body', s);
+    const tongue = [
+      [y, z - 0.145, 0.059],
+      [y, z + 0.083, 0.069],
+      [y + 0.029, z + 0.148, 0.073],
+      [y + 0.102, z + 0.132, 0.058],
+      [y + 0.154, z + 0.094, 0.033],
+    ];
+    m.strip(
+      black,
+      tongue.map(([h, v, w]) => [
+        [x + w, h, v],
+        [x - w, h, v],
+      ]),
+    );
+    for (const t of [-1, 1])
+      m.strip(
+        black,
+        tongue.map(([h, v, w]) => [
+          [x + t * w, h - 0.011 - t * 0.011, v],
+          [x + t * w, h - 0.011 + t * 0.011, v],
+        ]),
+      );
+    m.rod(black, [x, y + 0.15, z + 0.094], [s * 0.215, 1.295, 0.105], 0.023, 0.019, 3);
+    if (d) m.rod(brass, [x - 0.046, y + 0.14, z + 0.103], [x + 0.046, y + 0.14, z + 0.103], 0.01, 0.01, 3);
+    m.part('horse');
+  }
 }

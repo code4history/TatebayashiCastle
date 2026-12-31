@@ -223,7 +223,7 @@ function build() {
   mujina.group.userData.label = 'ムジナ';
   daySet.add(mujina.group);
   const abbot = rigFigure({ role: 'bozu', id: 32, seed: 1 });
-  abbot.group.userData.label = '上人';
+  Object.assign(abbot.group.userData, { label: '上人', indoor: '本堂の向拝の下に座る' });
   g.add(abbot.group);
   const desk = makeFudeDai();
   desk.userData.touch = true;
@@ -393,6 +393,6 @@ function build() {
 
 export default {
   act: 'mujina',
-  info: { dur: DUR, season: 'haru', stage: [-1040.23, 134.95, 289.3], ref: { a: [-1015.8, 135.1], yaw: 340.8 }, reach: 1.2, clear: [[-1040.23, 134.95, 26]] },
+  info: { dur: DUR, season: 'haru', stage: [-1040.7, 134.76, 288.9], ref: { a: [-1049.3, 137.7], yaw: 71.1 }, reach: 1.2, clear: [[-1040.7, 134.76, 26]] },
   state, cam, hero, build,
 };

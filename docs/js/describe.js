@@ -12,20 +12,21 @@ export const LAYER_NAMES = {
 /** 種類（設計図の type）→ 名前。完全一致が無ければ、"." で後ろを削りながら探す（作り手の探し方と同じ）。 */
 const TYPE_NAMES = {
   terrain: '地面', ground: '地面', 'ground.block': '街区の地面', 'ground.plaza': '広い空き地',
-  'ground.hatake': '畑', 'ground.ta': '田', 'ground.naegi': '苗木畑', 'tree.take': '竹', 'tree.yabu': 'やぶ',
+  'ground.hatake': '畑', 'ground.saien': '菜園', 'ground.niwa': '庭', 'ground.kusa': '草地', 'ground.keidai': '境内', 'ground.ta': '田', 'ground.naegi': '苗木畑', 'tree.take': '竹', 'tree.yabu': 'やぶ',
   water: '堀・沼', rampart: '土居（土塁）', rampart_gap: '土居の切れ目',
   wall: '塀・石垣', 'wall.dobei': '土塀', 'wall.ishigaki': '石垣', 'wall.saku': '柵', 'wall.planting': '土居の植え込み', 'wall.unknown': '塀（種類は未定）',
   bridge: '橋', 'bridge.wooden': '木の橋', 'bridge.earthen': '土橋', 'bridge.abutment': '橋台（橋を受ける石積み）', 'bridge.unknown': '橋（種類は未定）',
   road: '道', road_surface: '道',
   gate: '門', 'gate.yaguramon': '櫓門', 'gate.yakuimon': '薬医門', 'gate.kabukimon': '冠木門・柵門', 'gate.munemon': '棟門', 'gate.kido': '木戸',
-  'gate.torii': '鳥居', 'gate.nagayamon': '長屋門', 'gate.heijumon': '塀重門', 'gate.unknown': '門（形は未定）',
+  'gate.torii': '鳥居', 'gate.nagayamon': '長屋門', 'gate.heijumon': '塀重門', 'gate.suimon': '水門', 'gate.karamon': '唐門', 'gate.unknown': '門（形は未定）',
   turret: '櫓', 'turret.niju': '二重櫓', 'turret.taiko': '太鼓櫓', 'turret.monomi': '物見の櫓', 'turret.unknown': '櫓（種類は未定）',
   building: '建物', 'building.dozo': '土蔵', 'building.bansho': '番所', 'building.bansho_plan': '番所', 'building.yakusho': '役所', 'building.koshikake': '腰掛（待つ所）',
   'building.shrine': '社', 'building.hokora': '小さな祠', 'building.shaden': '社殿', 'building.goten_plan': '御殿・役所（間取図から）', 'building.nagaya': '長屋', 'building.samurai_house': '武家の家',
+  'building.komewatashi': '米渡場', 'building.itegoya': '射小屋', 'building.ensho_koya': '塩硝の調合場', 'building.bannin': '番人小屋', 'building.umaya': '馬屋', 'building.oumaya': '御厩', 'building.norimonobeya': '乗物部屋', 'building.yumimi': '弓見所', 'building.nagaya_ninomaru': '長屋',
   'building.generic': '建物', 'building.hinomi': '火の見', 'building.kosatsu': '高札場', 'building.unknown': '建物（種類は未定）',
-  temple: '寺の建物', 'temple.zendoji': '寺の建物', 'temple.edo': '寺社の建物', 'temple.sando': '参道', 'grave.sakakibara': '墓所', grave: '墓所',
+  temple: '寺の建物', 'temple.zendoji': '寺の建物', 'temple.edo': '寺社の建物', 'temple.sando': '参道', 'temple.sekizo': '石造物', 'grave.bochi': '墓地', 'grave.sakakibara': '墓所', grave: '墓所',
   lot: '敷地', 'lot.machiya': '町家', 'lot.samurai': '武家屋敷', 'lot.temple': '寺社の敷地', 'lot.facility': '役所・施設の敷地', 'lot.field': '畑・田', 'lot.unknown': '敷地（使い方は未定）',
-  'prop.well': '井戸', 'prop.ishidan': '石段', 'prop.pine': '松', 'prop.sugi': '杉', prop: '小さな物', tree: '木', label: '名札',
+  'prop.well': '井戸', 'prop.ishidan': '石段', 'prop.pine': '松', 'prop.sugi': '杉', 'prop.azuchi': '弓の的場', 'prop.teppo_azuchi': '鉄炮の的の土手', 'prop.funatsuki': '舟着き', prop: '小さな物', 'tree.kodachi': '木立', tree: '木', label: '名札',
 };
 
 export function typeName(type) {
@@ -84,11 +85,20 @@ const BOOKS = {
   shishi_tokubetsu2: '『館林市史 特別編 第 2 巻 絵図と地図にみる館林』',
   shishi_no6: '『館林市史 特別編』「城下町と武家屋敷」',
   shishi_no4: '『館林市史 特別編』「館林城の沿革・遺構」',
+  tatebayashi_jikki: '『館林実記』（弘化 4 年の写本）',
   shishi_jisha: '『館林市史 別巻 館林の寺社建築』',
   tatebayashi_chimei_sanpo: '川島維知『館林地名散歩』',
   tatebayashi_no_hanashi: '福田啓作『館林の話』',
   obiki_no_ato: '高橋坤二『尾曳之跡』',
+  obiki_shinjashi: '福田啓作『尾曳稲荷神社誌』',
+  okunigae_emaki: '佃与次郎『山田音羽子とお国替絵巻』',
+  nagasawa_rigen: '遠山椿吉『長沢理玄』',
   tenno_and_aoume: '館林の三天王・青梅天満宮の整理ノート',
+  obiki_inari: '尾曳稲荷の写真・銘・記録の整理ノート',
+  jiin_meisaicho: '『上野国寺院明細帳』7（群馬県文化事業振興会、1997 年）',
+  ishibotoke_book: '『館林・郷谷の石仏』（館林市教育委員会、1979 年）',
+  sakichi: '石造物の公開データ Sakichi',
+  meiseki_zushi: '『上野名蹟図誌』（銅版画。明治 34 年）',
 };
 const SOURCES = {
   'commons:zendoji_hondo_1923': '善導寺の本堂の写真（大正 12 年・1923）',
@@ -425,9 +435,12 @@ export function explain(o, detail, env) {
     const from = /shishi_fig12/.test(o.ev_plan) ? '市教育委員会の復元図にある' : '絵図に描いてある';
     lead.push(/zendoji_garan/.test(o.ev_plan) ? GARAN('池') : moat ? moat.lead : `${from}${o.name ? '水面' : '堀か水路'}です。`);
     fact('水の深さ', p.depth_m && !(moat && moat.dry) ? m1(p.depth_m) : null, ev.depth_m || o.ev_form);
-  } else if (type === 'ground.block') lead.push(`絵図の${BLOCKS[p.class] || '街区'}です。`);
+  } else if (type === 'ground.block') lead.push(/^ground-block:shiro-/.test(o.id) ? '城の中の地面です。' : `絵図の${BLOCKS[p.class] || '街区'}です。`);
   else if (/^(ground\.(hatake|ta|naegi)|tree\.(take|yabu))$/.test(type)) lead.push(o.name ? `絵図に「${o.name}」と書いてある所です。${/^ground/.test(type) ? '何が植えてあったかは、書いてありません。' : ''}` : '絵図に、あぜで区切った田の絵がある所です。');
-  else if (type === 'ground.plaza') lead.push('絵図の、道より広い空き地です。');
+  else if (type === 'ground.plaza') { if (!/c-shiro-/.test(o.id)) lead.push('絵図の、道より広い空き地です。'); }
+  else if (type === 'ground.niwa') { if (!/:shiro-/.test(o.id)) lead.push('家のまわりの、掃いて土の出ている庭です。'); }
+  else if (type === 'ground.keidai') lead.push(`${p.of}の境内の地面です。`);
+  else if (type === 'ground.saien') lead.push('屋敷の菜園です。館林の藩士は、どの家も屋敷の内に菜園を持ち、雇いの「日傭取」に野菜を作らせていたと、藩士の回想にあります。');
   else if (type === 'terrain') lead.push('いまの標高をもとに、堀と土居を加えて作った地面です。');
   else if (type === 'bridge.abutment' && !o.name) lead.push('橋の端を受ける石積みです。形は、橋・門・岸の位置から作りました。');
   else if (type === 'building.hokora') lead.push('言い伝えの場所に置いた、小さな祠です。絵図には描いてありません。');
@@ -463,11 +476,17 @@ export function explain(o, detail, env) {
   }
 
   function lot() {
+    if (p.edo) { // 江戸期の住人（rules/edo_residents.json。古い順）
+      const [first, ...later] = p.edo.names;
+      lead.push(`江戸期には、${first}${later.length ? `、のちに${later.join('・')}` : ''}が住んでいました。`);
+      record.push(['江戸期の住人の出どころ', evidenceText(p.edo.ev, env.rules)]);
+    }
     if (type === 'lot.samurai') samurai();
     else if (type === 'lot.machiya') machiya();
     else if (type === 'lot.temple') {
       lead.push(p.drawn && p.drawn.length ? '絵図に、社や門の絵があります。' : '絵図にあるのは、寺社の名と敷地だけです。本堂や門の姿は、仮に置いたものです。');
     } else if (type === 'lot.facility') {
+      if (p.who) say(p.who); // もとは名の知られた人の家（洋学所）
       if (p.empty_reason) lead.push('絵図に名があります。建物の形の手がかりが無いので、建物は置いていません。');
     } else if (type === 'lot.field') lead.push('絵図に、畑か田と書いてある所です。');
     else if (type === 'lot.unknown') lead.push('絵図の字が読めないなどで、使い方を決められない敷地です。');
@@ -500,6 +519,7 @@ export function explain(o, detail, env) {
     else if (own.length > 1) lead.push(`秋元図に、${said(own)}と、${own.length} 人の名が並べて書いてある屋敷です。`);
     else if (own.length) lead.push(`秋元図に${said(own)}と書いてある屋敷です。`);
     else lead.push('秋元図の家中屋敷（藩士の屋敷）です。主の名は、読めていないか、まだ結べていません。');
+    if (p.who) say(p.who); // 名の知られた人の家（model3d/planners/yukari.py）
     if (guests.length) lead.push(`「同居」と書き添えて、${said(guests)}の名もあります。`);
     if (hp.matched) lead.push(`建物は、${hp.plan_title || '藩士住宅図面'}の間取です。`);
     else if (hp.plan) lead.push('この家の間取図は残っていないので、屋敷の広さが近い家の間取を当てています。');

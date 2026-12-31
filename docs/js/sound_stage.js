@@ -7,7 +7,7 @@ import { WORK, playBell, playClap, playKanabo, playOga, playStep } from './sound
 import { KOE, makeKoe, playSeki } from './sound_koe.js';
 import { LIFE, kaeruGassho, playHibari, playKamo, playKarasu, playNiwatori, playSuzume, playTobi, playUguisu } from './sound_life.js';
 import {
-  TALE, makeAwa, makeFuta, makeFusui, makeGata, makeHikari, makeHono, makeJinari, makeRyu, makeSara, makeUzu, makeYu, playChawan, playFude, playFukihi, playFunazoko, playFunegishi, playFusegane, playFuta, playGobo, playGusoku, playHyu, playIbuki, playIshi, playJuzu, playJyuu,
+  TALE, makeAwa, makeFuta, makeFusui, makeGata, makeHikari, makeHikokiOto, makeHono, makeJinari, makeRyu, makeSara, makeUzu, makeYu, playChawan, playFude, playFukihi, playFunazoko, playFunegishi, playFusegane, playFuta, playGobo, playGusoku, playHyu, playIbuki, playIshi, playJuzu, playJyuu,
   playKachin, playKakeru, playKame, playKameoku, playKami, playKassha, playKatana, playKigoto, playKinu, playKitsune, playKoban, playKodaiko, playKonoha, playKoto, playKuwa, playKuzure, playMizuashi, playMokugyo, playOkeochi, playPochan, playPon, playPotori, playRin, playSao, playSosogu, playSumi, playZabun,
 } from './sound_tales.js';
 import {
@@ -47,7 +47,7 @@ export const TOOLS = {
 /** 鳴り続ける音。make(ctx, 値) が作り、値の level（0〜1）で大きさが変わる。 */
 export const BEDS = {
   kaze: bed(makeKaze, [UNARI, HA, EDA, SUKIMA], 0, 6, 'kaze'), ame: bed(makeRain, AIR.rain, -5, 6, 'ame'), mizu: bed(makeWater, WATER, -5, 6, 'mizu'),
-  hono: bed(makeHono, TALE.hono, -3, 12), jinari: bed(makeJinari, TALE.jinari, 1, 10), gata: bed(makeGata, TALE.gata, -6, 6), fusui: bed(makeFusui, TALE.fusui, -1, 10), hikari: bed(makeHikari, TALE.hikari, -5, 8), awa: bed(makeAwa, TALE.awa, -5, 7), sara: bed(makeSara, TALE.sara, -11, 7), uzu: bed(makeUzu, TALE.uzu, -2, 9),
+  hono: bed(makeHono, TALE.hono, -3, 12), jinari: bed(makeJinari, TALE.jinari, 1, 10), gata: bed(makeGata, TALE.gata, -6, 6), fusui: bed(makeFusui, TALE.fusui, -1, 10), hikoki: bed(makeHikokiOto, TALE.hikoki, -4, 30), hikari: bed(makeHikari, TALE.hikari, -5, 8), awa: bed(makeAwa, TALE.awa, -5, 7), sara: bed(makeSara, TALE.sara, -11, 7), uzu: bed(makeUzu, TALE.uzu, -2, 9),
   ryu: bed(makeRyu, TALE.ryu, -2, 12), futaosu: bed(makeFuta, TALE.futaosu, -3, 6), yu: bed(makeYu, TALE.yu, -4, 5), kaeru: bed((ctx, { level = 0.2, seed = 1, at = null }) => layers(ctx, [{ w: kaeruGassho, gain: (p) => p.level }], { level }, { seed, soft: 0.6, open: 2, at }), [kaeruGassho], -4, 10, 'ikimono'),
   yatai: bed(makeYatai, MATSURI.yatai, -7, 7), ashi: bed(makeAshi, MATSURI.ashi, -6, 7, 'ashi'), maku: bed(makeMaku, MATSURI.maku, -10, 7),
   nigiwai: bed((ctx, v) => makeKoe(ctx, 'nigiwai', v), KOE.nigiwai, -7, 10, 'hito'), // 祭や市の人出。人の声は、この素材だけ。囃子より 6〜9 dB 小さく

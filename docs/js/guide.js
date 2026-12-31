@@ -1,12 +1,15 @@
 // 見どころの一覧（#spots）・名前で探す（#find）・見どころの説明（#guide）の部品。
 // 視点を動かすのは main.js。ここは、一覧と説明を並べ、押されたことを知らせるだけ。
 import { $, el } from './dom.js';
-import { SPOT_GROUPS } from './spots.js';
+import { SPOT_SETS, setOf } from './spots.js';
 import { KINDS, normName } from './labelset.js';
 import { shortText } from './describe.js';
 import { headline } from './headline.js';
-import { t, getLang, SPOT_GROUP_I18N, localizeHeadline, localizeSpot } from './i18n.js';
+import { t, getLang, LABEL_GROUP_I18N, SPOT_GROUP_I18N, localizeHeadline, localizeSpot } from './i18n.js';
 import { localizeKind } from './card_i18n.js';
+
+/** 場面の見られる時（scenes.js の when）→ 文字の鍵。 */
+const WHEN = { yoru: 'whenNight', natsu: 'whenSummer', harunatsu: 'whenSpringSummer' };
 
 /** はじめの説明。丈の低い画面（スマートフォンの横）では、more を出さずに、短い文にする（style.css の .more・.less）。 */
 function introContent() {
@@ -52,22 +55,24 @@ export class Guide {
     Object.assign(this, o);
     this.at = -1; // 開いている見どころの番号（−1 = なし・はじめの説明）
     this.intro = false;
+    this.set = 'place'; // 一覧に並べている組（'place' 場所・'scene' 場面）
+    this._sets();
     this._list();
     this._finder();
     $('guide-close').addEventListener('click', () => {
       this.close();
       this.onClose();
     });
-    $('guide-start').addEventListener('click', () => this._go(0));
-    $('guide-prev').addEventListener('click', () => this._go(this.at - 1));
-    $('guide-next').addEventListener('click', () => this._go(this.at + 1));
+    $('guide-start').addEventListener('click', () => this._go(this._row('place')[0]));
+    $('guide-prev').addEventListener('click', () => this._step(-1));
+    $('guide-next').addEventListener('click', () => this._step(1));
     $('guide-view').addEventListener('click', () => this.spot && this.onView(this.spot));
     $('guide-replay').addEventListener('click', () => this.spot && this.onReplay && this.onReplay(this.spot));
     this._fx = null;
   }
 
   /**
-   * 伝説の演出が、いま出ていない理由（'plain' 'evidence' 'map' 'town' 'far' 'wait'。出ていれば null）。伝説の説明に、その旨を出す。
+   * 伝説の演出や場面の人が、いま出ていない理由（'plain' 'evidence' 'map' 'town' 'far' 'wait'。出ていれば null）。その説明に、その旨を出す。
    */
   setFx(reason) {
     if (this._fx === reason) return;
@@ -79,12 +84,34 @@ export class Guide {
     const box = $('guide-fx');
     const s = this.spot;
     const key = { plain: 'legendFxPlain', evidence: 'legendFxEvidence', map: 'legendFxMap', town: 'legendFxTown', far: 'legendFxFar', wait: 'legendFxWaiting' }[this._fx];
-    box.hidden = !s || !s.legend || !key;
+    box.hidden = !s || !(s.legend || s.scene) || !key;
     box.textContent = box.hidden ? '' : t(key);
   }
 
   get spot() {
     return this.spots[this.at] || null;
+  }
+
+  /** その組（'place' か 'scene'）の見どころを、並べる順に。番号も「前へ」「次へ」も、組の中で数える。 */
+  _row(set) {
+    return this.spots.filter((s) => setOf(s) === set);
+  }
+
+  _step(d) {
+    const row = this.spot ? this._row(setOf(this.spot)) : [];
+    this._go(row[row.indexOf(this.spot) + d]);
+  }
+
+  /** 一覧の上の、場所と場面の切り替え。 */
+  _sets() {
+    for (const { key } of SPOT_SETS) $(`spots-${key}`).addEventListener('click', () => this.show(key));
+  }
+
+  /** 一覧に並べる組を替える。 */
+  show(set) {
+    this.set = set;
+    this._list();
+    this.render();
   }
 
   /** 言語切替時に一覧と現在表示を再描画する。 */
@@ -99,14 +126,20 @@ export class Guide {
     const box = $('spots-list');
     box.replaceChildren();
     this.buttons = new Map();
-    for (const g of SPOT_GROUPS) {
-      const list = this.spots.filter((s) => s.group === g);
+    for (const { key } of SPOT_SETS) {
+      $(`spots-${key}`).setAttribute('aria-pressed', String(key === this.set));
+      $(`spots-${key}-n`).textContent = String(this._row(key).length);
+    }
+    const row = this._row(this.set);
+    for (const g of SPOT_SETS.find((s) => s.key === this.set).groups) {
+      const list = row.filter((s) => s.group === g);
       if (!list.length) continue;
       const ul = el('ul', { class: 'grid' });
       for (const s of list) {
         const loc = localizeSpot(s, lang);
-        const b = el('button', { type: 'button', 'data-spot': s.id, onclick: () => this._go(this.spots.indexOf(s)) },
-          el('span', { class: 'no', 'aria-hidden': 'true' }, String(this.spots.indexOf(s) + 1)), loc.name);
+        const b = el('button', { type: 'button', 'data-spot': s.id, onclick: () => this._go(s) },
+          el('span', { class: 'no', 'aria-hidden': 'true' }, String(row.indexOf(s) + 1)), el('span', { class: 'name' }, loc.name),
+          ...(s.scene?.when ? [el('small', { class: 'when' }, t(WHEN[s.scene.when]))] : []));
         this.buttons.set(s.id, b);
         ul.append(el('li', {}, b));
       }
@@ -115,8 +148,7 @@ export class Guide {
     }
   }
 
-  _go(i) {
-    const s = this.spots[i];
+  _go(s) {
     if (!s) return;
     this.open(s);
     this.onSpot(s);
@@ -126,6 +158,10 @@ export class Guide {
   open(spot) {
     this.at = this.spots.indexOf(spot);
     this.intro = false;
+    if (this.set !== setOf(spot)) {
+      this.set = setOf(spot); // 一覧を開いたとき、いまの見どころの組が並んでいるように
+      this._list();
+    }
     this.render();
     if (this.onShow) this.onShow(this.spot);
   }
@@ -157,29 +193,30 @@ export class Guide {
     }
     if (box.hidden) return;
     const lang = getLang();
+    const row = s ? this._row(setOf(s)) : [], at = row.indexOf(s);
     const key = `${lang}:${s ? s.id : 'intro'}`;
     if (this._shown !== key) {
       // 中身が替わったときだけ書き直す（読み上げの端末が、同じ説明を何度も読まないように）
       this._shown = key;
       const intro = s ? null : introContent();
       const loc = s ? localizeSpot(s, lang) : null;
-      $('guide-no').textContent = s ? `${this.at + 1}／${this.spots.length}` : '';
+      $('guide-no').textContent = s ? `${at + 1}／${row.length}` : '';
       $('guide-name').textContent = s ? loc.name : intro.name;
       $('guide-text').replaceChildren(...(s ? [loc.text] : intro.text));
       $('guide-source').textContent = s ? `${loc.aside ? `${t('cardNameAside')}: ${loc.aside}${getLang() === 'en' ? '.' : '。'} ` : ''}${t('guideSourcePrefix')}${s.source}` : '';
       // 伝説: 「伝説」か「言い伝え」かの別と、演出で足した所
-      const lg = s && s.legend;
-      $('guide-legend').hidden = !lg;
-      $('guide-kind').textContent = lg ? t(lg.kind === '伝説' ? 'legendKindLegend' : lg.kind === '記録' ? 'legendKindRecord' : 'legendKindTale') : '';
+      const lg = s && s.legend, when = s?.scene?.when; // 場面: 見られる季節か夜
+      $('guide-legend').hidden = !lg && !when;
+      $('guide-kind').textContent = lg ? t(lg.kind === '伝説' ? 'legendKindLegend' : lg.kind === '記録' ? 'legendKindRecord' : 'legendKindTale') : when ? t(WHEN[when]) : '';
       this._fxText();
     }
-    $('guide-replay').hidden = !s || !s.legend;
+    $('guide-replay').hidden = !s || !(s.legend || s.scene);
     $('guide-no').hidden = !s;
     $('guide-source').hidden = !s;
     $('guide-start').hidden = !!s || !this.spots.length;
     $('guide-prev').hidden = $('guide-next').hidden = !s;
-    $('guide-prev').disabled = this.at <= 0;
-    $('guide-next').disabled = this.at >= this.spots.length - 1;
+    $('guide-prev').disabled = at <= 0;
+    $('guide-next').disabled = at >= row.length - 1;
     const v = $('guide-view');
     v.hidden = !s || (!walking && !s.walk);
     v.textContent = walking ? t('guideOrbit') : t('guideStand');
@@ -216,7 +253,7 @@ export class Guide {
       if (!q) return [];
       const hit = findNames(rows, q);
       for (const r of hit) {
-        list.append(el('li', {}, el('button', { type: 'button', onclick: () => this.onFind(r.it) }, shortText(shown(r.name), getLang() === 'en' ? 34 : 18), el('small', {}, localizeKind(r.it.kind, r.kind)))));
+        list.append(el('li', {}, el('button', { type: 'button', onclick: () => this.onFind(r.it) }, shortText(shown(r.name), getLang() === 'en' ? 34 : 18), el('small', {}, r.it.kind === 'person' ? LABEL_GROUP_I18N[r.it.group][getLang()] : localizeKind(r.it.kind, r.kind)))));
       }
       if (!hit.length) list.append(el('li', { class: 'none' }, t('findNone')));
       return hit;

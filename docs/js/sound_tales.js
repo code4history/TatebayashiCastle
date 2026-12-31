@@ -600,9 +600,26 @@ const sosogu = some(2, 'sosogu', 2.2, 0.5, 1307, (d, sr, r) => {
 });
 export const playSosogu = once(sosogu, 0.45, 0.05);
 
+/** 後の世の飛行機: 遠くを飛ぶ、昔の発動機の、ぽろぽろという唸り。1 秒に 58 回ほどの爆発が、気筒ごとに少しずつ強さを変え、回りも少しゆれる。 */
+const hikokiWave = wave('hikoki', 5 + 0.6, 0.5, 1201, function* (d, sr, r) {
+  const slow = drift(r, 0.7), K = [1, 0.7, 0.9, 0.78, 0.96, 0.68, 0.86];
+  for (let i = 0, t = 0.005; t < d.length / sr - 0.04; i++) {
+    ring(d, sr, t, [[104, 1, 0.013], [208, 0.75, 0.01], [430, 0.4, 0.005], [880, 0.14, 0.003]], K[i % 7], 0.0008);
+    t += (1 / 58) * (1 + 0.07 * (slow(t) - 0.5));
+    if (i % 40 === 39) yield;
+  }
+  filter(d, sr, 'highpass', 60, 0.7); // 1 発ずつの音の、上への片寄りを取る
+  const b = noise(d.length / sr, sr, r), puff = drift(r, 12);
+  filter(b, sr, 'bandpass', 520, 0.5);
+  sway(b, sr, (t) => 0.2 + 0.5 * puff(t));
+  add(d, b, sr, 0, 0.12);
+  return even(seam(d, sr, 0.6), 0.16);
+});
+export const makeHikokiOto = steady(hikokiWave, 1, { soft: 0.9, open: 1.4 });
+
 /** 前もって作っておく波形。 */
 export const TALE = {
   hono: [honoWave], fukihi, kuzure, jyuu, kakeru, okeochi, kigoto, jinari: [jinariWave], gata: [gataWave], kassha, fusui: [fusuiWave], kuwa, hikari: [hikariWave], rin, kinu,
   zabun, mizuashi, katana, gusoku, awa: [awaWave], sara: [saraWave], koto, kodaiko, pochan, funazoko, funegishi, sao, uzu: [uzuWave], gobo, ryu: [ryuWave], ibuki, juzu, futaosu: [futaWave], futa, kame, kitsune,
-  mokugyo, fusegane, konoha, pon, fude, sumi, kami, kachin, kameoku, koban, ishi, hyu, potori, yu: [yuWave], chawan, sosogu,
+  hikoki: [hikokiWave], mokugyo, fusegane, konoha, pon, fude, sumi, kami, kachin, kameoku, koban, ishi, hyu, potori, yu: [yuWave], chawan, sosogu,
 };

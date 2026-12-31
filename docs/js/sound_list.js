@@ -21,6 +21,10 @@ import {
 import { ashiOku } from './sound_crowd.js';
 import { makeKoe, playSeki } from './sound_koe.js';
 import { playShigusa } from './sound_shigusa.js';
+import { playBuke } from './sound_buke.js';
+import { makeMatsukaze, makeTakeyabu, playShiro } from './sound_shiro.js';
+import { playFusegane, playKoto, playKuwa, playMokugyo, playSao } from './sound_tales.js';
+import { okyoOf, sanpaiOf, umayaOf } from './sound_sync.js';
 
 const FAR = (hi, at) => ['far', '遠さ（m）', 0, hi, at];
 /** 人の声の 1 行。 */
@@ -62,11 +66,21 @@ const walk = (ground, shoe, step = 0.53) => again((r, n, v) => ({
   play: (ctx, out, t) => playStep(ctx, out, t + 0.012 * (r() - 0.5), { ground, shoe, side: n % 2, seed: r() * 1e6, gain: 1.1 }),
   wait: step / (v.pace ?? 1),
 }));
-/** しぐさの音の 1 行。parts = [[音の名, 何秒あとか, 大きさ], …]（n 度めの分）・wait = 次までの秒。 */
-const deed = (no, id, name, say, wait, parts, far = 2, sec = 8, trim = 0) => ({
-  no, id, trim, group: 'しぐさ', name, say, knobs: [FAR(60, far)], sec,
-  start: again((r, n) => ({ play: (ctx, out, t) => parts(n).map(([kind, later = 0, gain = 1]) => playShigusa(kind)(ctx, out, t + later, { seed: r() * 1e6, gain })), wait: typeof wait === 'function' ? wait(n) : wait })),
+/** しぐさの音の 1 行。parts = [[音の名, 何秒あとか, 大きさ, ほかの値], …]（n 度めの分）・wait = 次までの秒・play = 音の名から、鳴らす物を選ぶ。 */
+const deed = (no, id, name, say, wait, parts, far = 2, sec = 8, trim = 0, play = playShigusa, group = 'しぐさ') => ({
+  no, id, trim, group, name, say, knobs: [FAR(60, far)], sec,
+  start: again((r, n) => ({ play: (ctx, out, t) => parts(n).map(([kind, later = 0, gain = 1, more]) => play(kind)(ctx, out, t + later, { seed: r() * 1e6, gain, ...more })), wait: typeof wait === 'function' ? wait(n) : wait })),
 });
+/** 武家の屋敷の音の 1 行。 */
+const buke = (no, id, name, say, wait, parts, far = 2, sec = 8, trim = 0) => deed(no, id, name, say, wait, parts, far, sec, trim, (kind) => ({ koto: playKoto, kuwa: playKuwa })[kind] || playBuke(kind), '武家の屋敷');
+/** 城内の音の 1 行。音の名は、城内の音（sound_shiro.js）のほか、前からある部品も使う。 */
+const OTHER = { te: (ctx, out, t, v) => playClap(ctx, out, t, v)[0], bou: playShigusa('kui'), sao: playSao, mokugyo: playMokugyo, fusegane: playFusegane, hanaiki: playSnort };
+const PLAY = (kind) => OTHER[kind] || playShiro(kind);
+const shiro = (no, id, name, say, wait, parts, far = 2, sec = 8, trim = 0, group = '城の仕事') => deed(no, id, name, say, wait, parts, far, sec, trim, PLAY, group);
+/** 時の太鼓を打つ時刻（はじめの 1 打ちからの秒。people_shiro_goten_taiko.js の UTSU と同じ。違えば、試験が知らせる）。 */
+export const TOKI = [0, 1.3, 2.6, 7.2, 11.4, 15.4, 19.2];
+/** 琴の節（弦の番号）。この仕事で並べた物で、決まった曲の節ではない。 */
+const SARAI = [1, 4, 6, 5, 4, null, 3, 1, 2, null, 4, 3, 1, null, 0, null];
 /** 馬の歩み。 */
 const horse = (gait, ground = 'tsuchi', noise = 0.5) => again((r, n, v) => {
   const g = GAITS[gait], i = n % g.beats.length, [u, hind] = g.beats[i], next = i + 1 < g.beats.length ? g.beats[i + 1][0] : 1;
@@ -178,6 +192,62 @@ export const LIST = [
   deed(119, 'kogatana', '小刀', '木を、薄く削る', 1.15, () => [['kogatana']], 1, 8, 4.5),
   deed(120, 'ai', '藍がめ', '布を引き上げ、しずくが落ちる', 2.7, () => [['ai']], 1.5),
   deed(121, 'shakujo', '錫杖', '突くたびに、環が鳴る', 1.9, () => [['shakujo']], 3, 8, -1),
+  buke(122, 'shinai', '竹刀', '面や胴を打つ。割った竹が、ぱしっと鳴る', (n) => [0.9, 1.6, 0.5, 2.1][n % 4], (n) => [['shinai', 0, n % 4 === 2 ? 0.7 : 1]], 4, 8, 4.5),
+  buke(123, 'bokuto', '木刀の組太刀', '堅い樫の棒どうしが当たる', (n) => [1.4, 0.7, 2.4][n % 3], () => [['bokuto']], 4, 8, 5),
+  buke(124, 'suburi', '素振り', '木刀が、風を切る', 1.6, () => [['suburi']], 1.5, 8, 7),
+  buke(125, 'yumi', '弓', '弦が鳴り、矢が巻藁に刺さる。2 度に 1 度は、離れた的を射抜く', 5.2, (n) => (n % 2 ? [['tsuru'], ['mato', 0.55, 0.45]] : [['tsuru'], ['ya', 0.05]]), 3, 12),
+  buke(126, 'makiwari', '薪割り', '斧が入り、割れて、倒れる', 3.8, () => [['maki']], 4, 12, 4.5),
+  buke(127, 'itoguruma', '糸車', '輪が回り、つむが細くうなる', 1.24, () => [['ito']], 1.5, 8, 5.5),
+  buke(128, 'tsurube', '釣瓶', '井戸の底で水をくみ、縄をたぐって上げる', 8.5, () => [['tsurube'], ...[1.7, 2.6, 3.5, 4.4, 5.3].map((t, i) => ['taguru', t, 1 - 0.08 * i])], 2, 17),
+  buke(129, 'go', '碁石', '考えて、ぱちりと打つ', (n) => [3.4, 5.1, 2.6][n % 3], () => [['go']], 1.5, 12, 3),
+  buke(130, 'koto-sarai', '琴のおさらい', '座敷から、もれてくる', 0.62, (n) => (SARAI[n % 16] == null ? [] : [['koto', 0, n % 4 ? 0.8 : 1, { n: SARAI[n % 16] }]]), 3, 12, 6),
+  buke(131, 'kuwa', '鍬', '畑の土を起こす', 1.7, () => [['kuwa']], 3, 8, 3.5),
+  buke(135, 'hyoshi', '狂言の足拍子', '座敷の床を、とんと踏む', (n) => [0.9, 0.9, 0.45, 2.4][n % 4], (n) => [['hyoshi', 0, n % 4 === 2 ? 1 : 0.8]], 3, 9, 3),
+  buke(137, 'ogi', '扇を閉じる', '骨が重なって、ぱちんと止まる', 2.4, () => [['ogi']], 1.5, 8, 4),
+  buke(138, 'tsue', '字突き棒', '竹の棒の先で、読む字を、とんと突く', 0.98, () => [['tsue']], 1.5, 8, 6),
+  buke(139, 'monohoshi', '濡れた布を振りさばく', '竿に掛ける前に、ひと振り', 2.6, () => [['pata']], 2.5, 9, 3),
+  buke(140, 'hake', '糊の刷毛', '張った反物の上を、ひと筋ずつ', 1.15, () => [['hake']], 1.5, 8, 6),
+  buke(141, 'natsumi', '菜を摘む', '茎を指で折る', (n) => [1.3, 1.3, 1.3, 3.2][n % 4], () => [['tsumi']], 1, 9, 6),
+  // ---- 城の仕事（鉄炮・扶持米の渡し・塩硝・堀ざらい・松と竹・草刈り・塀）
+  { no: 142, id: 'teppo', trim: 4, group: '城の仕事', name: '鉄炮', say: '黒色火薬の、低く太い一発。土居と塀から、こだまが返る', start: again((r) => ({ play: (ctx, out, t) => playShiro('teppo')(ctx, out, t, { seed: r() * 1e6 }), wait: pick(r, 5.5, 7) }), { near: 30 }), knobs: [FAR(500, 40)], sec: 14 },
+  shiro(143, 'karuka', '槊杖', '筒の中の玉薬を、3 度突き固める', (n) => (n % 3 === 2 ? 3 : 1.05), () => [['karuka']], 2, 9, 5),
+  shiro(144, 'masu', '枡と斗掻き', '枡を米に差し、斗掻きで 2 度掻き、箱の縁に当てて、袋へあける', 12, () => [['masu'], ['tokaki', 2.9], ['tokaki', 4.3], ['masukotsu', 6.2], ['komesara', 9.1]], 2, 14, 0),
+  shiro(145, 'tawara', '俵と縄', '四斗俵を下ろし、縄を締める', 6, () => [['tawara'], ['nawashime', 2.2], ['nawashime', 3.3, 0.8]], 3, 12, 2),
+  shiro(146, 'usu', '石臼', '塩硝を、2 人が半拍ずれて搗く。12 打ちで、ひと息', (n) => (n % 24 === 23 ? 5 : 0.75), (n) => [['usu', 0, n % 2 ? 0.9 : 1]], 4, 12, 5),
+  shiro(147, 'furui', 'ふるい', '搗いた粉を、ふるう', (n) => (n % 10 === 9 ? 2.4 : 0.417), () => [['furui']], 1.5, 8, 4),
+  shiro(148, 'horizarai', '堀ざらい', '鋤簾を水に入れ、泥を舟へあける。棹を突き直す', 10, (n) => [['jorenzabu'], ['dorobota', 6.4], ...(n % 2 ? [['sao', 3.4]] : [])], 3, 14, 0),
+  shiro(149, 'matsu-teire', '松の手入れ', '鋏で小枝を切り、枝が落ちる', 7, () => [...[0, 1, 2, 3, 4, 5].map((i) => ['hasami', 0.7 * i]), ['edaochi', 4.75]], 3, 14, 2),
+  shiro(150, 'takekiri', '竹を挽いて倒す', '鋸で根もとを挽き、押すと、葉を鳴らして倒れる', 11.5, () => [...Array.from({ length: 10 }, (_, i) => ['takebiki', 0.588 * i]), ['taketaore', 6.5]], 4, 13, 3.5),
+  shiro(151, 'kama', '鎌', '土居の草を、ひと握りずつ刈る', 2, () => [['kama']], 2, 8, 2.5),
+  shiro(152, 'kawara', '瓦をたたく', '塀の屋根の瓦を、土になじませる', (n) => (n % 4 === 3 ? 3 : 0.63), () => [['kawara']], 3, 9, 4),
+  // ---- 御殿と登城
+  { no: 153, id: 'odaiko', trim: 3.5, group: '御殿と登城', name: '時の太鼓', say: '太鼓櫓で、捨て太鼓を 3 つ、そのあと時の数を 4 つ', once: at((ctx, out, t) => TOKI.map((u, i) => playShiro('odaiko')(ctx, out, t + u, { gain: i < 3 ? 0.62 : 1, seed: 7 + i })), 40), knobs: [FAR(900, 60)], sec: 23 },
+  shiro(154, 'soroban', '算盤', '読み上げに合わせて、珠をはじく。終わりに、ご破算', (n) => (n % 37 === 36 ? 2.6 : 0.3625), (n) => (n % 37 === 36 ? [['gohasan', 1.2]] : [['tama']]), 1.5, 17, 0, '御殿と登城'),
+  shiro(155, 'kami-toji', '紙をそろえて綴じる', '束を机でそろえ、こよりを通す', 7, () => [['kamisoroe'], ['kamisoroe', 1.24], ['kamitoji', 3.5], ['kamitoji', 5]], 1, 9, 5, '御殿と登城'),
+  shiro(156, 'susuru', '茶をすする', '三口で飲む', (n) => (n % 3 === 2 ? 5 : 2.2), () => [['susuru']], 1, 10, 2.5, '御殿と登城'),
+  shiro(157, 'zokin', '雑巾がけ', '手桶ですすいで絞り、縁の板を拭いて駈ける', 10, () => [['zokinsusugi'], ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ['zokinfuki', 3.6 + 0.56 * i])], 1.5, 12, 3, '御殿と登城'),
+  shiro(158, 'kiseru', 'きせる', '雁首を、灰吹の縁に打つ', 4, () => [['kiseru'], ['kiseru', 0.35, 0.8]], 1.5, 9, 6, '御殿と登城'),
+  shiro(159, 'zori-hataki', '草履の砂をはたく', '脱いだ草履を、2 度打ち合わせる', 4, () => [['zorihataki'], ['zorihataki', 0.45]], 2, 9, 4, '御殿と登城'),
+  shiro(160, 'koi', '盤台の鯉', '台所へ納めに来た鯉が、跳ねる', 6, () => [['koi']], 2, 13, 0, '御殿と登城'),
+  shiro(161, 'hifuki', '火吹き竹', '竈の火を吹く。炎が立って、薪がはぜる', (n) => (n % 3 === 2 ? 6 : 2.3), () => [['hifuki']], 1.5, 12, 0, '御殿と登城'),
+  shiro(162, 'hitai', '額を打つ', '忘れ物に気づいて、ぴしゃり', 3, () => [['hitai']], 1.5, 8, 5, '御殿と登城'),
+  shiro(163, 'wara', '藁仕事', '槌で打ってやわらげ、手のひらでなう', (n) => (n % 8 < 4 ? 0.9 : 1.3), (n) => [[n % 8 < 4 ? 'warauchi' : 'warasuri']], 1.5, 10, 4, '御殿と登城'),
+  shiro(164, 'jomae', '蔵の錠', '見廻りが、棒を突いて止まり、錠を引いて確かめる', 7, () => [['bou'], ['jomae', 3.2]], 3, 9, 3.5, '御殿と登城'),
+  shiro(165, 'hachiman', '柏手と大幣', '八幡宮で、手を 2 つ打つ。社人が、大幣を振る', 12, () => [['te'], ['te', 0.7], ...[0, 1, 2, 3, 4].map((i) => ['onusa', 4.9 + 0.9 * i])], 3, 13, 1.5, '御殿と登城'),
+  { no: 166, id: 'hashi-kishimi', trim: 3, group: '御殿と登城', name: '橋板のきしみ', say: '登城の列が、板の橋を渡る', start: again((r, n) => ({ play: (ctx, out, t) => [playStep(ctx, out, t, { ground: 'hashi', shoe: n % 3 ? 'zori' : 'waraji', side: n % 2, seed: r() * 1e6 }), ...(r() < 0.3 ? [playShiro('hashikishimi')(ctx, out, t + 0.03, { seed: r() * 1e6 })] : [])], wait: 0.27 })), knobs: [FAR(60, 3)], sec: 9 },
+  // ---- 場所の音（近くにいるとき、間をおいて鳴る）
+  { no: 167, id: 'takeyabu', trim: -9.5, group: '場所の音', name: '竹やぶ', say: '葉がさらさら鳴り、風が渡ると、幹どうしが当たる', start: (ctx, out, v) => {
+    const leaf = makeTakeyabu(ctx, { level: v.level }), now = { ...v }, knock = stream(ctx, 23, (r) => ({ play: now.level > 0.2 ? (c, o, t) => playShiro(r() < 0.74 ? 'takekon' : 'takekii')(c, o, t, { gain: pick(r, 0.5, 1), seed: r() * 1e6 }) : null, wait: pick(r, 5, 16) / (0.4 + 1.6 * now.level) }), { start: 1.5 });
+    leaf.node.connect(out);
+    knock.node.connect(out);
+    return { set(x) { Object.assign(now, x); leaf.set({ level: now.level }); }, fill: knock.fill, stop() { leaf.stop(); knock.stop(); } };
+  }, knobs: [['level', '風の強さ', 0, 1, 0.55]], sec: 16 },
+  { no: 168, id: 'matsukaze', trim: -9, group: '場所の音', name: '松風', say: '針の葉が風を切る、高く細い音', start: steady((ctx, v) => makeMatsukaze(ctx, { level: v.level })), knobs: [['level', '風の強さ', 0, 1, 0.6]], sec: 14 },
+  { no: 169, id: 'umaya', trim: 4, group: '場所の音', name: '御厩の馬', say: '鼻息・床板を踏み替える音・藁を食む音・ときどき、低いいななき', start: again((r, n, v) => { const rows = umayaOf(v.night > 0.5, r(), r()); return { play: (ctx, out, t) => rows.map(([name, after, gain]) => PLAY(name)(ctx, out, t + after, { gain, seed: r() * 1e6 })), wait: v.night > 0.5 ? pick(r, 5, 11) : pick(r, 2.6, 5.5) }; }), knobs: [FAR(60, 3), ['night', '夜', 0, 1, 0]], sec: 20 },
+  shiro(170, 'saisen', '賽銭と鰐口', '寺の堂に参る人', 6, () => sanpaiOf(true), 3, 9, 2, '場所の音'),
+  shiro(171, 'yashiro-suzu', '社の鈴と柏手', '賽銭を入れ、鈴を鳴らして、手を 2 つ打つ', 9, () => sanpaiOf(false), 3, 10, 2, '場所の音'),
+  { no: 172, id: 'okyo', trim: 13, group: '場所の音', name: '木魚と鉦', say: '朝と夕方の、寺の堂のお勤め。声は入れない', once: at((ctx, out, t) => okyoOf(24, 0.5).map(([name, after, gain]) => PLAY(name)(ctx, out, t + after, { gain, seed: 3 })), 5), knobs: [FAR(120, 8)], sec: 30 },
+  { no: 173, id: 'funatsuki', trim: 7, group: '場所の音', name: '水門と舟着き', say: '岸に当たる小さな波・舫い縄のきしみ・舟どうしが軽く当たる', start: again((r) => ({ play: (ctx, out, t) => { const u = r(); return PLAY(u < 0.62 ? 'kishinami' : u < 0.84 ? 'moyai' : 'funeatari')(ctx, out, t, { gain: pick(r, 0.6, 1), seed: r() * 1e6 }); }, wait: pick(r, 1.2, 3.4) })), knobs: [FAR(60, 4)], sec: 16 },
   // ---- 年の暮れと正月・夕立
   { no: 69, id: 'hanetsuki', trim: 9, group: '年の暮れと正月・夕立', name: '羽根つき', say: '板に、むくろじの実が当たる', start: again((r, n) => ({ play: (ctx, out, t) => playHane(ctx, out, t, { side: n % 2, seed: r() * 1e6 }), wait: pick(r, 0.86, 1.12) })), knobs: [FAR(80, 4)], sec: 8 },
   { no: 70, id: 'tako', trim: -2, group: '年の暮れと正月・夕立', name: '凧のうなり', say: '弓のひもが、風でぶーんと鳴る', start: steady((ctx, v) => makeKite(ctx, { level: v.level })), knobs: [['level', '風の強さ', 0, 1, 0.65]], sec: 10 },
@@ -274,6 +344,12 @@ LIST.push(
   kumi(87, 'kumi-kure', '年の暮れ', '餅つきと、市の人出', scene([
     ['mochi-teuchi', { far: 7 }, 1, -0.3], ['koe-nigiwai', { level: 0.8 }, 0.65], ['koe-onna', { level: 0.6 }, 0.4, -0.5], ['koe-kodomo', { level: 0.6 }, 0.4, 0.5], ['hanetsuki', { far: 12 }, 0.9, 0.6], ['kaze-fuyu', { level: 0.6 }, 0.6], ['tako', { level: 0.6 }, 0.1, 0.3],
   ], street(4))),
+  kumi(132, 'kumi-buke', '武家の屋敷の昼', '竹刀と薪割り。座敷から、琴のおさらいがもれてくる', scene([
+    ['kaze-haru', { level: 0.9 }, 0.5], ['shinai', { far: 22 }, 0.9, -0.5], ['makiwari', { far: 14 }, 0.8, 0.6], ['koto-sarai', { far: 16 }, 0.9, 0.2], ['tsurube', { far: 9 }, 0.8, -0.2], ['uguisu', { far: 30, every: [9, 14], now: 1 }, 0.9], ['suzume', { far: 14, every: [7, 12] }, 0.8],
+  ]), 24, 3),
+  kumi(174, 'kumi-shiro', '城内の昼', '勘定所の算盤と、塩硝の石臼。遠くの稽古場で、鉄炮が鳴る', scene([
+    ['kaze-haru', { level: 0.8 }, 0.45], ['matsukaze', { level: 0.45 }, 0.5, 0.4], ['soroban', { far: 7 }, 0.9, -0.5], ['usu', { far: 26 }, 0.9, 0.6], ['teppo', { far: 190 }, 1, -0.3], ['umaya', { far: 30 }, 0.9, 0.7], ['uguisu', { far: 40, every: [10, 16], now: 1 }, 0.8], ['suzume', { far: 14, every: [7, 12] }, 0.7],
+  ]), 24, 2.5),
   kumi(88, 'kumi-yoru', '冬の夜回り', '拍子木と、遠吠え', scene([
     ['kaze-fuyu', { level: 0.6 }, 0.6], ['hyoshigi', { far: 40, every: [7, 10], now: 1 }, 1], ['inu', { far: 220, every: [14, 26] }, 1], ['ashi-tsuchi-geta', { pace: 0.8 }, 0.35, 0.3], ['kane', { far: 420, every: [30, 45] }, 1],
   ]), 20, 3),

@@ -53,6 +53,7 @@ export class Labels {
     this.maxShown = MAX_SHOWN; // 同時に出す数の上限（AR の画面は、少なくする）
     this.scale = 1; // 出しはじめる距離に掛ける倍率（歩くときは小さくする）
     this.mute = false; // 名札を、いっとき出さない（伝説のカメラワークのあいだ）
+    this.reach = Infinity; // これより遠い物の名札を出さない（m。場面を見ているあいだ）
     this.viewDist = null; // 見ている点までの距離（m。歩くときは 0）。近くを見ているときに、地平線のあたりの遠い名を出さない
     this.topOf = null; // 物の番号 → 物のいちばん高い所の高さ（m）。あれば、屋根の上に名札を立てる
     this.formatText = null; // 名札の表示文字列を言語等に合わせて変換する関数（省略時は it.text）
@@ -187,7 +188,7 @@ export class Labels {
         const slack = this._was.has(it) ? 1.12 : 1;
         if (!picked && it.group === 'house' && this.viewDist !== null && this.viewDist > CLOSE_VIEW_M) continue;
         const far = Math.min(it.far * this.scale, this._horizon(it)) * slack;
-        if (!picked && (dist > far || dist * slack < (it.near || 0) * this.scale)) continue;
+        if (!picked && (dist > Math.min(far, this.reach) || dist * slack < (it.near || 0) * this.scale)) continue;
       } else if (Math.hypot(it.x - focus.x, it.y - focus.y) > range) continue;
       v.set(it.x, this._height(it), -it.y).project(cam);
       if (v.z < -1 || v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) continue;
@@ -199,9 +200,12 @@ export class Labels {
     const hero = this._heroBox(width, height);
     const placed = [];
     const places = new Map(); // 同じ名の印 → 置いた所
+    const here = new Set(cand.map((c) => c.it));
     for (const c of cand) {
       if (placed.length >= this.maxShown) break;
       const look = LOOKS[c.it.look] || LOOKS.plain;
+      c.stacked = !!c.it.pair && here.has(c.it.pair); // 江戸期の名は、同じ屋敷の明治初めの名（か、施設の名）が出ているとき、その 1 段上に積む
+      if (c.stacked) c.sy -= (LOOKS[c.it.pair.look] || LOOKS.plain).h + 2;
       const w = this._width(c.it);
       const box = look.center
         ? { x0: c.sx - w / 2, x1: c.sx + w / 2, y0: c.sy - look.h / 2, y1: c.sy + look.h / 2 }
@@ -242,6 +246,7 @@ export class Labels {
       el.dataset.group = p.it.group || p.it.category || '';
       el.dataset.unsure = p.it.unsure ? '1' : '0';
       el.dataset.picked = p.it === this.selected ? '1' : '0';
+      el.dataset.stacked = p.stacked ? '1' : '0';
       el.hidden = false;
       const center = (LOOKS[look] || LOOKS.plain).center;
       el.style.transform = `translate(${Math.round(p.sx)}px, ${Math.round(p.sy)}px) translate(-50%, ${center ? '-50%' : 'calc(-100% - 6px)'})`;

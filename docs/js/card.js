@@ -12,7 +12,7 @@ import { localizeFactLabel, localizeFactValue, localizeKind, localizeKindTitle, 
 /** 地面の材料の名前 → 言葉（物として分かれていない地面をたたいたときに出す）。 */
 const GROUND_NAMES = {
   ground_soil: '地面', ground_grass: '草地', rampart_grass: '土居（草）', road_soil: '道', plaza_soil: '広い空き地',
-  moat_bed: '堀・沼の底', block_town: '町家の街区', block_jisha: '寺社の土地', block_goyochi: '御用地（藩の土地）', block_plain: '街区の地面', water: '水面', field_soil: '畑', paddy_soil: '田',
+  moat_bed: '堀・沼の底', block_town: '町家の街区', block_jisha: '寺社の土地', block_goyochi: '御用地（藩の土地）', block_plain: '街区の地面', shirasu: '白洲', water: '水面', field_soil: '畑', paddy_soil: '田',
 };
 
 const swatch = (color) => el('span', { class: 'sw', style: `background: rgb(${color.join(',')})` });
@@ -133,7 +133,7 @@ export function cardOf(sel, env) {
     const note = sel.row.type === 'lot.machiya' && frontageNote(env.detail);
     const e = explain(sel.row, env.detail || {}, env);
     const item = sel.item || null;
-    const fromItem = !!(item && (item.near > 0 || (!sel.row.name && item.readings && item.readings.length)));
+    const fromItem = !!(item && (item.near > 0 || item.kind === 'person' || (!sel.row.name && item.readings && item.readings.length)));
     const rawTitle = fromItem ? modern(item.full) : modern(e.title);
     const head = withLabelAside(localizeHeadline(rawTitle, lang), fromItem ? item.text : '', lang);
     const title = localizeKindTitle(head.title);

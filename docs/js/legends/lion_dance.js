@@ -26,14 +26,16 @@ export function buildShishiTroupe({ variant = 0, count = 8, id0 = 111, seed = 1,
   const men = Array.from({ length: count }, (_, i) => {
     const f = rigFigure({ role, id: id0 + i, seed: i % 6, detail: i === 0 });
     f.group.userData.label = i === 0 ? '先頭' : `担ぎ手${i + 1}`;
-    // 頭頂の頂点番号を 1 度だけ控えておき、毎こま O(1) で正確な頭頂高さを得る（全頂点走査を避ける）
-    const pos = f.base.attributes.position;
-    let topIdx = 0, topY = -Infinity;
-    for (let k = 0; k < pos.count; k++) {
-      const y = pos.getY(k);
-      if (y > topY) { topY = y; topIdx = k; }
-    }
-    f.userData = { topIdx };
+    if (i) f.group.userData.covered = '獅子の幕の中'; // 頭は幕に隠れるので、粗い形でよい
+    // 頭のてっぺんになりうる点（髷・頭のてっぺん・後ろ頭）の番号を、1 度だけ控えておく（毎こま、全部の頂点を見ない）。うつむくと、後ろ頭がいちばん高くなる
+    const pos = f.base.attributes.position, parts = f.base.userData.parts, n = parts.findIndex((q) => q.name === 'head');
+    const tops = [0, 20, 40, 60, 80].map((deg) => {
+      const s = Math.sin((deg * Math.PI) / 180), k = Math.cos((deg * Math.PI) / 180);
+      let best = -Infinity, at = 0;
+      for (let q = parts[n].start / 3; q < (parts[n + 1]?.start ?? pos.count * 3) / 3; q++) { const v = k * pos.getY(q) - s * pos.getZ(q); if (v > best) (best = v), (at = q); }
+      return at;
+    });
+    f.userData = { tops: [...new Set(tops)] };
     return f;
   });
   const worn = wearLionHead(men[0], { variant });
@@ -42,8 +44,13 @@ export function buildShishiTroupe({ variant = 0, count = 8, id0 = 111, seed = 1,
   cloth.mesh.userData.touch = false;
   group.add(...men.map((m) => m.group), cloth.mesh);
 
-  const v3 = new THREE.Vector3();
+  const v3 = new THREE.Vector3(), crown = new THREE.Vector3();
   const ridge = [];
+  /** いまの姿の、頭のてっぺん（その人の局所の点）。 */
+  const topOf = (f) => {
+    const P = f.mesh.geometry.attributes.position;
+    return crown.fromBufferAttribute(P, f.userData.tops.reduce((a, b) => (P.getY(b) > P.getY(a) ? b : a)));
+  };
 
   /**
    * 毎こま更新。
@@ -89,9 +96,13 @@ export function buildShishiTroupe({ variant = 0, count = 8, id0 = 111, seed = 1,
         worn.update(lionPose);
         f.set({ ...poseBase, hands: f.grab(worn.lion) });
       } else {
-        // 後ろの人: 両手を頭の前上（幕の内側）へ上げて幕を支える。しゃがみ・玉突きでも頭や布から突き出ない高さに収める
+        // 後ろの人: 両手を頭の前上（幕の内側）へ上げて幕を支える。しゃがんだときは、先に体だけを曲げて、手を、頭のてっぺんより下に収める（幕を突き破らない）
         const depth = p.depth ?? 0;
-        const lift = Math.max(0.72, (p.handLift ?? 1.46) - stoop * 0.24 - drop * 0.85 - depth * 0.42);
+        let lift = Math.max(0.72, (p.handLift ?? 1.46) - stoop * 0.24 - drop * 0.85 - depth * 0.42);
+        if (depth > 0.05) {
+          f.set(poseBase);
+          lift = Math.min(lift, topOf(f).y - 0.12);
+        }
         const fwd = (p.handFwd ?? 0.15) + stoop * 0.14 + depth * 0.14;
         const spread = p.handSpread ?? 0.20;
         f.set({
@@ -112,20 +123,13 @@ export function buildShishiTroupe({ variant = 0, count = 8, id0 = 111, seed = 1,
       worn.rim.getWorldPosition(v3);
       ridge.push({ x: v3.x, y: v3.y + 0.02, z: v3.z, ground: c.groundAt(v3.x, -v3.z) });
       for (let i = 1; i < shown; i++) {
-        const p = poses[i];
-        const f = men[i];
-        const m = f.group;
-        const headTop = f.mesh.geometry.attributes.position.getY(f.userData.topIdx);
-        const stoop = p.stoop ?? 0.24;
-        const depth = p.depth ?? 0;
-        // 実際の頭頂より常に 7 cm 上に背筋を張るので、玉突きでもばったりしゃがんでも頭・髷・手が幕を突き破らない
-        const topY = headTop + 0.07;
-        const zOff = 0.12 + stoop * 0.18 + depth * 0.16;
-        v3.set(0, topY, zOff).applyMatrix4(m.matrixWorld);
+        // いまの頭のてっぺんの、真上 10 cm に背筋を張る。前かがみで走っても、ばったりしゃがんでも、頭と髷が幕を突き破らない
+        topOf(men[i]).applyMatrix4(men[i].group.matrixWorld);
+        v3.copy(crown).y += 0.1;
         ridge.push({ x: v3.x, y: v3.y, z: v3.z, ground: c.groundAt(v3.x, -v3.z) });
       }
       const last = men[shown - 1];
-      const lastTop = last.mesh.geometry.attributes.position.getY(last.userData.topIdx);
+      const lastTop = topOf(last).y;
       const tailY = Math.max(0.75, lastTop - 0.34);
       v3.set(tailSway, tailY, -tailLen).applyMatrix4(last.group.matrixWorld);
       ridge.push({ x: v3.x, y: v3.y, z: v3.z, ground: c.groundAt(v3.x, -v3.z) });

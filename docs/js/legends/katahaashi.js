@@ -217,7 +217,7 @@ function build() {
     return f;
   };
   const withKatana = (f) => { const k = makeKatana(); k.userData.touch = true; f.group.add(k); return k; };
-  const A = PAIRS.map((_, i) => armed(51 + i * 3, [2, 0, 3, 5, 1][i], 'attacker', i < 2, `攻め手${i + 1}`));
+  const A = PAIRS.map((_, i) => armed(51 + i * 3, [2, 0, 3, 5, 1][i], 'attacker', i < 3, `攻め手${i + 1}`));
   const D = PAIRS.map((_, i) => armed(41 + i, [0, 3, 2, 5, 1][i], 'defender', i === 0, `城兵${i + 1}`));
   const F = FRESH.map((_, i) => armed(71 + i, [4, 1, 3][i], 'attacker', false, `新手${i + 1}`));
   const flags = [...A, ...F].map((f, i) => wearSashimono(f, { color: i % 2 ? 0x7d2a1e : 0x8c3423, mark: '' }));

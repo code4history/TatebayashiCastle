@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { HeightIndex } from './heightindex.js';
 import { loadModel } from './model.js';
+import { judge } from './swap.js';
 import { loadPolicy, selectTiles, tilesToDrop } from './tileselect.js';
 
 /** 上を歩ける組（地面・道の面・水面）。ほかに、種類が bridge で始まる物（橋）の上も歩ける。 */
@@ -252,7 +253,9 @@ export class World {
       this._scanTops(model);
       const b = row.bounds;
       const heights = this._heights(model, [b[0] - 0.5, -b[3] - 0.5, b[2] + 0.5, -b[1] + 0.5], 4);
-      this.tiles.set(name, { name, row, model, heights });
+      const t = { name, row, model, heights, fine: new Uint8Array(model.spots.length).fill(2) }; // 2 は、まだ決めていない
+      this.tiles.set(name, t);
+      this._swap(t);
       this.group.add(model.root);
       this._setMask(row, 255);
       this.version++;
@@ -263,6 +266,33 @@ export class World {
     } finally {
       if (this.loading.get(name) === mark) this.loading.delete(name);
       this.onChange();
+    }
+  }
+
+  /**
+   * 目の所を伝える（毎こま呼んでよい）。木と石は、近くだけ細かい形で描く。
+   * @param {number[]} eye 目 [東, 北, 上]
+   * @param {number} k 替える距離の倍率
+   */
+  look(eye, k) {
+    const e = this._eye;
+    if (e && e.k === k && Math.hypot(e.at[0] - eye[0], e.at[1] - eye[1], e.at[2] - eye[2]) < 1.5) return;
+    this._eye = { at: [...eye], k };
+    for (const t of this.tiles.values()) this._swap(t);
+  }
+
+  /** 近さの変わった木と石のある束だけ、描く番号の並びを組み直す。 */
+  _swap(t) {
+    if (!t.fine.length) return;
+    const { at = [0, 0, 0], k = Infinity } = this._eye || {}; // 目の所が分からないうちは、全部を細かく
+    const changed = judge(t.model.spots, t.fine, at, t.row.content_bounds ? t.row.content_bounds[2] : at[2], k);
+    if (!changed) return;
+    for (const m of t.model.meshes) {
+      const s = m.userData.swap;
+      if (!s || !s.rows.some((r) => changed[r.spot])) continue;
+      const { index } = m.geometry;
+      m.geometry.setDrawRange(0, s.write(t.fine, index.array));
+      index.needsUpdate = true;
     }
   }
 
@@ -334,6 +364,11 @@ export class World {
     return this.loading.size === 0 && this.wanted.every((n) => this.tiles.has(n) || this.failed.has(n));
   }
 
+  /** その所の、細かいタイルが読めているか（遠くは、粗い全体の形で描いている）。 */
+  loaded(x, y) {
+    return this.tiles.has(this.site.tileName(...this.site.tileOf(x, y)));
+  }
+
   /**
    * 地面の高さ（現地の座標の z）。maxZ より高い面は見ない。読み込んだ三角形に面が無ければ null。
    * @param {number} x 東
@@ -351,13 +386,18 @@ export class World {
 
   /** 画面に出す数。 */
   stats() {
-    let tris = 0;
-    for (const t of this.tiles.values()) tris += t.model.triangles;
+    let tris = 0,
+      drawn = 0;
+    for (const t of this.tiles.values()) {
+      tris += t.model.triangles;
+      for (const { geometry: g } of t.model.meshes) drawn += Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3;
+    }
     return {
       tiles: this.tiles.size,
       tilesTotal: this.manifest.tiles.length,
       loading: this.loading.size,
-      tileTriangles: tris,
+      tileTriangles: tris, // 全部を近くで見るときの数
+      drawnTriangles: drawn, // いま描いている数（離れた木と石は、粗い形）
       overviewTriangles: this.overview ? this.overview.triangles : 0,
       tileNames: [...this.tiles.keys()].sort(),
     };

@@ -45,9 +45,9 @@ const CHORUS = [
   { block: P(-2.45, -0.5), slot: [162, 3.15] },
   { block: P(-2.5, -1.4), slot: [194, 3.1] },
   { block: P(-2.4, -2.25), slot: [180, 4.05] },
-  { block: P(-0.9, -1.7), slot: [164, 2.15], near: true },
-  { block: P(-0.1, -2.2), slot: [188, 2.15], near: true },
-  { block: P(-0.9, -2.6), slot: [208, 2.35], near: true },
+  { block: P(-0.9, -1.7), slot: [164, 2.15] },
+  { block: P(-0.1, -2.2), slot: [188, 2.15] },
+  { block: P(-0.9, -2.6), slot: [208, 2.35] },
   { block: P(-3.3, 0.1), slot: [116, 3.85], via: [[0.5, -1.6], [0.8, 0.4]], delay: 1.9 },
 ];
 const K_SLOT = [96, 2.15], Z_SLOT = [108, 3.05];
@@ -318,7 +318,7 @@ function build() {
   const yogo = rigFigure({ role: 'chonin', id: 131, seed: 2, dress: dress(0x8b9370, MUJI, 0x3a3228) });
   const kashira = rigFigure({ role: 'shonin', id: 152, seed: 4, dress: dress(0x4f3a2c, SHIMA, 0x1f1a18) });
   const azukari = rigFigure({ role: 'chonin', id: 143, seed: 1, dress: dress(0x2f3d55, KASURI) });
-  const folk = CHORUS.map((m, i) => rigFigure({ role: ['chonin', 'shonin', 'tedai'][i % 3], id: 160 + i * 7, seed: (i + 3) % 6, detail: !!m.near, dress: dress(...FOLK_DRESS[i]) }));
+  const folk = CHORUS.map((m, i) => rigFigure({ role: ['chonin', 'shonin', 'tedai'][i % 3], id: 160 + i * 7, seed: (i + 3) % 6, dress: dress(...FOLK_DRESS[i]) }));
   yogo.group.userData.label = '与五兵衛';
   kashira.group.userData.label = '頭';
   azukari.group.userData.label = '預かる人';

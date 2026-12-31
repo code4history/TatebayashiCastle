@@ -22,16 +22,18 @@ import { Sky } from './sky.js';
 import { World } from './world.js';
 import { Controls, FOV, EYE_HEIGHT, SPEEDS } from './controls.js';
 import { Labels } from './labels.js';
+import { Jimaku } from './jimaku.js';
 import { MiniMap } from './minimap.js';
 import { LABEL_GROUPS, arrangeLabels, countGroups, spotLabels } from './labelset.js';
 import { Basemap, BASEMAP_CREDIT } from './basemap.js';
 import { EV_CLASS, EV_GROUP, LAYER_NAMES, evidenceCode, evidenceGroups, formatCount } from './describe.js';
 import { homeView } from './fit.js';
 import { resolveSpots, spotOrbit, spotWalk } from './spots.js';
+import { sceneTeam } from './scenes.js';
 import { Guide } from './guide.js';
 import { cardOf } from './card.js';
-import { $, el } from './dom.js';
-import { setLang, getLang, t, LAYER_I18N, LABEL_GROUP_I18N, EV_CLASS_I18N, EV_GROUP_I18N, SPEED_I18N, localizeHeadline } from './i18n.js';
+import { $, el, withInfo } from './dom.js';
+import { setLang, getLang, t, LAYER_I18N, LABEL_GROUP_I18N, LABEL_GROUP_INFO, EV_CLASS_I18N, EV_GROUP_I18N, SPEED_I18N, localizeHeadline } from './i18n.js';
 import { GpsCompass } from './gps.js';
 import { FeedbackModal } from './feedback.js';
 
@@ -129,10 +131,12 @@ async function main() {
   sound.setObjects(objects);
   const festive = new Festive(scene, materials.uniforms.uWind); // 年末年始の門松としめ縄
   const legends = new Legends(scene);
+  legends.gl = { renderer, camera, scene };
   let legendFreeze = null; // 撮影・試験用: 伝説の演出の時刻を止める（始まりからの秒）
+  let fineScale = 1; // 撮影・試験用: 木と石を細かく描く遠さの倍率（setFine）
   const people = new People(scene);
   // 通行人（演出）の置き場所。無くても動く
-  source.json('people.json', true).then((d) => { people.load(d); street.setManned(people.manned); weather.setRoads(d && d.paths); setSeason(true); requestRender(); }).catch(() => {});
+  source.json('people.json', true).then((d) => { people.load(d); street.setManned(people.manned); weather.setRoads(d && d.paths); setSeason(true); if (guide.spot?.scene) openScene(guide.spot); requestRender(); }).catch(() => {});
   const byId = new Map(objects.map((o) => [o.id, o]));
 
   // ---- 名札・見どころ ----
@@ -413,7 +417,7 @@ async function main() {
   const guide = new Guide({
     spots, items,
     onSpot: (s) => goSpot(s),
-    onView: (s) => (controls.mode === 'walk' ? goSpot(s) : standAt(s)),
+    onView: (s) => (controls.mode !== 'walk' ? standAt(s) : s.scene ? lookDown(s) : goSpot(s)),
     onFind: (it) => goItem(it),
     // 伝説の見どころを開いたら演出を始め、閉じたり別へ移ったら止める（同じ見どころを選び直す・「もう一度見る」は、始め直す）
     onShow: (s) => {
@@ -421,11 +425,13 @@ async function main() {
         loadDetails(); // 物の向きが分かると、舞台が向きに付いていく
         if (legends.current !== s.legend.act) legends.play(s.legend.act, performance.now());
       } else legends.stop();
+      if (s?.scene) openScene(s);
+      else closeScene();
       legendFx = undefined;
       if (s) spotLens();
       else lensTo(0, 0);
     },
-    onReplay: (s) => playLegend(s),
+    onReplay: (s) => (s.scene ? startScene(s) : playLegend(s)),
     onClose: () => {
       syncUi();
       $('spots-toggle').focus();
@@ -438,8 +444,57 @@ async function main() {
     atHome = false;
     controls.flyTo(s.legend ? legendView(s, 0) || spotOrbit(s, camera.aspect) : spotOrbit(s, camera.aspect), fly ? flyMs() : 0);
     if (s.legend) playLegend(s, controls.flightMs);
+    if (s.scene) arriveAt(s, controls.flightMs);
     syncUi();
     spotLens(); // 札の形（歩くときは上に寄る）が替わったあとで、枠を測る
+  }
+
+  // ---- 場面（scenes.js）。人の時計・季節・昼夜を、場面の始まりに合わせる ----
+  let borrowed = null; // 場面のために替えた設定 { 名: [もとの値, 替えた値] }。場面を離れたら、もとへ戻す（そのあいだに利用者が選び直した設定は、そのまま）
+  let arrival = 0;
+  const teamOf = (s) => (people.data ? sceneTeam(s.scene, people.paths, people.data.people) : null);
+  /** 場面の組がいる季節と昼夜へ替え、人の時計を始まりへ合わせる。人のデータがまだなら、読み終えたときに、もう一度呼ばれる。 */
+  function openScene(s) {
+    giveBack();
+    const team = teamOf(s);
+    if (team) {
+      const now = seasonIn(st, today()), dark = st.light === 'night';
+      const want = s.scene.season || (team.seasons && !team.seasons.includes(now) ? (now === 'yuki' && team.seasons.includes('fuyu') ? 'fuyu' : team.seasons[0]) : now);
+      borrowed = {};
+      if (want !== now) borrowed.season = [st.season, want];
+      if (team.night !== null && team.night !== dark && st.light !== 'plain') borrowed.light = [st.light, team.night ? 'night' : 'day'];
+      for (const [k, [, v]] of Object.entries(borrowed)) st[k] = v;
+      startScene(s);
+    }
+    applyLook();
+    syncUi();
+  }
+  function giveBack() {
+    for (const [k, [was, now]] of Object.entries(borrowed || {})) if (st[k] === now) st[k] = was;
+    borrowed = null;
+  }
+  function closeScene() {
+    clearTimeout(arrival);
+    if (!borrowed) return;
+    giveBack();
+    applyLook();
+    syncUi();
+  }
+  /** 場面を、始まりから。delay は、着くまでの時間（ms）。 */
+  function startScene(s, delay = 0) {
+    const team = teamOf(s);
+    if (!team) return;
+    people.seconds = Math.max(0, team.at - delay / 1000);
+    requestRender();
+  }
+  /** 場面へ飛んで、着いたら、その所に立って見る（途中で利用者が視点を動かしたら、そのまま）。 */
+  function arriveAt(s, ms) {
+    const seq = controls.userSeq;
+    clearTimeout(arrival);
+    startScene(s, ms);
+    arrival = setTimeout(() => {
+      if (guide.spot === s && controls.userSeq === seq && controls.mode === 'orbit' && s.walk) standAt(s);
+    }, ms + 60);
   }
 
   /**
@@ -607,6 +662,14 @@ async function main() {
     spotLens(); // 板の高さが変わるので、枠を取り直す
     if (controls.mode === 'walk') watch(s);
     requestRender();
+  }
+
+  /** 場面を、少し引いて上から見る（人の時計は、そのまま）。 */
+  function lookDown(s) {
+    const o = spotOrbit(s, camera.aspect);
+    controls.flyTo({ ...o, dist: Math.max(20, o.dist * 1.8), el: 26 }, flyMs());
+    syncUi();
+    spotLens();
   }
 
   function standAt(s) {
@@ -923,7 +986,8 @@ async function main() {
       st.labelsOff = [...document.querySelectorAll('#label-kinds input')].filter((c) => !c.checked).map((c) => c.value);
       applyLook();
     });
-    $('label-kinds').append(el('label', {}, input, ' ', el('span', { 'data-label-group': g.key }, g.name)));
+    const line = el('label', {}, input, ' ', el('span', { 'data-label-group': g.key }, g.name));
+    $('label-kinds').append(...(LABEL_GROUP_INFO[g.key] ? withInfo(line, g.key, LABEL_GROUP_INFO[g.key][getLang()], `${LABEL_GROUP_I18N[g.key][getLang()]}: ${t('ariaAbout')}`) : [line]));
   }
   if (!items.length) $('label-kinds').append(el('p', { class: 'note', 'data-i18n': 'noLabels' }, t('noLabels')));
   const setColor = (mode) => {
@@ -938,6 +1002,10 @@ async function main() {
   });
   for (const r of document.querySelectorAll('input[name="season"]')) r.addEventListener('change', () => {
     st.season = r.value || null;
+    applyLook();
+  });
+  $('jimaku-on').addEventListener('change', (e) => {
+    st.jimaku = e.target.checked;
     applyLook();
   });
   $('weather').addEventListener('change', (e) => {
@@ -1219,6 +1287,8 @@ async function main() {
       const k = node.dataset.labelGroup;
       node.textContent = LABEL_GROUP_I18N[k]?.[next] || k;
     }
+    for (const node of document.querySelectorAll('[data-info]')) node.textContent = LABEL_GROUP_INFO[node.dataset.info][next];
+    for (const node of document.querySelectorAll('[data-info-of]')) node.setAttribute('aria-label', `${LABEL_GROUP_I18N[node.dataset.infoOf][next]}: ${t('ariaAbout')}`);
     showCredits();
     updateAboutText();
     guide.refreshLang();
@@ -1296,6 +1366,7 @@ async function main() {
       r.checked = r.value === (st.season || '');
       r.disabled = st.color !== 'normal' || st.base !== 'none';
     }
+    $('jimaku-on').checked = st.jimaku !== false;
     $('weather').checked = st.weather !== false;
     $('weather').disabled = st.color !== 'normal' || st.base !== 'none' || st.light === 'plain';
     for (const r of document.querySelectorAll('input[name="color"]')) r.checked = r.value === st.color;
@@ -1410,7 +1481,8 @@ async function main() {
   }
 
   /** 名札を置かない所（画面の部品の下）。部品が変わったときか、少し間をおいて測り直す。 */
-  const PARTS = ['bar', 'gps-bar', 'spots', 'panel', 'feedback', 'sharebox', 'help', 'legend', 'info', 'guide', 'nav', 'hud', 'credits', 'stick', 'mini'];
+  const PARTS = ['bar', 'gps-bar', 'spots', 'panel', 'feedback', 'sharebox', 'help', 'legend', 'info', 'guide', 'nav', 'hud', 'credits', 'stick', 'mini', 'jimaku'];
+  const jimaku = new Jimaku($('jimaku'), () => rectsOf(PARTS.filter((id) => id !== 'jimaku'))), seen = new THREE.Vector3();
   // 部品の大きさが変わったら（くわしい記録を開いた・説明があとから長くなった）、下に隠れる名札をよける
   const grown = new ResizeObserver(() => {
     tuckGuide();
@@ -1440,7 +1512,7 @@ async function main() {
   const weatherNow = () => ({
     dark: mood ? Math.max(mood.night || 0, 0.55 * (mood.dusk || 0), 0.45 * (mood.dawn || 0)) : 0,
     world, camera, focus: controls.focus(), dist: controls.mode === 'walk' ? 0 : controls.orbit.dist, height: innerHeight,
-    on: sky.active && st.weather !== false, night: sky.night, calm: !!(guide.spot && guide.spot.legend),
+    on: sky.active && st.weather !== false, night: sky.night, calm: !!(guide.spot && (guide.spot.legend || guide.spot.scene)), // 伝説と場面を見ている間は、夕立を出さない
   });
   let slow = 16; // 1 こまの時間（ms）のならした値
   let held = false; // 撮影・試験用: 自分では描かず、still() で 1 こまずつ描く
@@ -1478,7 +1550,7 @@ async function main() {
     const fxMs = legendFreeze != null && legends.cur ? legends.cur.startMs + legendFreeze * 1000 : t;
     // 選んだ伝説は、少し遠くからでも見せる（飛んだ先の視点は 50 m ほど。見どころの説明を読むため、引いても消さない）
     const fxChosen = sky.active && (walkNow || controls.orbit.dist < 260);
-    const taleAlive = legends.update(world, fxChosen, fxMs);
+    const taleAlive = legends.update(world, fxChosen, fxMs, legendFreeze == null && !held);
     // 景の空: 景の決めた値をそのまま。景を閉じたら、1 秒ほどで昼へ戻す
     if (legends.mood) mood = { ...legends.mood };
     else if (mood) {
@@ -1493,9 +1565,9 @@ async function main() {
       if (weatherAlive) needsRender = true;
     }
     if (sky.mood(mood || (weather.storm.cloud ? {} : null), weather.storm) || mood && !legends.mood) needsRender = true;
-    if (guide.spot && guide.spot.legend) {
+    if (guide.spot && (guide.spot.legend || guide.spot.scene)) {
       const reason = !sky.active ? (st.color !== 'normal' ? 'evidence' : st.base !== 'none' ? 'map' : 'plain')
-        : world.layerOff.has('town') ? 'town' : !fxChosen ? 'far' : null;
+        : world.layerOff.has('town') ? 'town' : (guide.spot.legend ? !fxChosen : !walkNow && !controls.flying && controls.orbit.dist >= 80) ? 'far' : null;
       if (reason !== legendFx) {
         legendFx = reason;
         guide.setFx(reason);
@@ -1508,6 +1580,8 @@ async function main() {
       needsRender = false;
       const walk = controls.mode === 'walk';
       sky.update(world, controls.focus(), walk ? 0 : controls.orbit.dist, walk);
+      // 木と石は、近くだけ細かい形で描く。上から眺めるときと、大きな画面では、もっと遠くまで
+      world.look([camera.position.x, -camera.position.z, camera.position.y], fineScale * (walk ? 1 : 3) * Math.max(1, Math.min(2, innerHeight / 900)));
       const near = sky.active && (walk || controls.orbit.dist < 80);
       if (near) loadDetails();
       street.update(world, controls.focus(), near, sky.night);
@@ -1516,8 +1590,11 @@ async function main() {
       people.festive = festiveNow(st, today());
       people.day = guide.spot && guide.spot.legend ? null : dayOf(st, today()); // 年の暮れと正月の行事（people_koyomi.js）
       people.sky = weather; // 空模様（storm・since・clock）。夕立の雨宿り・傘・凧の風
+      people.wide = sky.active && !walk && controls.orbit.dist < 300; // 人を描かない遠さでも、武家の座敷の障子（夜は灯）は出す
       people.update(world, controls.focus(), near, sky.night, camera, Math.max(0, Math.min(.1, (t - peopleFrame) / 1000)));
       peopleFrame = t;
+      camera.getWorldDirection(seen);
+      jimaku.update(near && people.alive && st.jimaku !== false && !guide.spot?.legend ? people.props.jimaku : null, [camera.position.x, -camera.position.z, camera.position.y], [seen.x, -seen.z, seen.y], t);
       // 動く物の影。演出のあいだは、描くのが間に合っていれば毎こま、遅い端末では間引く
       slow += (dt * 1000 - slow) * 0.05;
       if ((people.alive || taleAlive) && t - peopleShadow > (taleAlive && slow < 24 ? 0 : taleAlive ? 60 : 100)) {
@@ -1532,6 +1609,7 @@ async function main() {
       labels.mute = filming; // 台本で動くあいだは、名札と全体の地図を出さない（絵に集中できるように）
       mini?.mute(filming);
       labels.subject = subjectOf(guide.spot);
+      labels.reach = guide.spot?.scene ? 45 : Infinity; // 場面を見ている間は、遠くの物の名札を、座敷の壁や人に重ねない
       labels.update(controls.focus(), 0, innerWidth, innerHeight, avoidRects(t));
       if (!filming || t - hudAt > 500) { hudAt = t; updateHud(); }
     }
@@ -1629,6 +1707,11 @@ async function main() {
       requestRender();
     },
     getPeopleTime: () => people.seconds,
+    /** 比べる絵と撮影用: 木と石を細かく描く遠さの倍率（ふだんは 1。Infinity で、読み込んだタイルの全部を細かく・0 で全部を粗く）。 */
+    setFine(scale) {
+      fineScale = scale;
+      requestRender();
+    },
     // 人の時計を、決まった刻みで seconds 秒だけ進めて止める（撮影と確かめ用）。
     // 待つ・ぶつかる動きは、流した時刻の積み重ねで起きるので、時刻を飛ばす setPeopleTime では再現できない。
     stepPeople(seconds, dt = 1 / 30) {
@@ -1748,7 +1831,7 @@ async function main() {
     },
     /** 音の様子（試験用）: 鳴っているか・節の数・続いている音・鳴いている鳥や虫・1 こまの計算（ms）。 */
     soundInfo: () => ({ ...sound.stats(), cost: sound.cost }),
-    legendInfo: () => ({ act: legends.current, fx: legendFx ?? null, triangles: legends.triangles() }),
+    legendInfo: () => ({ act: legends.current, t: legends.elapsed(performance.now()), ready: !legends.prep, fx: legendFx ?? null, triangles: legends.triangles() }),
     /** 見どころへ、すぐに移る（動きなし）。 */
     goSpot(id, walk = false) {
       const s = spots.find((x) => x.id === id);

@@ -5,7 +5,7 @@ import { actOf, lampOf, lookFor } from './people_acts.js';
 import { figureGeometry } from './figure.js';
 import { textile } from './figure_mesh.js';
 import { movingGeometry, pose } from './gait.js';
-import { attend, beside, preparePath, prepareTrip, motionAt, escort, settle, lanes, steedOf } from './people_motion.js';
+import { attend, beside, preparePath, prepareTrip, motionAt, escort, settle, lanes, passTimes, steedOf } from './people_motion.js';
 import { hareOf } from './figure_hare.js';
 import { HARE, onDay } from './people_koyomi.js';
 import { breeze, gripOf, windy } from './people_wind.js';
@@ -14,10 +14,27 @@ import { PACE, REST, SHORT, began } from './people_snow.js';
 import { alive, mood } from './people_still.js';
 import { prepareMaki } from './people_town.js';
 import { air } from './people_games.js';
+import { EXTRA } from './people_extra.js';
 import { CART, KAGO, prepareRig, rigAt, yieldRigs } from './people_rigs.js';
 import { Props, RING, Rigs, buildOf } from './people_props.js';
+import { Shitsurai } from './shitsurai.js';
+import { MAT, Saien } from './saien.js';
 
-const FAR = 95; // 視点の注目位置から、この距離までの人を起こす（m）
+const FAR = 95, // 視点の注目位置から、この距離までの人を起こす（m）
+  AFAR = 45, // 目がこれより離れていたら（m）、まん中の人も粗い形にする
+  LENS = Math.tan(Math.PI / 6), // ふだんの画角（60 度）の半分の正接
+  eyed = new THREE.Vector3();
+
+/**
+ * 形の細かさを決める近さ（m）。画面のまん中の点からの遠さ d と、目からの遠さの、近いほう（眺める視点では、まん中から外れた手前の人が、大きく写る）。
+ * 望遠で大きく写しているときは、その分だけ近いとみる。
+ */
+export function nearness(d, camera, x, y, z) {
+  if (!camera) return d;
+  const e = camera.position.distanceTo(eyed.set(x, z, -y)),
+    zoom = Math.tan((camera.fov * Math.PI) / 360) / LENS;
+  return (e * zoom > AFAR ? e : Math.min(d, e)) * zoom;
+}
 
 export class People {
   constructor(scene) {
@@ -27,6 +44,7 @@ export class People {
     this.material = new THREE.MeshLambertMaterial({ vertexColors: true, map: textile() });
     this.models = new Map();
     this.active = new Map();
+    this.ghosts = new Map(); // 形を道具の側が描く人（motion.ghost）の、前のこまの所。見えている間は、人の数の上限で消さない
     this.seconds = 0;
     this.paused = false;
     this.alive = false;
@@ -38,6 +56,9 @@ export class People {
     scene.add(this.things);
     this.vehicles = new Rigs(this.things); // 駕籠と大八車
     this.props = new Props(this.things);
+    this.shitsurai = new Shitsurai(this.things, scene); // 座敷と庭の置いてある物と、障子
+    this.saien = new Saien(this.things); // 菜園の株
+    this.wide = false; // 人を描かない遠さでも、武家の障子（夜は灯）を出すか（main.js が決める）
     this.settle = settle; // 近くの人どうしの、よける・待つ（点検の道具が、全域を分けて流すために差し替える）
     this.far = FAR;
     this.season = 'natsu'; // 季節（calendar.js の seasonIn）。風の強さと、季節の遊びを選ぶ
@@ -53,6 +74,8 @@ export class People {
 
   load(data) {
     this.data = data && Array.isArray(data.people) ? data : null;
+    this.shitsurai.load(this.data);
+    this.saien.load(this.data);
     this.paths = new Map();
     const games = new Map(); // 遊びの組の番号 → 人数
     for (const [key, p] of Object.entries(this.data?.paths || {})) {
@@ -62,12 +85,17 @@ export class People {
         // 遊びの子。同じ組の子は、同じ時計で動く。k は背丈の比、count は組の人数
         const [x, y, yaw] = data.people[i];
         games.set(p.game.id, (games.get(p.game.id) || 0) + 1);
-        this.paths.set(i, { ...p, home: [x, y, (yaw * Math.PI) / 180], k: BODIES[data.bodies?.[data.people[i][5]]?.key]?.h ?? 0.66 });
+        const body = data.bodies?.[data.people[i][5]]?.key;
+        // 武家の屋敷と馬場の組は、役柄ごとの背丈（袴の少年など）を使う。build は、体の横幅の比（形と同じ）
+        this.paths.set(i, { ...p, home: [x, y, (yaw * Math.PI) / 180], k: (EXTRA.has(p.game.kind) && lookFor(role, body, null)?.h) || (BODIES[body]?.h ?? 0.66), build: buildOf(i) });
         continue;
       }
       this.paths.set(i, p.trip ? prepareTrip({ ...p, k: BODIES[data.bodies?.[data.people[i][5]]?.key]?.h ?? 1 }) : p.rig != null ? p : p.maki ? prepareMaki({ phase: (i * 7.31) % 61, ...p }) : preparePath({ ...p, horse: !!ROLES[role]?.horse }));
     }
+    const moto = (p) => (p.game.moto == null ? p.game : { ...moto(this.paths.get(p.game.moto)), ...p.game }); // 大きな値（道筋など）は、もとの 1 人だけが持つ
+    for (const p of [...this.paths.values()]) if (p.game?.moto != null) p.game = moto(p);
     for (const p of this.paths.values()) if (p.game) p.game = { ...p.game, count: games.get(p.game.id) };
+    for (const p of this.paths.values()) if (p.game?.haya != null) p.game.haya = passTimes(this.paths.get(p.game.haya), p.game.c); // 早馬が、木戸守のそばを通る時刻
     // その場にいる人（井戸端・店先・茶屋・番人）。場所は動かず、しぐさだけ時刻で変わる。
     // 人が道具を持って働いている店（敷地の番号）。店先に置いてある同じ道具は、street.js が描かない。
     this.manned = new Set();
@@ -124,10 +152,16 @@ export class People {
   }
 
   update(world, focus, enabled, night, camera = null, dt = 0) {
-    const on = !!this.data && enabled && !world.layerOff.has('town');
+    const town = !!this.data && !world.layerOff.has('town'),
+      on = town && enabled;
     this.group.visible = this.things.visible = on;
+    this.shitsurai.panes.visible = on || (town && this.wide);
     this.alive = false;
     this.shown = this.states = null; // いま出している人と乗り物（音の部品 sound.js が読む）
+    const room = { focus, season: this.season, night: !!night, wet: (this.sky?.storm?.rain ?? 0) > 0.08, wind: this.sky?.clock ?? this.seconds, dt: 0, free: true, version: world.version },
+      ground = (x, y) => (world.loaded?.(x, y) ?? true ? world.groundZ(x, y) : null); // 粗い全体の形で描いている所には、置かない
+    if (!on && this.shitsurai.panes.visible) this.shitsurai.slide(room, ground);
+    world.materials?.uniforms?.uSaien?.value.set(focus.x, -focus.y, on && this.data?.saien ? MAT : 0);
     if (!on) return;
     if (!this.paused) this.seconds += dt;
     // 外から時刻を動かされたら（視点を選び直した・最初から）、覚えた遅れと、車の荷を捨てる。
@@ -156,8 +190,10 @@ export class People {
     }
     const step = this.paused ? 0 : dt;
     const { list, states } = this.gather(focus, night, camera, step);
-    this.props.env = { seconds: this.seconds, wind: this.sky?.clock ?? this.seconds, storm: this.sky?.storm?.from != null ? this.sky.storm : null, night, season: this.season, focus };
+    this.props.env = { seconds: this.seconds, wind: this.sky?.clock ?? this.seconds, storm: this.sky?.storm?.from != null ? this.sky.storm : null, night, season: this.season, focus, close: (d, x, y, z) => nearness(d, camera, x, y, z) };
     this.draw(world, list, states, camera);
+    this.shitsurai.update({ ...room, dt: step, free: !!this.jumped }, ground);
+    this.saien.update(room, ground);
     this.shown = list;
     this.states = states;
     this.jumped = false;
@@ -169,10 +205,12 @@ export class People {
     const candidates = [],
       motions = [];
     mood.night = !!night;
+    mood.storm = this.rain.now; // 夕立の時計（馬場の騎馬が、降っている間、馬を止める。people_bugei_baba.js）
     // 雪の日は、歩く人と乗り物の時計を、そろって遅く進める（どの 2 人も、いつもと同じ所ですれ違う）
     const snowy = this.season === 'yuki',
       pace = snowy ? PACE : 1,
       now = this.seconds * pace;
+    mood.pace = pace;
     // 乗り物の組は、組ごとに 1 度だけ求める（駕籠と車は昼だけ・夜回りは夜だけ）
     const states = this.rigs.map((r, n) => {
       if (!!r.night !== !!night || (snowy && r.kind === 'daihachi')) return null; // 雪の日は、大八車は出ない
@@ -220,12 +258,12 @@ export class People {
       if ((night ? !nocturnal : nocturnal === 2) || motion?.hidden || (post && !motion)) continue;
       const { x, y, yaw } = motion || { x: x0, y: y0, yaw: (yaw0 * Math.PI) / 180 };
       if (post ? state.hide : this.hideAreas && this.hideAreas.some((h) => Math.hypot(x - h.x, y - h.y) < h.r)) continue;
-      const prior = this.active.get(i);
+      const prior = this.active.get(i) ?? this.ghosts.get(i);
       // 同じ組の人は、乗り物の所にいるものとして、いっしょに出し入れする。
       const d = post && post.crew != null ? state.d : Math.hypot(x - focus.x, y - focus.y);
       const keep = camera && prior && this.frustum.intersectsSphere(this.sphere.set(prior.mesh.position, 1.8));
       // 道の属性や近い順の入れ替わりで、画面内の同じ人物を消さない。
-      if (d > this.far && !keep) continue;
+      if (d > (path?.game?.far ?? 0) && d > this.far && !keep) continue; // 馬場の騎馬は、見通しの利く端から端まで出す（game.far）
       const horse = !!ROLES[roles[r].key]?.horse;
       const groom = path?.leader != null || (!!post && state.kind !== 'yomawari');
       const later = (u) => this.rain.motion(i, path, clock + u) || motionAt(path, clock + u),
@@ -240,7 +278,7 @@ export class People {
         motion,
         keep: !!keep,
         horse,
-        steed: horse && path?.points ? steedOf(ROLES[roles[r].key].horse, later, this.paths.get(i + 1)?.leader === i) : null, // 馬の体の、これから通る所
+        steed: horse && (path?.points || path?.game?.ring) ? steedOf(ROLES[roles[r].key].horse, later, this.paths.get(i + 1)?.leader === i || path.game?.kind === 'hikiuma') : null, // 馬の体の、これから通る所
         next: !horse && path?.points ? later : null, // その人の、u 秒後の所（馬の前へ入るかを見る）
         groom,
         path,
@@ -359,6 +397,7 @@ export class People {
   draw(world, list, states, camera = null) {
     const { people, roles } = this.data;
     const remaining = new Set(this.active.keys());
+    this.ghosts.clear();
     const ground = (x, y) => world.groundZ(x, y);
     // 1) 大八車は、人の姿勢より先に置く（引く人・押す人の手の行き先が決まる）
     const shown = new Set(list.filter((c) => c.post?.crew != null && states[c.post.rig].kind !== 'yomawari').map((c) => c.post.rig));
@@ -367,8 +406,9 @@ export class People {
     this.vehicles.free = this.jumped;
     for (const n of shown) {
       const s = states[n];
-      s.fine = s.d < (s.crew.some((_, k) => this.active.get(this.rigs[n].crew[k])?.near) ? 34 : 30);
-      this.sphere.center.set(s.x, ground(s.x, s.y) ?? 0, -s.y);
+      const floor = ground(s.x, s.y) ?? 0;
+      s.fine = nearness(s.d, camera, s.x, s.y, floor + 1) < (s.crew.some((_, k) => this.active.get(this.rigs[n].crew[k])?.near) ? 34 : 30);
+      this.sphere.center.set(s.x, floor, -s.y);
       this.sphere.radius = 3.2;
       s.seen = !camera || this.frustum.intersectsSphere(this.sphere);
       if (s.kind === 'daihachi') s.placed = this.vehicles.placeCart(n, this.rigs[n], s, s.fine, ground, s.seen);
@@ -422,10 +462,25 @@ export class People {
       // 地面・橋だけの高さを採る。タイルの切り替えで一時的に欠けたときだけ直前の高さを保つ。
       const previous = actor?.mesh.position;
       const adjacent = previous && Math.hypot(previous.x - x, previous.z + y) < 2;
-      const z = ground(x, y) ?? (adjacent ? previous.y : null);
+      // 家の床の上の人（path.on = 家のまん中）は、家を据えた所の地面をもとにする（床は水平なので、いる所の地面の高低は効かない）
+      const on = path?.on && !motion?.off ? path.on : null;
+      const z = (on ? ground(on[0], on[1]) : ground(x, y)) ?? (adjacent ? previous.y : null);
       if (z == null || !spec) continue;
       remaining.delete(i);
-      const near = d < (actor?.near ? 27 : 23);
+      // 足もとの、z からの高さ（up）: 床の上の人の床（lift）と、はねる高さ（hop）。家の床と庭を行き来する人（motion.floor: 1 = 床の上 〜 0 = その場の地面）は、その間を移る
+      const lift = motion?.off ? 0 : (path?.lift ?? 0),
+        up = lift + (motion?.hop ?? 0) + (on && motion?.floor != null ? (1 - motion.floor) * ((ground(x, y) ?? z) - z - lift) : 0);
+      const close = nearness(d, camera, x, y, z + up + 1);
+      if (motion?.ghost) {
+        // 人の形を描かず、道具の側だけを置く（夜の狐など）
+        if (actor) this.remove(i);
+        this.alive = true;
+        const at = new THREE.Vector3(x, z + up, -y);
+        this.ghosts.set(i, { mesh: { position: at } });
+        this.props.carry({ i, act, role, spec, motion, id: i, build: 1, x, y, z, up, yaw, scale: 1, near: close < 27, d: close, path, ground, who, fine: false, list, seen: !camera || this.frustum.intersectsSphere(this.sphere.set(at, 1.8)) });
+        continue;
+      }
+      const near = close < (actor?.near ? 27 : 23);
       // 着物の色・柄・帯は、人ごとに別々に選ぶ。
       const seed = i % 6,
         dress = dressOf(spec, i),
@@ -441,8 +496,8 @@ export class People {
         if (actor) this.remove(i);
         const mesh = new THREE.Mesh(motion ? movingGeometry(base) : base, this.material);
         mesh.castShadow = mesh.receiveShadow = true;
-        // 道具や台に体を合わせる人と、遊びの子（手や道具を合わせ合う）は、背丈をばらつかせない。
-        mesh.scale.setScalar(actOf(act)?.exact || path?.game ? 1 : scaleOf(i));
+        // 道具や台に体を合わせる人と、遊びの子（手や道具を合わせ合う）と、水まきの人（左の手の手桶に、右の手の柄杓を合わせる）は、背丈をばらつかせない。
+        mesh.scale.setScalar(actOf(act)?.exact || path?.game || path?.maki ? 1 : scaleOf(i));
         this.group.add(mesh);
         actor = { mesh, base, near, moving: !!motion };
         this.active.set(i, actor);
@@ -451,7 +506,7 @@ export class People {
       }
       actor.mesh.rotation.set(0, Math.PI - yaw + (motion?.sway ?? 0), motion?.roll ?? 0);
       // 材の上に乗る木挽は、足もとの高さ（lift）だけ持ち上げる。hop は、はねる高さ。
-      actor.mesh.position.set(x, z + (motion?.off ? 0 : (path?.lift ?? 0)) + (motion?.hop ?? 0), -y);
+      actor.mesh.position.set(x, z + up, -y);
       if (motion) {
         this.alive = true;
         if (!camera || this.frustum.intersectsSphere(this.sphere.set(actor.mesh.position, 1.8)))
@@ -459,7 +514,7 @@ export class People {
       }
       if (act === 'kasa' && motion?.kasa.open > 0.05) kasa++;
       if (motion && this.props.wanted(act, path, motion))
-        this.props.carry({ i, act, role, spec, motion, id: i, build: buildOf(i), x, y, z, yaw: yaw - (motion?.sway ?? 0), scale: actor.mesh.scale.x, near, d, path, ground, who, fine: near || (kasa <= 20 && d < 38), list });
+        this.props.carry({ i, act, role, spec, motion, id: i, build: buildOf(i), x, y, z, up, yaw: yaw - (motion?.sway ?? 0), scale: actor.mesh.scale.x, near, d: close, path, ground, who, fine: near || (kasa <= 20 && close < 38), list });
       if (post) {
         const s = states[post.rig];
         if (post.crew != null) (s.posed ||= [])[post.crew] = { spec, id: i, build: buildOf(i), z };
@@ -475,6 +530,12 @@ export class People {
     for (const [s, ...rider] of riders) if (s.body) this.vehicles.placeRider(s, ...rider);
     this.props.standing(this.data.lamps || [], ground);
     if (this.rain.on) this.props.awnings(this.data.mise || [], (n) => this.rain.cover(n), ground);
+    // 持ち主が場を離れている間（夜・季節の外・夕立で軒へ走った間）も残る、庭の据え物
+    this.props.left(this.paths, ground, (i, path) => {
+      if ((this.props.env.night && !people[i][4]) || !this.inSeason(path)) return true;
+      const m = this.rain.motion(i, path, this.seconds);
+      return m?.off ? m : false; // 夕立で手を止めた・走っている・軒の下にいる（その姿を渡す）
+    });
     this.props.end();
     for (const i of remaining) this.remove(i);
   }
@@ -528,8 +589,8 @@ function rangeOf(path, [x, y], paths) {
       cy = (Math.min(...ys) + Math.max(...ys)) / 2;
     return [cx, cy, Math.max(...path.points.map((q) => Math.hypot(q[0] - cx, q[1] - cy))) + 3];
   }
-  const c = path?.play || path?.kotoro || path?.game?.c || path?.maki?.spots[1];
-  return c ? [c[0], c[1], 9] : [x, y, 2];
+  const c = path?.play || path?.kotoro || path?.game?.mid || path?.game?.c || path?.maki?.spots[1];
+  return c ? [c[0], c[1], path?.game?.reach ?? path?.game?.far ?? 9] : [x, y, 2];
 }
 
 /** よける計算に入れる、乗り物 1 つ分の長い形。men は、夜回りの 2 人（乗り物の形を持たない）。 */

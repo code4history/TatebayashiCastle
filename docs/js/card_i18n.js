@@ -20,7 +20,7 @@ const FACT_LABELS = {
   // 「くわしい記録」の行（中身は日本語のまま）
   絵図の絵: pair('Drawing on the map', '古地图上的画'), 絵図の字: pair('Inscription on the map', '古地图上的文字'), 種類の決め方: pair('How the type was decided', '类型的判定依据'),
   置き場所の決め方: pair('How the position was decided', '位置的判定依据'), 嘉永元年の普請願出図: pair('Building petition drawing of Kaei 1 (1848)', '嘉永元年（1848年）的营造申请图'), 覚え: pair('Notes', '备注'),
-  この敷地の見分け方: pair('How this lot was identified', '此地块的判定依据'), 同じ敷地にあるほかの名: pair('Other names on this lot', '同一地块上的其他人名'), 屋根の葺き方の決め方: pair('How the roofing was decided', '屋面材料的判定依据'),
+  この敷地の見分け方: pair('How this lot was identified', '此地块的判定依据'), 同じ敷地にあるほかの名: pair('Other names on this lot', '同一地块上的其他人名'), 江戸期の住人の出どころ: pair('Source for the Edo-period residents', '江户时期居住者的出处'), 屋根の葺き方の決め方: pair('How the roofing was decided', '屋面材料的判定依据'),
   読み取りの覚え: pair('Notes on the reading', '释读备注'),
 };
 
@@ -83,6 +83,10 @@ const SENTENCES = [
   [/^絵図に「(.+?)」と書いてある所です。(何が植えてあったかは、書いてありません。)?$/, (m, n, name) => `The historical map marks this place “${m[1]}” (${name(m[1])}).${m[2] ? ' It does not say what was grown here.' : ''}`, (m, n, name) => `古地图在此处写有“${m[1]}”（${name(m[1])}）。${m[2] ? '图上没有写明种的是什么。' : ''}`],
   [/^絵図に、あぜで区切った田の絵がある所です。$/, () => 'The historical map draws rice paddies divided by ridges here.', () => '古地图在此处画有以田埂分隔的水田。'],
   [/^絵図の、道より広い空き地です。$/, () => 'An open space on the historical map, wider than a road.', () => '古地图上比道路更宽的空地。'],
+  [/^屋敷の菜園です。館林の藩士は、どの家も屋敷の内に菜園を持ち、雇いの「日傭取」に野菜を作らせていたと、藩士の回想にあります。$/, () => 'The kitchen garden of a samurai residence. A former retainer of Tatebayashi recalled that every household kept a vegetable plot inside its grounds and hired day laborers (hiyotori) to tend it.', () => '武家宅邸内的菜园。据馆林藩士的回忆，每户都在宅地内种有菜地，并雇短工（日佣取）耕种。'],
+  [/^城の中の地面です。$/, () => 'The ground inside the castle.', () => '城内的地面。'],
+  [/^家のまわりの、掃いて土の出ている庭です。$/, () => 'The yard around the house, swept down to bare earth.', () => '房屋周围清扫得露出泥土的院子。'],
+  [/^(.+)の境内の地面です。$/, (m, n, name) => `The grounds of ${name(m[1])}.`, (m, n, name) => `${name(m[1])}境内的地面。`],
   [/^いまの標高をもとに、堀と土居を加えて作った地面です。$/, () => 'The ground is made from present-day elevations, with the moats and earthen ramparts added.', () => '地面以现今的高程为基础，加上护城河和土垒制作而成。'],
   [/^橋の端を受ける石積みです。形は、橋・門・岸の位置から作りました。$/, () => 'Stonework that supports the end of the bridge. Its form is derived from the positions of the bridge, gate and bank.', () => '承托桥端的石砌结构。形状根据桥、门和岸的位置制作。'],
   [/^言い伝えの場所に置いた、小さな祠です。絵図には描いてありません。$/, () => 'A small shrine placed where tradition says it stood. It is not drawn on the historical maps.', () => '按传说中的地点布置的小祠。古地图上没有画出。'],
@@ -93,6 +97,7 @@ const SENTENCES = [
   [/^絵図に名があります。建物の形の手がかりが無いので、建物は置いていません。$/, () => 'Named on the historical map. No building is placed, as there is no clue to its form.', () => '古地图上有名称。由于没有建筑形制的线索，未布置建筑。'],
   [/^絵図に、畑か田と書いてある所です。$/, () => 'The historical map marks this place as a field or paddy.', () => '古地图在此处标为旱田或水田。'],
   [/^絵図の字が読めないなどで、使い方を決められない敷地です。$/, () => 'A lot whose use cannot be determined, for example because the inscription is illegible.', () => '因古地图上的文字无法辨读等原因，用途未能确定的地块。'],
+  [/^江戸期には、(.+?)(?:、のちに(.+?))?が住んでいました。$/, (m) => `In the Edo period this was the home of ${m[1]}${m[2] ? `, and later of ${list(m[2], 'en')}` : ''}.`, (m) => `江户时期，${m[1]}曾居于此${m[2] ? `，后为${list(m[2], 'zh')}` : ''}。`],
   [/^秋元図に、(\d+) 人の名が並べて書いてある区画です。西から、(.+?)。$/, (m) => `The Akimoto map writes ${m[1]} names side by side in this lot. From the west: ${list(m[2], 'en')}.`, (m) => `秋元图在此地块并排写有${m[1]}个人名。自西起为：${list(m[2], 'zh')}。`],
   [/^秋元図に、(「.+」)と、(\d+) 人の名が並べて書いてある屋敷です。$/, (m) => `A residence for which the Akimoto map writes ${m[2]} names side by side: ${m[1].slice(1, -1).split('」「').join(', ')}.`, (m) => `秋元图在这座宅邸并排写有${m[2]}个人名：${m[1].slice(1, -1).split('」「').join('、')}。`],
   [/^秋元図に「(.+?)」と書いてある屋敷です。$/, (m) => `A residence marked ${m[1]} on the Akimoto map.`, (m) => `秋元图上写有“${m[1]}”的宅邸。`],
@@ -124,6 +129,27 @@ const SENTENCES = [
   [/^正田家は米穀商・質屋でした（(.+?)）。俵の数や置き方、暖簾や灯りは想像で補っています。$/, (m) => `The Shoda family were rice merchants and pawnbrokers (${m[1]}). The number and arrangement of the rice bales, the shop curtain and the lights are imagined.`, (m) => `正田家经营粮食买卖，也开当铺（${m[1]}）。米袋的数量和摆放、门帘及灯光为想象补绘。`],
 ];
 /** 町役人などの役（町家の札。設計図の house.role）。 */
+/** 名の知られた人の屋敷の説明（model3d/planners/yukari.py の WHO）。日本語の文が、そのまま鍵。 */
+const WHO_TEXT = {
+  "『お国替絵巻』を描いた山田音羽子の家です。嘉永元年は、夫の喜太夫と音羽子（ともに 54 歳）、息子の権之進ときんの夫婦、その子どもたちと、音羽子の末の息子の十一郎が暮らしていました。「發」は、権之進ののちの名です。": pair("The house of Yamada Otowako, who painted the \"Okunigae Emaki\" (Picture Scroll of the Domain Transfer). In Kaei 1 (1848) her husband Kidayu and Otowako herself (both 54) lived here with their son Gonnoshin, his wife Kin and their children, and with Otowako’s youngest son Juichiro. \"Hatsu\" is the name Gonnoshin took later.", "绘制《御国替绘卷》的山田音羽子的家。嘉永元年（1848年），丈夫喜太夫和音羽子（均为54岁）与儿子权之进、儿媳金及其子女，以及音羽子的小儿子十一郎住在这里。“發”是权之进后来的名字。"),
+  "藩医の長澤理玄（34 歳）の家です。のちに館林と山形で種痘を広めました。武芸と剣を好み、医者なのに、いつも朱鞘の長刀を差していたといいます。父の周玄も外科の医者で、妻のふさは琴と裁縫を教え、山田音羽子の琴の弟子でもありました。": pair("The house of the domain physician Nagasawa Rigen (34), who later spread vaccination in Tatebayashi and Yamagata. He loved martial arts and swords, and although a physician he always wore a long sword in a vermilion scabbard. His father Shugen was also a surgeon. His wife Fusa taught the koto and sewing, and was herself a koto pupil of Yamada Otowako.", "藩医长泽理玄（34岁）的家。他后来在馆林和山形推广种痘。据说他喜好武艺和刀剑，虽是医生，却总佩着朱鞘长刀。父亲周玄也是外科医生。妻子房教授筝和裁缝，也是山田音羽子的筝弟子。"),
+  "山田音羽子の弟、岡谷瑳磨介（42 歳）の家です。嘉永元年 4 月に中老になり、のちに家老として藩の立て直しに当たりました。酒を断つために、毎日夕方になると、母にもらった握り飯を袂に入れ、子守をしながら裏の竹やぶを歩いたといいます。": pair("The house of Yamada Otowako’s younger brother, Okanoya Samanosuke (42). He became a senior official in the fourth month of Kaei 1 and later, as chief retainer, set about rebuilding the domain. To give up sake, it is said, every evening he put rice balls from his mother in his sleeve and walked the bamboo grove behind the house minding the children.", "山田音羽子的弟弟冈谷瑳磨介（42岁）的家。他于嘉永元年四月任中老，后来以家老身份主持藩政重振。据说他为了戒酒，每天傍晚把母亲给的饭团揣进袖中，一边照看孩子，一边在屋后的竹林里散步。"),
+  "『名将言行録』を著した岡谷繁実の家です。はじめの名は鈕吾で、嘉永元年は 14 歳、前の年に家を継いだばかりでした。": pair("The house of Okanoya Shigezane, author of \"Meisho Genkoroku\" (Words and Deeds of Great Commanders). He was first called Chugo; in Kaei 1 he was 14 and had become head of the family only the year before.", "《名将言行录》作者冈谷繁实的家。他初名钮吾，嘉永元年时14岁，前一年刚继承家业。"),
+  "国元の家老を務めた太陽寺典膳の家です。同じ家老の高山文左衛門とは、となりどうしでした。跡を継いだ内蔵介は、戊辰の年に藩の総隊長を務め、明治に秋田文雄と名を改めました。": pair("The house of Taiyoji Tenzen, a chief retainer in the home domain. His fellow chief retainer Takayama Bunzaemon lived next door. His successor Kuranosuke commanded the domain’s troops in the Boshin War and took the name Akita Fumio in the Meiji era.", "领国家老太阳寺典膳的家。同为家老的高山文左卫门就住在隔壁。继承家业的内藏介在戊辰年担任藩军总队长，明治时改名秋田文雄。"),
+  "国元の家老を務めた高山文左衛門の家です。同じ家老の太陽寺典膳とは、となりどうしでした。のちに藩の洋学所になりました。": pair("The house of Takayama Bunzaemon, a chief retainer in the home domain. His fellow chief retainer Taiyoji Tenzen lived next door. It later became the domain’s school of Western studies.", "领国家老高山文左卫门的家。同为家老的太阳寺典膳就住在隔壁。此处后来成为藩的洋学所。"),
+  "藩医の杉本随玄の家です。のちに、長澤理玄の始めた種痘に、強く反対した 1 人でした。": pair("The house of the domain physician Sugimoto Zuigen. He was later one of those who strongly opposed the smallpox vaccinations begun by Nagasawa Rigen.", "藩医杉本随玄的家。后来他是强烈反对长泽理玄推行种痘的人之一。"),
+  "明治の初めに、岡谷瑳磨介の子の代が住んだ屋敷です。「兵八郎」は、瑳磨介の父と長男の名です。江戸期の岡谷家は、大名小路にありました。": pair("In the early Meiji years the next generation of Okanoya Samanosuke’s family lived here. \"Hyohachiro\" was the name of Samanosuke’s father and of his eldest son. In the Edo period the family’s house stood on Daimyo-koji.", "明治初年，冈谷瑳磨介的下一代曾居于此。“兵八郎”是瑳磨介的父亲和长子的名字。江户时期，冈谷家位于大名小路。"),
+  "山田音羽子の弟、石川直幹（45 歳）の家です。和歌と和文の師で、鷺流の狂言は「玄人の技能に達し」、親族や友人に教えたといいます。「清」は、直幹の養子の名です。": pair("The house of Yamada Otowako’s younger brother, Ishikawa Naomoto (45). He taught waka poetry and classical prose, and in Sagi-school kyogen he was said to have \"attained the skill of a professional,\" teaching relatives and friends. \"Kiyoshi\" is the name of his adopted son.", "山田音羽子的弟弟石川直干（45岁）的家。他是和歌与和文的老师，鹭流狂言据说“达到了专业演员的水准”，并教授亲族和友人。“清”是直干养子的名字。"),
+  "山田音羽子の妹、ゆうの嫁ぎ先です。「健太郎」は、ゆうの子の、はじめの名です。": pair("The family into which Yamada Otowako’s younger sister Yu married. \"Kentaro\" was the first name of Yu’s son.", "山田音羽子的妹妹优的婆家。“健太郎”是优的儿子最初的名字。"),
+  "山田音羽子の息子（はじめの名は権平）が、養子に入った家です。": pair("The house into which a son of Yamada Otowako (first named Gonpei) was adopted.", "山田音羽子的儿子（最初名为权平）过继为养子的人家。"),
+  "山田音羽子の息子の八郎左衛門が、養子に入った佃家です。": pair("The Tsukuda house, into which Yamada Otowako’s son Hachirozaemon was adopted.", "山田音羽子的儿子八郎左卫门过继为养子的佃家。"),
+  "山田音羽子の息子、権之進の妻きんの実家です。": pair("The family home of Kin, the wife of Yamada Otowako’s son Gonnoshin.", "山田音羽子之子权之进的妻子金的娘家。"),
+  "山田音羽子の夫、喜太夫の弟が継いだ家です。": pair("The house inherited by the younger brother of Kidayu, Yamada Otowako’s husband.", "由山田音羽子的丈夫喜太夫的弟弟继承的人家。"),
+  "山田音羽子の琴の弟子、持田かねの家とみられます。": pair("Thought to be the home of Mochida Kane, a koto pupil of Yamada Otowako.", "据认为是山田音羽子的筝弟子持田兼的家。"),
+  "明治 13 年に、群馬県の有志 8,980 人の総代の 1 人として国会の開設を願い出た、木呂子退蔵（嘉永元年は 22 歳）の一族の家とみられます。": pair("Thought to be the family of Kiroko Taizo (22 in Kaei 1), who in Meiji 13 (1880) petitioned for the opening of a national assembly as one of the representatives of 8,980 citizens of Gunma Prefecture.", "据认为是木吕子退藏（嘉永元年22岁）一族的家。他于明治13年（1880年）作为群马县8,980名有志之士的代表之一，请愿开设国会。"),
+  "馬術にすぐれ、のちに藩校の馬術師範役になった根岸鉄次郎（嘉永元年は 21 歳）の家です。明治には、館林に第四十国立銀行を創りました。": pair("The house of Negishi Tetsujiro (21 in Kaei 1), an excellent horseman who later became the riding instructor of the domain school. In the Meiji era he founded the Fortieth National Bank in Tatebayashi.", "根岸铁次郎（嘉永元年21岁）的家。他擅长马术，后来成为藩校的马术教师。明治时期在馆林创办了第四十国立银行。"),
+};
+
 const ROLES = {
   町年寄: pair('town elder', '町年寄（街区管理职）'), 検断: pair('town inspector (kendan)', '町检断（管理街区政务与治安的官员）'), '検断格・町年寄': pair('town elder with the standing of a town inspector', '享检断待遇的町年寄'),
   '町年寄席・塚場町名主': pair('headman of Tsukaba-cho, ranked as a town elder', '塚场町名主（位列町年寄）'), '本陣・町年寄見習': pair('keeper of the honjin (official lodging inn) and apprentice town elder', '本阵（公用驿宿）主人兼见习町年寄'),
@@ -135,6 +161,7 @@ const ROLES = {
 /** 札の文を、いまの言語にする。決まった形でない文（作り手の覚え書き）は、日本語のまま返す。 */
 export function localizeSentence(ja, lang = getLang()) {
   if (lang === 'ja' || !ja) return ja;
+  if (WHO_TEXT[ja]) return WHO_TEXT[ja][lang];
   for (const [re, en, zh] of SENTENCES) {
     const m = String(ja).match(re);
     if (m) return (lang === 'en' ? en : zh)(m, (w) => word(NOUNS, w, lang), (w) => localizeHeadline(w, lang).title);

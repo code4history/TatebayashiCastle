@@ -14,7 +14,7 @@ import { openHand, pray, rigFigure } from '../legend_rig.js';
 
 const DUR = 34, HIT = [7.2, 23.2];
 // 鐘楼の寸法（model3d/shapes/shrines.py の bell_tower・_castle_bell と同じ。地面からの m）
-const FLOOR = 4.6, TOP = 6.44, MOUTH = TOP - 1.385, STRIKE = MOUTH + 0.26, BEAM = TOP + 0.13, LIP = 0.375;
+const FLOOR = 4.95, TOP = 6.79, MOUTH = TOP - 1.385, STRIKE = MOUTH + 0.26, BEAM = TOP + 0.13, LIP = 0.375;
 const LOG = [LIP + 0.03, 1.3075]; // 撞木の、鐘の側の端と、後ろの端（x）
 const ROPE = BEAM - STRIKE; // 撞木を吊る綱の長さ
 const HOLD = 0.78; // 手の綱が付く所（x）

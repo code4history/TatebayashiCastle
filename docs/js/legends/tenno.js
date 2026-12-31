@@ -17,6 +17,7 @@ import { advance, face, hold, lerp, pulse, rise, track, walker } from '../legend
 import { shots } from '../legend_cam.js';
 import { FigureMesh } from '../figure_mesh.js';
 import { armorMount, dashi, kasaboko, mikoshi } from '../legend_props.js';
+import { bySteps } from '../legend_kit.js';
 import { ROUTES } from '../legend_routes.js';
 import { act, place, rigFigure } from '../legend_rig.js';
 import { makeBachi, makeNobori, makeTaiko, makeTakahari, makeTsuna, wearHachimaki, wearHanten } from '../legend_tools.js';
@@ -74,10 +75,10 @@ const join1 = walker({ at: pt(L0 - ROAD.unit[1] - 7.5), t: T[1] - 2.2 }, [{ go: 
 const join2 = walker({ at: W(-240.2, -140.7), t: T[1] - 4.6 }, [{ go: [pt(L0 - ROAD.unit[2] - 6), pt(L0 - ROAD.unit[2])], speed: 2.4, r: 2.7 }, { mark: 'in' }]);
 const MEET = Math.max(join1.marks.in, join2.marks.in); // 3 つが落ち合う
 const RAISE = MEET + 0.2, GO = RAISE + 0.95; // 揉み上げる・動き出す
-const HALT = 873; // 城内で、先頭が止まる所
+const HALT = GATE['千貫門'] + 23.3; // 城内で、先頭が止まる所（千貫門の櫓が、うしろに見える所）
 const V = [0, 1.55, 1.75, 1.75, 1.55, 1.55, 0]; // 場面ごとの、行列の速さ（m/s）
 // 場面ごとの、始まりの先頭の位置。5 番め = 千貫橋は、先頭の神輿が橋のまん中にいる所から
-const EXIT = 206; // 内の門（櫓門）の通り抜けの、城の内の側の口
+const EXIT = GATE['内の門'] + 8.5; // 内の門（櫓門）の通り抜けの、城の内の側の口
 const START = [L0, L0, 158.5, EXIT + 6.6, GATE['千貫橋'] + ROAD.unit[0], HALT - 3.2, HALT];
 const ARRIVE = T[5] - 1 + 3.2 / V[5] + 0.45, SET = ARRIVE + 0.2; // 着く・神輿を据える
 const LORD_GO = SET + 0.6; // 城代が進み出る
@@ -267,7 +268,8 @@ function headMount(f) {
   return mount;
 }
 
-function build() {
+/** 形を組み立てる。人が 80 人いるので、yield の所で区切って、何こまかに分けて作れるようにする（legend.js の prepare）。 */
+const build = bySteps(function* () {
   const g = new THREE.Group();
   const fig = (role, id, seed, label, o = {}) => { const f = rigFigure({ role, id, seed: seed % 6, detail: false, ...o }); f.group.userData.label = label; g.add(f.group); return f; };
   const dress = (cloth, fabric = 0, obi = 0x26282c) => ({ key: `tenno${cloth}/${fabric}`, cloth, fabric, tint: null, gain: 1, obi });
@@ -292,7 +294,9 @@ function build() {
   kasa.userData.touch = true;
   kasaMan.group.add(kasa);
   // 神輿 3 つと、担ぎ手（町ごとに、揃いの半纏）
-  const units = TOWNS.map((town, i) => {
+  const units = [];
+  for (const [i, town] of TOWNS.entries()) {
+    yield;
     const mk = mikoshi();
     mk.userData.label = `${town.name}町の神輿`;
     mk.userData.touch = true;
@@ -304,18 +308,27 @@ function build() {
       f.group.userData.sidestep = true; // 差し上げるとき、棒の真下へ、横に 1 歩入る
       return f;
     });
-    return { mk, men };
-  });
+    units.push({ mk, men });
+  }
   // ---- 屋台 2 台: 綱・綱を引く若衆と子供・舞台の踊り子と囃子方（1 台めは締太鼓と笛、2 台めは締太鼓）
-  const floats = FLOATS.map((town, j) => {
+  const floats = [];
+  for (const [j, town] of FLOATS.entries()) {
+    yield;
     const cart = dashi({ variant: j });
+    yield;
     cart.userData.label = `${town.name}の屋台`;
     cart.userData.touch = true;
     const rope = makeTsuna({ n: j ? 26 : 34 });
     rope.mesh.userData.label = '綱';
     rope.mesh.userData.touch = true;
     g.add(cart, rope.mesh);
-    const crew = CREW[j].map((m, i) => { const f = fig(m.kid ? 'kodomo' : 'chugen', 400 + j * 20 + i, i + j, `${town.name}の${m.kid ? '子供' : '若衆'}${i + 1}`); wearWakashu(f, town.wear); return f; });
+    const crew = [];
+    for (const [i, m] of CREW[j].entries()) {
+      const f = fig(m.kid ? 'kodomo' : 'chugen', 400 + j * 20 + i, i + j, `${town.name}の${m.kid ? '子供' : '若衆'}${i + 1}`, { detail: !j && (i === 3 || i === 5) }); // 1 台めの綱を引く人のうち、カメラのすぐ前を通る 2 人だけを、細かい形にする（全員にすると、三角形が 9 万を超える）
+      wearWakashu(f, town.wear);
+      crew.push(f);
+      yield;
+    }
     const dancer = fig('musume', 440 + j, 1 + j * 2, `${town.name}の踊り子`, { detail: !j, dress: dress(j ? 0xd9c9a0 : 0x7fb3b8, 10, 0xc48c3f) });
     wearOdoriko(dancer);
     dancer.group.userData.air = true; // 屋台の舞台の上
@@ -337,24 +350,30 @@ function build() {
       fue.position.set(0, 1.44 * piper.spec.h, 0.125 * piper.spec.h + 0.014);
       headMount(piper).add(fue);
     }
-    return { cart, rope, crew, dancer, fan, beater, sticks, piper, fue };
-  });
+    floats.push({ cart, rope, crew, dancer, fan, beater, sticks, piper, fue });
+  }
+  yield;
   // 手古舞 2 人（鉄棒と扇）
   const tekos = [0, 1].map((i) => {
-    const f = fig('chugen', 470 + i, 2 + i, `手古舞${i + 1}`, { look: { hair: 'chigo', h: 0.92 }, detail: !!i }); // 場面 1 で、カメラの側を行く 1 人は、顔のある形
+    const f = fig('chugen', 470 + i, 2 + i, `手古舞${i + 1}`, { look: { hair: 'chigo', h: 0.92 }, detail: true });
     wearTekomai(f);
     const kanabo = makeKanabo(), fan = makeOgi({ open: 1 });
     f.group.add(kanabo, fan.group);
     return { f, kanabo, fan };
   });
   // 夕暮れの高張提灯
+  yield;
   const lanterns = DUSK.lanterns.map((_, i) => { const o = makeTakahari({ text: '天王' }); o.userData.label = `高張提灯${i + 1}`; g.add(o); return o; });
   // 門番 2 人（六尺棒）
   const guards = [0, 1].map((i) => { const f = fig('bannin', 281 + i, i + 1, `門番${i + 1}`); const staff = makeStaff(); f.group.add(staff); return { f, staff }; });
   // 城代（裃）と、供の侍
-  const lords = [0, 1, 2].map((i) => { const f = fig('bushi', 291 + i, i + 2, i ? `供の侍${i}` : '城代'); if (!i) wearKataginu(f); return f; });
+  const lords = [0, 1, 2].map((i) => { const f = fig('bushi', 291 + i, i + 2, i ? `供の侍${i}` : '城代', { detail: true }); if (!i) wearKataginu(f); return f; });
   // 見物人。肩車の子
-  const crowd = CROWD_ROLES.map((role, i) => fig(role, 301 + i * 3, i + 1, `見物人${i + 1}`));
+  const crowd = [];
+  for (const [i, role] of CROWD_ROLES.entries()) {
+    crowd.push(fig(role, 301 + i * 3, i + 1, `見物人${i + 1}`));
+    if (i % 3 === 2) yield;
+  }
   const child = fig('kodomo', 340, 3, '肩車の子');
   child.group.userData.air = child.group.userData.close = true;
   crowd[6].group.userData.air = true; // 跳ねる子
@@ -396,7 +415,8 @@ function build() {
         return true;
       };
       const calm = k === 5 && st.t > SET + 1.3 && !(st.t > BOW - 0.15 && st.t < BOW + 1.1); // 城内で、据えたあと、礼の前後のほかは、じっとしている
-      const HZ = { bearer: calm ? 6 : [0, 15, 20, 0, 0, 0, 15][k], crew: [0, 15, 12, 0, 0, 0, 0][k], dancer2: 15, piper: 10, teko: k === 2 ? 12 : 0, crowd: [20, 12, 0, 0, 0, 0, 0][k], child: 12 };
+      // 音の出るしぐさ（手を打つ・鉄棒を突く）は、間引くと、絵が音より遅れて見えるので、30 分の 1 秒より粗くしない
+      const HZ = { bearer: calm ? 6 : [0, 15, 20, 0, 0, 0, 15][k], crew: [0, 15, 12, 0, 0, 0, 0][k], dancer2: 15, piper: 10, crowd: [20, 12, 0, 0, 0, 0, 0][k], child: 12, clap: 30 };
       // ---- 幟: 握る所（竿の 1 m）を軸に、門では前へ倒す
       if (show(noboriMan, flags)) {
         const d = st.nobori, th = 0.07 + 0.85 * d.tilt;
@@ -494,7 +514,7 @@ function build() {
         y.crew.forEach((m, i) => {
           const f = F.crew[i];
           if (!m.on) return;
-          if (m.does !== 'pull') { stand(f, m, m.does, c, i + 3 * j, 0.8, due(f, HZ.crew)); return; }
+          if (m.does !== 'pull') { stand(f, m, m.does, c, i + 3 * j, 0.8, due(f, m.does === 'clap' ? HZ.clap : HZ.crew)); return; }
           // 綱は、2 人の間。前かがみに、両手で引く
           const me = CREW[j][i], h = f.spec.h, sd = me.side, x = sd * ((me.kid ? SIDE_KID : SIDE) - 0.04); // 綱の右の人は、左（+x）へ手を出す
           const near = { p: [x, 0.96 * h, 0.2 * h], axis: [0, 0.1, 1] }, far = { p: [x - sd * 0.08, 0.95 * h, -0.04 * h], axis: [0, 0.1, 1], w: me.kid ? 0 : 1 }; // 子供は、綱の側の片手で引く
@@ -519,7 +539,6 @@ function build() {
         const { f, kanabo, fan } = tekos[i];
         if (!show(f, s.on)) return;
         place(f, s, c);
-        if (!due(f, HZ.teko)) return;
         const strike = s.moving ? Math.max(0, Math.sin(s.travel * TAU / 1.5)) : Math.max(0, Math.sin(st.beat * Math.PI + i)); // 突いては、上げる
         kanabo.position.set(0.3, 0.02 + 0.16 * strike, 0.24);
         kanabo.rotation.set(0.05, 0, -0.04);
@@ -558,7 +577,7 @@ function build() {
         }
         const to = st.k === 0 ? st.yatai[0] : st.dusk ? DUSK.unit[0] : st.units[i % 3].c;
         const s = idle({ x: m.at[0], y: m.at[1], yaw: face(to.x - m.at[0], to.y - m.at[1]) });
-        stand(f, s, m.does, c, i, st.crowd.cheer, due(f, HZ.crowd));
+        stand(f, s, m.does, c, i, st.crowd.cheer, due(f, m.does === 'clap' && HZ.crowd ? HZ.clap : HZ.crowd));
         if (m.does === 'carry') {
           riding = true;
           const a = s.yaw * RAD, ph = c.t * 4.4 + i * 1.7;
@@ -577,7 +596,7 @@ function build() {
       if (st.lamp > 0.01) { const p = rel(DUSK.yatai[0], 2.6, 0.3); c.lamp(p.x, p.y, 2.3, 30 * st.lamp * (0.94 + 0.06 * Math.sin(c.t * 9)), { color: 0xffb060, reach: 13, follow: true }); }
     },
   };
-}
+});
 
 export default {
   act: 'tenno',

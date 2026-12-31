@@ -19,15 +19,15 @@ const DUR = 40;
 
 const info = {
   dur: DUR, season: 'natsu',
-  stage: [-882.7, 441.0, 241],
-  ref: { a: [-879, 443], yaw: 299 },
+  stage: [-864.91, 448.49, 189.4],
+  ref: { a: [-863.8, 455.2], yaw: 350.6 },
   ambient: true,
   reach: 2.2,
-  clear: [[-883, 441, 24]],
+  clear: [[-864.91, 443, 24]],
 };
 
 // ================================================================ 人の動き（第 1 幕: 水防の 3 人 / 第 3・4 幕: 漁師と村人 2 人）
-// 舞台局所: ly = -1.5 が観音堂の軒前、ly = +0.5 〜 +13 が広々とした境内、-x が北西の土手方向
+// 舞台局所: ly = -1.5 が本堂の軒前、ly = +0.5 〜 +13 が広々とした境内、-x が北西の土手方向
 const guard1 = walker({ at: [9.2, 3.6], yaw: 275, t: 0.2 }, [
   { go: [[1.2, 3.3], [-9.6, 5.2]], speed: 2.8, run: true },
 ]);
@@ -88,7 +88,7 @@ function state(t) {
     { s: g3, show: t > 1.6 && t < 10.8 && g3.x > -9.1, lantern: true, bucket: false },
   ];
 
-  // 7.0〜10.8 秒: 人が走り去った静かな闇の中、観音堂の扉のすき間と軒下から金の光がじんわり漏れ始める
+  // 7.0〜10.8 秒: 人が走り去った静かな闇の中、本堂の扉のすき間と軒下から金の光がじんわり漏れ始める
   const doorGlow = hold(t, 6.8, 8.9, 10.1, 11.4);
 
   // 金の亀 → 水中へ → 沼で引き上げ → 手の中で石の亀へ！
@@ -151,7 +151,7 @@ function state(t) {
   // 縄（25.5〜28.2 秒に漁師の両手から亀へ張る）
   const ropeA = hold(t, 25.4, 25.8, 27.9, 28.3);
 
-  // 景の灯り（第 1 幕: 走る提灯 / 7〜10 秒: 観音堂の扉・軒下の漏れ光 / 第 2・3 幕: 地面や人を黄色く飛ばさない控えめな黄金光）
+  // 景の灯り（第 1 幕: 走る提灯 / 7〜10 秒: 本堂の扉・軒下の漏れ光 / 第 2・3 幕: 地面や人を黄色く飛ばさない控えめな黄金光）
   let lamp = null;
   if (!act2 && t < 6.9) {
     const src = guards[0].show ? g1 : (guards[2].show ? g3 : null);
@@ -210,10 +210,10 @@ function turtleAim(t) {
   return [tr.x, tr.y, Math.max(0.22, tr.z + 0.22)];
 }
 
-// カメラ（舞台の +y が境内側、-y が観音堂。az = -35°〜+55° が観音堂を背負って境内から見る正面側）:
-// 0〜6.5 秒: 雨夜の法泉寺観音堂を背負い、提灯・手桶で水防へ駆け抜ける人々
-// 6.8〜9.6 秒: 静まり返った観音堂へ寄り、扉のすき間と軒下から金の光がじんわり漏れ始める予感を捉える
-// 9.8〜16.5 秒: 観音堂の軒下から這い出す黄金の亀へ低く望遠クローズアップ（dist 3.4, lens 2.25）で甲羅のしっとりしたてかりと首・手足を見せる
+// カメラ（舞台の +y が境内側、-y が本堂。az = -35°〜+55° が本堂を背負って境内から見る正面側）:
+// 0〜6.5 秒: 雨夜の法泉寺の本堂を背負い、提灯・手桶で水防へ駆け抜ける人々
+// 6.8〜9.6 秒: 静まり返った本堂へ寄り、扉のすき間と軒下から金の光がじんわり漏れ始める予感を捉える
+// 9.8〜16.5 秒: 本堂の軒下から這い出す黄金の亀へ低く望遠クローズアップ（dist 3.4, lens 2.25）で甲羅のしっとりしたてかりと首・手足を見せる
 // 16.5〜21.8 秒: 大水へ入って水面下に金の光を曳いて泳ぎ去る亀を追う
 // 22.5〜28.2 秒: 朝霧と夜明けの沼。岸辺で漁師が縄をたぐり、光る亀を引き上げるのを横斜めから捉える
 // 29.0〜32.6 秒: 漁師の両手の中の亀へドアップ望遠（dist 2.6, lens 2.42）！金から石へ変わる瞬間を画面いっぱいに見せる！
@@ -285,7 +285,7 @@ function build() {
   });
   let lastStone = -1;
 
-  // ---- 7〜10 秒の予感: 観音堂の扉の合わせ目・下のすき間・軒下から漏れ出す金の光
+  // ---- 7〜10 秒の予感: 本堂の扉の合わせ目・下のすき間・軒下から漏れ出す金の光
   const doorFx = new THREE.Group();
   doorFx.userData.ghost = true;
   // 扉の合わせ目の細い光の筋（両端がやわらかく溶け、定規のような硬い棒に見えない）
@@ -315,7 +315,7 @@ function build() {
   const spCol = new Float32Array(spPos.count * 3);
   for (let i = 0; i < spPos.count; i++) {
     const x = spPos.getX(i), z = spPos.getZ(i);
-    // yaw=0 の c.put は rotation.y=π なので、z = -1.175 が観音堂の扉側（-ly）、z = +1.175 が境内手前（+ly）
+    // yaw=0 の c.put は rotation.y=π なので、z = -1.175 が本堂の扉側（-ly）、z = +1.175 が境内手前（+ly）
     const kLen = clamp01((1.175 - z) / 2.35);
     const kSide = Math.max(0, 1 - Math.abs(x) / 0.875);
     const br = Math.pow(kLen, 1.45) * Math.pow(kSide, 1.35);
@@ -396,9 +396,9 @@ function build() {
 
   // ---- 第 1 幕の水防の人々（提灯・手桶を持つ 3 人）
   const guards = [
-    rigFigure({ role: 'chugen', id: 301, seed: 1, detail: false }),
-    rigFigure({ role: 'chonin', id: 302, seed: 2, detail: false }),
-    rigFigure({ role: 'chonin', id: 303, seed: 4, detail: false }),
+    rigFigure({ role: 'chugen', id: 301, seed: 1 }),
+    rigFigure({ role: 'chonin', id: 302, seed: 2 }),
+    rigFigure({ role: 'chonin', id: 303, seed: 4 }),
   ];
   const gProps = [makeChochin({ text: '水' }), makeTeoke(), makeChochin({ text: '法' })];
   guards.forEach((f, i) => {
@@ -411,7 +411,7 @@ function build() {
   // ---- 第 3・4 幕の漁師と村人 2 人＋縄
   const fisher = rigFigure({ role: 'chonin', id: 311, seed: 0, detail: true });
   const vill1 = rigFigure({ role: 'chonin', id: 312, seed: 3, detail: true });
-  const vill2 = rigFigure({ role: 'onna', id: 313, seed: 2, detail: false });
+  const vill2 = rigFigure({ role: 'onna', id: 313, seed: 2, detail: true });
   fisher.group.userData.label = '漁師';
   vill1.group.userData.label = '村人1';
   vill2.group.userData.label = '村人2';
@@ -438,12 +438,12 @@ function build() {
         c.lamp(st.lamp.x, st.lamp.y, st.lamp.z, st.lamp.power, { color: st.lamp.color, reach: st.lamp.reach, follow: true });
       }
 
-      // 1.5. 観音堂の扉のすき間・軒下から漏れ出す金の光（7〜11 秒、亀が現れる予感）
+      // 1.5. 本堂の扉のすき間・軒下から漏れ出す金の光（7〜11 秒、亀が現れる予感）
       const dg = st.doorGlow;
       doorFx.visible = dg > 0.01;
       if (doorFx.visible) {
         const pulseD = 0.86 + 0.14 * Math.sin(t * 4.4);
-        // 観音堂正面壁は ly = -2.71、扉は z = 0.61〜2.16（幅 1.32 m）。わずかに手前 ly = -2.62 へ置く
+        // 本堂正面壁は ly = -2.71、扉は z = 0.61〜2.16（幅 1.32 m）。わずかに手前 ly = -2.62 へ置く
         c.put(doorCrackV, 0.0, -2.61, 1.38, 0, true);
         doorCrackV.material.opacity = 0.85 * dg * pulseD;
         c.put(doorCrackH, 0.0, -2.60, 0.62, 0, true);

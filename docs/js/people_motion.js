@@ -387,6 +387,21 @@ export function prepareTrip(p) {
   return { ...path, walk, far, near, cycle, offset: p.phase * cycle, face: (p.end[2] * Math.PI) / 180 };
 }
 
+/** 行き先を持って歩く人（早馬など）が、ある所 [東, 北] のそばを通る時刻: { cycle: 1 巡りの秒, at: [行き, 帰り] }。 */
+export function passTimes(path, [x, y]) {
+  const { points, lengths, walk, far, cycle, offset, speed } = path;
+  let near = Infinity,
+    s = 0;
+  for (let n = 1; n < points.length; n++) {
+    const [ax, ay] = points[n - 1],
+      [dx, dy] = [points[n][0] - ax, points[n][1] - ay],
+      k = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)),
+      d = Math.hypot(ax + dx * k - x, ay + dy * k - y);
+    if (d < near) [near, s] = [d, lengths[n - 1] + k * (lengths[n] - lengths[n - 1])];
+  }
+  return { cycle, at: [s / speed, 2 * walk + far - s / speed].map((v) => v - offset) };
+}
+
 // 角度 a から b へ、近い回りで k だけ回す。
 const swing = (a, b, k) => a + (mod(b - a + Math.PI, 2 * Math.PI) - Math.PI) * k;
 
@@ -436,7 +451,7 @@ function trip(path, seconds) {
       m.nod = 0.5 * m.chat;
     } else if (what === 'read') {
       // 高札を、右の行から左へ読む。笠の人（gear が yomikasa）は、縁を上げて見る
-      Object.assign(m, reading(u, stay, path.k ?? 1, path.gear === 'yomikasa', path.yomi));
+      Object.assign(m, reading(u, stay, path.k ?? 1, path.gear, path.yomi));
     } else if (what === 'stop') {
       // 道ばたで足を止めて、あたりを見回す
       m.look = 0.7 * Math.sin(u * 0.95) * m.chat;
@@ -987,12 +1002,32 @@ export function collide(actors, state, dt) {
 // 乗り物をよける: 寄れる幅の足りる側へ、乗り物の幅と体の幅のぶん寄る。どちらへ寄るかは、近づいたときに決めて、すれ違うまで変えない。
 const BODY = 0.42, // 乗り物の横から、人の体のまん中まで
   YIELD = 0.55; // 乗り物をよける間だけ、道の端へ余分に寄れる幅
+/**
+ * すれ違うとき（これから 2.4 秒で、真横に来るとき）の、その人の線から見た乗り物の横の位置（左が正）。
+ * いまの横の位置で決めると、辻を曲がって来る乗り物の、前を横切って寄ることがある。
+ */
+function passing(a, b, along, across) {
+  const m = a.motion,
+    v = m.stride ? (m.speed ?? 0) : 0;
+  let last = [along, across],
+    best = last;
+  for (const [n, q] of b.soon.entries()) {
+    const u = 0.8 * (n + 1), // people.js の bodyOf の刻み
+      dx = q.x - a.x - Math.sin(a.yaw) * v * u,
+      dy = q.y - a.y - Math.cos(a.yaw) * v * u,
+      now = [m.tx * dx + m.ty * dy, m.tx * dy - m.ty * dx];
+    if (last[0] * now[0] < 0) return last[1] + ((now[1] - last[1]) * last[0]) / (last[0] - now[0]); // この間に、真横を通る
+    if (Math.abs(now[0]) < Math.abs(best[0])) best = now;
+    last = now;
+  }
+  return best[1];
+}
 function aside(a, b, along, across, state) {
   // 乗り物の向きを、その人の線から見た [前, 左] の成分に直す。長さのある形なので、人の真横に来る所との間隔を取る
   const cos = a.motion.tx * b.motion.tx + a.motion.ty * b.motion.ty,
     sin = a.motion.tx * b.motion.ty - a.motion.ty * b.motion.tx;
   const beside = Math.max(-b.long, Math.min(b.long, -along / (Math.abs(cos) > 0.3 ? cos : cos < 0 ? -0.3 : 0.3)));
-  across += beside * sin;
+  across = Math.abs(along) > b.long ? passing(a, b, along, across) : across + beside * sin; // 横に並んでからは、いまの形で見る
   const far = Math.abs(along + beside * cos),
     near = smooth(clamp((6.5 - far) / 5));
   const memo = state?.get(a.i);
@@ -1003,9 +1038,10 @@ function aside(a, b, along, across, state) {
   // 交わる向きに進む乗り物には寄らない（足を止めて待つ）
   const heedful = b.motion.stride ? smooth(clamp((Math.abs(cos) - 0.5) / 0.4)) : 1;
   if (!heedful) return null;
-  const need = b.half + BODY;
-  const right = Math.min(0, across - need), // 右へ寄る量（負）と、左へ寄る量（正）
-    left = Math.max(0, across + need);
+  const need = b.half + BODY,
+    mate = a.beside || 0; // 並んで歩く連れの、左（正）か右（負）への出っぱり。連れも、乗り物の外へ出るまで寄る
+  const right = Math.min(0, across - need - Math.max(0, mate)), // 右へ寄る量（負）と、左へ寄る量（正）
+    left = Math.max(0, across + need + Math.max(0, -mate));
   if (!right || !left) return null; // もう離れている
   const lack = (x) => Math.max(0, a.room[0] - YIELD - x, x - a.room[1] - YIELD);
   let side = Math.abs(lack(right) - lack(left)) > 0.12 ? (lack(right) < lack(left) ? -1 : 1) : -right < left ? -1 : 1;
@@ -1096,7 +1132,10 @@ export function makeRoom(actors, state = null) {
       }
       // 別の道の相手や、立っている人。相手のいる側の反対へ、足りないぶんだけ寄る。相手も寄るなら半分ずつ。
       // 真正面に近い相手は、近づいてから左右を決める（遠いうちに決めると、道の曲がりで左右が入れ替わる）。
-      const side = -Math.max(-1, Math.min(1, across / (0.12 + 0.1 * Math.abs(along))));
+      // 向かい合って歩いて来て、線がほとんど重なっている 2 人は、どちらも自分の左へ寄る（左右が決まらないと、よけずにぶつかる）。
+      const facing = b.moves && b.motion.stride && m.stride ? Math.max(0, -Math.cos(a.yaw - b.yaw)) : 0,
+        left = facing > 0.5 && Math.abs(across) < 0.12 ? (0.12 - Math.abs(across)) * Math.sign(m.tx * Math.sin(a.yaw) + m.ty * Math.cos(a.yaw)) : 0;
+      const side = -Math.max(-1, Math.min(1, (across - left) / (0.12 + 0.1 * Math.abs(along))));
       // 相手も寄るなら半分ずつ。士分と町の人では、町の人が全部寄る（士分は、動けない相手だけをよける）。
       const mutual = b.moves ? heed(b, a) : 0,
         share = !ranked ? 0.5 : rankOf(a) < rankOf(b) ? 0 : 1;

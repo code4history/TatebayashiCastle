@@ -1,14 +1,17 @@
 // 町の人のしぐさのうち、people_roles.js の姿を組み合わせて足した物（演出。館林の資料の裏づけは無い）。three.js に頼らない。
 // 形（体・着物・腕の作り）は people_roles.js と figure.js のまま。ここでは、手の置き所と持ち物の有無だけを決める。
 import { ACTS, lookOf } from './people_roles.js';
+import { bare, fists, palms } from './people_hands.js';
+import { ACTS as KURASHI } from './people_kurashi_acts.js';
+import { ACTS as BUGEI } from './people_bugei_acts.js';
+import { ACTS as NIWA } from './people_niwa_acts.js';
+import { ACTS as YUKARI } from './people_yukari_acts.js';
+import { ACTS as SHIGOTO } from './people_shiro_shigoto_acts.js';
+import { matome } from './matome.js';
 
-const bare = { staff: false, cane: false, toolbox: false, pole: false, pack: 0, pack2: 0 };
-// 握りこぶしの両手（左右対称。figure_town.js の workArm の腕になり、決めた所へ伸ばせる）
-export const fists = ([x, y, z], [ex, ey, ez], part = 'body') =>
-  Object.fromEntries([-1, 1].map((s) => [s, { hand: [s * x, y, z], elbow: [s * ex, ey, ez], part, shape: 'fist' }]));
-const palms = ([x, y, z], [ex, ey, ez]) => Object.fromEntries([-1, 1].map((s) => [s, { hand: [s * x, y, z], elbow: [s * ex, ey, ez], part: 'body', shape: 'palm' }]));
+export { fists } from './people_hands.js';
 const cover = { towel: true, cheeks: true, kasa: false }; // 手拭いで、頭と口をおおう
-export const MORE_ACTS = {
+export const MORE_ACTS = matome('しぐさ', KURASHI, BUGEI, NIWA, YUKARI, SHIGOTO, {
   // 暦の行事（動きは people_koyomi.js）: 餅つきのつき手・返し手・運ぶ人・煤竹を持つ人・掃く人・縄を掛ける人と引く人・暮市の売り手・拝む人・水を汲む人
   kine: { spec: { ...bare, hachimaki: true, hands: fists([0.08, 1.12, 0.36], [0.243, 0.985, 0.1]) } },
   kaeshi: { spec: { ...bare, towel: true, hands: palms([0.12, 0.94, 0.36], [0.245, 0.98, 0.1]) } },
@@ -32,6 +35,7 @@ export const MORE_ACTS = {
   // 笈の紐を締める人・博労・轡を取る供・待つ武士（左の手を鯉口に添える）・挟箱の供・ひと休みの職人・子の手を引く人と子・年寄りを支える人・掃く僧・経を読む僧
   yomite: { spec: { ...bare, hands: { [-1]: { hand: [-0.1, 1.0, 0.3], elbow: [-0.26, 1.03, 0.14], part: 'body', shape: 'flick' } } } },
   yomikasa: { spec: { hands: { [-1]: ACTS.nureru.spec.hands[-1] } } },
+  saku: { spec: { ...bare, hands: fists([0.17, 1.24, 0.4], [0.25, 1.02, 0.18]) } }, // 高札場の柵につかまって、のぞき込む人
   kidoban: { spec: { ...bare, hands: fists([0.08, 1.12, 0.36], [0.243, 0.985, 0.1]) } },
   juzu: { spec: { ...bare, hands: palms([0.12, 0.94, 0.36], [0.245, 0.98, 0.1]) } },
   katari: { spec: { hands: { [-1]: palms([0.12, 0.94, 0.36], [0.245, 0.98, 0.1])[-1] } } },
@@ -70,7 +74,7 @@ export const MORE_ACTS = {
   // 風の強い季節の、手の空いている人の右の手（笠・顔・着物の前へやる。people_wind.js）。左の手は、役柄のまま
   kaze: { spec: { hands: { [-1]: ACTS.nureru.spec.hands[-1] } } },
   toshi: {},
-};
+});
 
 export const actOf = (key) => MORE_ACTS[key] || ACTS[key];
 

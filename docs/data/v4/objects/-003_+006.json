@@ -1,0 +1,1 @@
+[{"n": 1, "id": "terrain", "type": "terrain", "layer": "terrain", "name": null, "anchor": [0.0, 0.0], "ev_plan": "modern:gsi_dem", "ev_form": "rule?:terrain.base_z_m", "tris": 0}, {"n": 1059, "id": "road:b0351", "type": "road", "layer": "roads", "name": null, "anchor": [-298.31, 751.56], "ev_plan": "map:kaei", "ev_form": "map:kaei", "tris": 100, "ev": {"width_m": "map:kaei"}}]

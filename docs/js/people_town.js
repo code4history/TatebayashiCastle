@@ -186,12 +186,31 @@ export function sprinkle(path, seconds) {
       dy = (PAIL[1] - 0.84) * k,
       z = PAIL[2] * k;
     const pail = [PAIL[0] * k, 0.84 * k + dy * Math.cos(a) - z * Math.sin(a) - 0.15, dy * Math.sin(a) + z * Math.cos(a)];
-    Object.assign(m.arms[-1], { to: pail.map((v, n) => v + 0.473 * SCOOP[n]), k: m.scoop });
+    Object.assign(m.arms[-1], { to: pail.map((v, n) => v + 0.473 * SCOOP[n]), k: m.scoop, with: 1 }); // with: 手桶は左の手と一緒に動く（重心を移しても、柄杓の先が水から離れない）
   }
   // 水の落ちる所（待つかどうかの判定に使う）
   const reach = 0.3 * k + 0.45 + CAST;
   m.aim = [m.x + Math.sin(face) * reach, m.y + Math.cos(face) * reach];
   return m;
+}
+
+/**
+ * 夕立で手を止めてから、家へ入って戻るまでの、手桶と柄杓の持ち方（people_rain.js が、その間の姿に重ねる）。
+ * was は、手を止めたときの水まきの姿（sprinkle の返り値）、t は、手を止めてから（戻るときは、また撒き始めるまで）の秒。
+ * 手桶は、撒く間と同じ所に左の手で提げ、柄杓は、汲む前と同じに、前へ向けて持つ。濡れた跡は、手を止めたときのまま（clockAt）。
+ * 返り値の keep は、手を止めた姿の残る割合（0.7 秒で 0。汲みかけの手も、かがんだ体も、なだらかに戻す）。
+ */
+export function toteMaki(path, was, t) {
+  const k = path.k,
+    keep = 1 - smooth(t / 0.7),
+    from = was.arms?.[-1],
+    [, hand, dir] = LADLE[0];
+  const right = { p: hand.map((v, n) => v * k + ((from?.p?.[n] ?? v * k) - v * k) * keep) };
+  if (keep > 0 && from?.to) Object.assign(right, { to: from.to, k: (from.k ?? 1) * keep, with: 1 });
+  return {
+    keep,
+    motion: { maki: true, clockAt: was.clockAt, ladle: dir.map((v, n) => v + ((was.ladle?.[n] ?? v) - v) * keep), scoop: (was.scoop ?? 0) * keep, arms: { [-1]: right, 1: { p: PAIL.map((v) => v * k) } } },
+  };
 }
 
 /** 濡れた所: [東, 北, 濡れ具合 0〜1] の並び（立つ所ごとに 1 つ）。t は、その人の時計（m.clockAt）。続けて撒けば、また濃くなる。 */

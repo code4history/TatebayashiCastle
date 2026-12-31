@@ -70,6 +70,22 @@ export function rod(mat, r, len, x = 0, y = 0, z = 0) {
 }
 
 /**
+ * 組み立てを、途中で区切れるようにする。gen は、区切ってよい所で yield する generator。
+ * build() は一度に組み立て、build.slowly() は 1 区切りずつ進む（legend.js が、景の始まる前の何こまかに分けて呼ぶ）。
+ */
+export function bySteps(gen) {
+  const build = () => {
+    const g = gen();
+    for (;;) {
+      const r = g.next();
+      if (r.done) return r.value;
+    }
+  };
+  build.slowly = gen;
+  return build;
+}
+
+/**
  * 景の全部（人・道具・幕・光）を、同じ濃さ k（0〜1）にする。景の state が fade を返すと、毎こま、置いたあとに呼ばれる（legend.js）。
  * 景が自分で変えている濃さ（炎・光など）には、掛け合わせる。物ごとに薄くすると、消し忘れた物だけが残る。
  * userData.keep の物（模型の一部の代わり。c.cut）は、薄くしない。
@@ -82,27 +98,29 @@ export function fade(group, k) {
       if (u.solid === undefined) u.solid = !m.transparent;
       if (u.faded === undefined || m.opacity !== u.faded) u.own = m.opacity; // 景が、このこまで決めた濃さ
       m.opacity = u.faded = u.own * k;
-      if (u.solid) m.transparent = k < 0.999;
+      if (u.solid) {
+        m.transparent = k < 0.999;
+        m.forceSinglePass = true; // 裏表のある布も、1 度で描く（薄くする間、裏と表を別々に描き直すと、描き方の用意がもう 2 通り要り、こまが落ちる）
+      }
     }
   });
 }
 
-let clothTex = null;
 /**
  * 町の人と同じ作りの人（figure.js の形・gait.js の姿勢）。役柄は people_roles.js の ROLES、着物は dress（無ければ id から選ぶ）。
  * set({travel, stride, bow, gesture, ...}) で、歩き・礼・手の振りを付ける（gait.js の pose）。足もとが原点、前は +z。
  * look で、姿の一部を差し替える（例: { hair: 'bald' } = 髷を外して、自分の髪を着せる）。
  */
 export function townFigure({ role, body, id, seed = 0, dress = null, act, detail = true, rig = false, look = null }) {
-  clothTex ||= textile();
   const spec = { ...lookOf(role, body, act), ...look, ...(rig ? { rig: true, staff: false, pole: false, toolbox: false, pack: 0, pack2: 0 } : null) }; // rig: 腕の動く人（legend_rig.js）。手の物は、持たせない
   const dr = dress || dressOf(spec, id);
   const base = figureGeometry(spec, seed, detail, dr); // detail=false は、群れの人の粗い形（町の人の遠くの版。三角形がほぼ半分）
   const geo = movingGeometry(base);
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: clothTex }));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: textile() }));
   mesh.castShadow = true;
   const group = new THREE.Group();
   group.userData.person = true; // 点検（足もとの高さ）の対象
+  group.userData.coarse = !detail; // 粗い形か（画面に大きく写る人は、細かい形にする）
   group.add(mesh);
   return {
     group, mesh, spec, base,
@@ -161,6 +179,7 @@ export function makeCtx(stage, world, baseZ, ms, t, reach = 1.4, light = null) {
       const [wx, wy] = toWorld(stage, lx, ly);
       const gz = follow ? groundAt(wx, wy) : baseZ;
       obj.position.set(wx, gz + lz, -wy);
+      obj.rotation.order = 'YXZ'; // あとから付ける傾き（rotation.x・z）は、物の前と右を軸にする。舞台の向きを変えても、傾きが付いていく
       obj.rotation.y = Math.PI - toHeading(stage, yaw) * RAD;
     },
     /**

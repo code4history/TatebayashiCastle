@@ -31,8 +31,8 @@ export function t(key, vars = null, lang = currentLang) {
 
 export const UI = {
   title: { ja: '館林の復元 3D', en: 'Tatebayashi Castle 3D', zh: '馆林城 3D 复原' },
-  versionBadge: { ja: 'v3', en: 'v3', zh: 'v3' },
-  pageTitle: { ja: '館林の復元 3D（v3）', en: 'Tatebayashi Castle 3D Reconstruction (v3)', zh: '馆林城 3D 复原（v3）' },
+  versionBadge: { ja: 'v4', en: 'v4', zh: 'v4' },
+  pageTitle: { ja: '館林の復元 3D（v4）', en: 'Tatebayashi Castle 3D Reconstruction (v4)', zh: '馆林城 3D 复原（v4）' },
   canvasAria: {
     ja: '館林の復元 3D の絵。矢印のキーで動かし、クリックで説明を出す',
     en: '3D reconstruction of Tatebayashi Castle. Use arrow keys to move and click to inspect.',
@@ -79,7 +79,9 @@ export const UI = {
   },
   secSound: { ja: '音', en: 'Sound', zh: '声音' },
   soundOn: { ja: '町の音を鳴らす', en: 'Play the sounds of the town', zh: '播放街巷环境声' },
+  jimakuOn: { ja: '狂言のせりふを、字幕で出す', en: 'Show subtitles at the kyogen rehearsal', zh: '显示狂言台词的字幕' },
   soundVolume: { ja: '音量', en: 'Volume', zh: '音量' },
+  ariaJimaku: { ja: '狂言のせりふの字幕', en: 'Kyogen subtitles', zh: '狂言台词字幕' },
   soundNote: { ja: 'iPhone・iPad では、消音にしていると鳴りません。', en: 'On iPhone and iPad, no sound plays while the device is muted.', zh: '在 iPhone 和 iPad 上，静音时不会播放声音。' },
   soundKaze: { ja: '風', en: 'Wind', zh: '风' },
   soundAme: { ja: '雨と雷', en: 'Rain and thunder', zh: '雨和雷' },
@@ -128,6 +130,12 @@ export const UI = {
   legendTitle: { ja: 'どこまでが資料か', en: 'Evidence Level', zh: '考证依据' },
   legendPlan: { ja: '場所', en: 'Placement', zh: '位置' },
   legendForm: { ja: '高さと屋根', en: 'Height & Roof', zh: '高度与屋顶' },
+  spotsPlaces: { ja: '場所', en: 'Places', zh: '地点' },
+  spotsScenes: { ja: '場面', en: 'Scenes', zh: '场景' },
+  ariaSpotsSet: { ja: '見どころの分け方', en: 'Places or scenes', zh: '看点分类' },
+  whenNight: { ja: '夜', en: 'Night', zh: '夜' },
+  whenSummer: { ja: '夏', en: 'Summer', zh: '夏' },
+  whenSpringSummer: { ja: '春と夏', en: 'Spring & summer', zh: '春夏' },
   guideStart: { ja: '見どころをめぐる', en: 'Start Tour', zh: '开始导览' },
   guidePrev: { ja: '◀ 前へ', en: '◀ Prev', zh: '◀ 上一个' },
   guideNext: { ja: '次へ ▶', en: 'Next ▶', zh: '下一个 ▶' },
@@ -236,6 +244,7 @@ export const UI = {
   },
   // 部品の名（読み上げ）と、かざしたときの説明。index.html の data-i18n-aria・data-i18n-title
   ariaMode: { ja: '動かし方', en: 'How to move', zh: '移动方式' },
+  ariaAbout: { ja: '説明', en: 'About this item', zh: '说明' },
   ariaCloseSpots: { ja: '見どころの一覧を閉じる', en: 'Close the list of highlights', zh: '关闭看点列表' },
   ariaFind: { ja: '名前で探す', en: 'Search by name', zh: '按名称搜索' },
   ariaClosePanel: { ja: '見せ方の板を閉じる', en: 'Close display options', zh: '关闭显示设置' },
@@ -360,6 +369,9 @@ export const SPOT_GROUP_I18N = {
   '城下町': { en: 'Castle Town', zh: '城下町' },
   '寺社': { en: 'Temples & Shrines', zh: '寺社' },
   '伝説': { en: 'Legends', zh: '传说' },
+  '城の中': { en: 'Life in the Castle', zh: '城中' },
+  '城の仕事': { en: 'Work at the Castle', zh: '城中劳作' },
+  '武家の家': { en: 'Samurai Households', zh: '武家宅邸' },
 };
 
 export const SPEED_I18N = {
@@ -383,10 +395,25 @@ export const LABEL_GROUP_I18N = {
   temple: { ja: '寺社', en: 'Temples & Shrines', zh: '寺社' },
   public: { ja: '役所・番所', en: 'Offices & Guardhouses', zh: '官署和岗亭' },
   house: { ja: '屋敷の種類', en: 'Lot Types', zh: '宅邸类型' },
-  person: { ja: '人の名', en: 'Resident Names', zh: '人名' },
+  edo: { ja: '人の名・江戸期', en: 'Residents, Edo period', zh: '居住者·江户时期' },
+  meiji: { ja: '人の名・明治初め', en: 'Residents, early Meiji', zh: '居住者·明治初年' },
   dimension: { ja: '寸法の書き込み', en: 'Map Dimensions', zh: '古图尺寸注记' },
   other: { ja: 'そのほかの字', en: 'Other Inscriptions', zh: '其他文字' },
   unread: { ja: '読めていない字', en: 'Unread Inscriptions', zh: '未确定释读' },
+};
+
+/** 選択肢の横の ⓘ を押すと開く説明（名札の切り替え）。 */
+export const LABEL_GROUP_INFO = {
+  edo: {
+    ja: '江戸の終わりの住人です。武家は『館林市史』の「藩士住宅図面」に残る前の住人と『山田音羽子とお国替絵巻』、町家は嘉永元年（1848）の城下町の絵図によります。記録の無い屋敷と長屋には出ません。',
+    en: 'People who lived here at the end of the Edo period. Samurai: earlier occupants recorded on the retainers’ house plans (History of Tatebayashi City) and the picture scroll by Yamada Otowako. Townspeople: the castle-town map of 1848. Lots and row houses without a record stay blank.',
+    zh: '江户时代末期的居住者。武士依据《馆林市史》所载“藩士住宅图面”中的前任住户及《山田音羽子与国替绘卷》，町人依据嘉永元年（1848年）的城下町绘图。没有记录的宅邸和长屋不显示。',
+  },
+  meiji: {
+    ja: '館林城絵図（秋元図）に書いてある、武家の住人です。明治 2 年（1869）より後の図とみられ、江戸期とは住む家が替わっている屋敷があります。',
+    en: 'Samurai residents written on the Akimoto-period map of Tatebayashi Castle. The map is thought to date from after 1869, and some houses had changed hands since the Edo period.',
+    zh: '馆林城绘图（秋元图）上书写的武士居住者。该图推测绘于明治二年（1869年）以后，部分宅邸的住户与江户时期不同。',
+  },
 };
 
 export const EV_CLASS_I18N = {
@@ -415,6 +442,10 @@ export const TYPE_I18N = {
   'ground.block': { en: 'City Block Ground', zh: '街区地面' },
   'ground.plaza': { en: 'Open Plaza', zh: '广场空地' },
   'ground.hatake': { en: 'Dry Field', zh: '旱田' },
+  'ground.saien': { en: 'Kitchen Garden', zh: '菜园' },
+  'ground.niwa': { en: 'Yard', zh: '庭院' },
+  'ground.kusa': { en: 'Grassy Ground', zh: '草地' },
+  'ground.keidai': { en: 'Temple / Shrine Precinct', zh: '寺社境内' },
   'ground.ta': { en: 'Rice Paddy', zh: '水田' },
   'ground.naegi': { en: 'Nursery Field', zh: '苗圃' },
   'tree.take': { en: 'Bamboo Grove', zh: '竹林' },
@@ -470,6 +501,8 @@ export const TYPE_I18N = {
   'temple.zendoji': { en: 'Temple Building', zh: '寺院建筑' },
   'temple.edo': { en: 'Temple / Shrine Building', zh: '寺社建筑' },
   'temple.sando': { en: 'Shrine / Temple Approach', zh: '参道' },
+  'temple.sekizo': { en: 'Stone Monument', zh: '石造物' },
+  'grave.bochi': { en: 'Graveyard', zh: '墓地' },
   'grave.sakakibara': { en: 'Grave Site', zh: '墓所' },
   grave: { en: 'Grave Site', zh: '墓所' },
   lot: { en: 'Lot', zh: '宅地' },
@@ -483,6 +516,21 @@ export const TYPE_I18N = {
   'prop.ishidan': { en: 'Stone Steps', zh: '石阶' },
   'prop.pine': { en: 'Pine Tree', zh: '松树' },
   'prop.sugi': { en: 'Cedar Tree', zh: '杉树' },
+  'building.komewatashi': { en: 'Rice Stipend Office', zh: '廪米发放处' },
+  'building.itegoya': { en: 'Shooting Shed', zh: '射击小屋' },
+  'prop.azuchi': { en: 'Archery Butt', zh: '弓箭靶场' },
+  'prop.teppo_azuchi': { en: 'Musket Target Bank', zh: '火枪靶土堤' },
+  'building.ensho_koya': { en: 'Gunpowder Workshop', zh: '火药调配所' },
+  'building.bannin': { en: "Watchman's Hut", zh: '看守小屋' },
+  'building.umaya': { en: 'Stable', zh: '马厩' },
+  'building.oumaya': { en: 'Domain stables', zh: '御马厩' },
+  'building.norimonobeya': { en: 'Palanquin House', zh: '轿舆房' },
+  'building.yumimi': { en: 'Archery Viewing Pavilion', zh: '观射亭' },
+  'gate.suimon': { en: 'Water Gate', zh: '水门' },
+  'prop.funatsuki': { en: 'Boat Landing', zh: '码头' },
+  'gate.karamon': { en: 'Karamon Gate', zh: '唐门' },
+  'building.nagaya_ninomaru': { en: 'Row House (Nagaya)', zh: '长屋（连排住宅）' },
+  'tree.kodachi': { en: 'Trees', zh: '树丛' },
   prop: { en: 'Small Feature', zh: '小型构件' },
   tree: { en: 'Tree', zh: '树木' },
   label: { en: 'Label', zh: '标注' },
@@ -499,6 +547,7 @@ export const GROUND_I18N = {
   block_jisha: { en: 'Temple / Shrine Grounds', zh: '寺社用地' },
   block_goyochi: { en: 'Domain Reserve Land', zh: '藩用地' },
   block_plain: { en: 'Block Ground', zh: '街区地面' },
+  shirasu: { en: 'White Sand Yard (Shirasu)', zh: '白洲（铺白砂的庭院）' },
   water: { en: 'Water Surface', zh: '水面' },
   field_soil: { en: 'Dry Field', zh: '旱田' },
   paddy_soil: { en: 'Rice Paddy', zh: '水田' },

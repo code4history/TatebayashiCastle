@@ -9,8 +9,14 @@
 // 毎こまは表を引くだけなので、同じ時刻なら同じ姿になる。道から外れるのは、いまの線と軒のあいだだけで、線の先の所へ戻る。
 // 雨宿りで失った時間は、巡りの終わりに、その人の時計の遅れ（People.waits の lag）へ移す。
 import { rainOf } from './figure_rain.js';
+import { KEIKO } from './people_bugei_acts.js';
+import { KASANASHI } from './people_niwa_acts.js';
+import { AME as SHIGOTO_AME } from './people_shiro_shigoto.js';
+import { KASANASHI as SHIGOTO_KASANASHI } from './people_shiro_shigoto_acts.js';
+import { kumiAt } from './people_games.js';
 import { motionAt } from './people_motion.js';
 import { CART, KAGO, rigAt } from './people_rigs.js';
+import { toteMaki } from './people_town.js';
 import { FROM, STORM, boltsOf, fromOf, stormAt } from './storm.js';
 
 const TAU = Math.PI * 2,
@@ -107,7 +113,8 @@ const plus = (p, q) => [p[0] + q[0], p[1] + q[1]];
 
 const GAP = 1.35, // 同じ戸口を続けて通る人の間（秒）
   MEET = 2.7; // 出て来た人が離れてから、次の人が入るまで（秒）
-const STEP = 0.25; // 表の刻み（秒）
+const STEP = 0.25, // 表の刻み（秒）
+  HALT = 0.65; // 手を止める人の時計が、止める時刻より手前で止まる秒（stander の表の、ゆるめる 0.9 秒の分）
 const SIZE = STORM.cycle / STEP + 1;
 const HORSE = { long: 1.3, wide: 0.42 }; // 馬の、前後と左右の半分
 const read = (table, s) => {
@@ -392,11 +399,11 @@ export class Shower {
 
   together(list, plans, marks) {
     const all = list.map((i) => [i, plans.get(i)]).filter(([, p]) => p?.table);
-    if (all[0]?.[1].off?.still) {
-      // 遊び: 全員が戻ったら始める
-      const back = Math.max(...all.map(([, p]) => p.off.sB)) + 0.8;
+    if (all.some(([, p]) => p.off?.still)) {
+      // 遊びと稽古: 全員が戻ったら始める（屋根の下で手を止めていた人も、いっしょに）
+      const back = Math.max(...all.map(([, p]) => p.off?.sB ?? 0)) + 0.8;
       for (const [, p] of all) {
-        p.off.sR = back;
+        if (p.off) p.off.sR = back;
         for (let n = Math.ceil(back / STEP); n < SIZE; n++) p.table[n] = p.table[n - 1] + STEP * smooth((n * STEP - back) / 0.8);
       }
       return;
@@ -655,14 +662,21 @@ export class Shower {
     if (!to || path?.mizu) return path?.idle || path?.mizu ? { kind: 'keep', i, c0, still: true, h: own(3) } : null;
     // 手を止める（遊ぶ子は、組でそろって）→ 空を見る → 降り出して走る
     // 水まきの子は、店の者が覆いを持って出て来る前に、同じ戸口から入り終える（三把イネの回は、すぐに気づく）
-    const sC = path?.maki ? g0 + (quick ? 1.6 + 2.2 * own(1) : 4 + 11 * own(1)) : quick ? r0 - 2.6 + 1.2 * h(1) : mix(g1 - 6, r0 - 3, h(1));
+    let sC = path?.maki ? g0 + (quick ? 1.6 + 2.2 * own(1) : 4 + 11 * own(1)) : quick ? r0 - 2.6 + 1.2 * h(1) : mix(g1 - 6, r0 - 3, h(1));
+    const kit = path?.game && SHIGOTO_AME[path.game.kind];
+    if (kit) {
+      // 弓と鉄炮の稽古は、雲を見て、切りのよい所で止める（下の表が止まるのは、sC より HALT 秒ぶん手前の時計）
+      const [ago, next] = kit.kiri(kumiAt(path.game, c0 + sC - HALT));
+      sC += sC - ago > g0 + 1 ? -ago : next;
+    }
     const order = path?.game?.order ?? path?.order ?? 0; // 組の子は、少しずつずれて走り出す
     // 店の者は、雲を見て、覆いを取りに入る（代わりの人が、覆いを持って出て来る）
     const clerk = path?.idle === 'clerk';
-    const sD = path?.maki ? sC + 0.6 : clerk ? g0 + 0.4 + 0.8 * own(2) : r0 + (quick ? 0.1 + 1.2 * own(2) : 0.5 + 2.6 * own(2)) * (order ? 0.4 : 1) + 0.55 * order;
+    const sD = path?.maki ? sC + 0.6 : kit ? sC + 2.2 + 0.4 * own(2) + 0.5 * order : clerk ? g0 + 0.4 + 0.8 * own(2) : r0 + (quick ? 0.1 + 1.2 * own(2) : 0.5 + 2.6 * own(2)) * (order ? 0.4 : 1) + 0.55 * order;
     const table = moving ? new Float32Array(SIZE) : null;
     if (table) for (let n = 1; n < SIZE; n++) table[n] = table[n - 1] + STEP * (1 - smooth(((n - 0.5) * STEP - sC + 1.1) / 0.9));
     const m = path ? motionAt(path, c0 + (moving ? table[SIZE - 1] : sD)) : null;
+    if (kit && Math.hypot(to[0] - m.x, to[1] - m.y) < 0.3) return { kind: 'keep', i, c0, still: true, table, sC, h: own(3) }; // 行き先が自分の所: 屋根の下で、手を止めて待つ
     const [x, y, yaw] = moving ? [m.x, m.y, m.yaw] : (path?.home ?? [this.data.people[i][0], this.data.people[i][1], this.data.people[i][2] * RAD]);
     const run = w.kid ? 2.5 : w.elder ? 1.1 : w.rank || w.role === 'bannin' ? 1.0 : w.woman ? 1.9 : 2.2;
     const E = [to[0], to[1]],
@@ -831,6 +845,7 @@ export class Shower {
       v = o.go.v(t);
     const m = { x, y, yaw, travel: o.travelA + d, speed: v, stride: smooth(v / 0.5), trip: true, tx: Math.sin(yaw), ty: Math.cos(yaw), edge: o.door ? Math.max(0, o.out.length - d - 0.6) : 9, off: true, run: d, rest: o.out.length - d - (o.door ? 1 : 0) };
     m.hidden = o.door && o.out.length - d < 0.55;
+    if (o.still) m.yaw = o.yaw + wrap(yaw - o.yaw) * smooth(t / 0.6); // 立っていた向きから、向き直りながら走り出す
     this.hurried(m, smooth((v - 1.2) / 0.5), p, 1e9);
     return m;
   }
@@ -860,7 +875,7 @@ export class Shower {
       return smooth((u - at) / 0.5) * smooth((at + wide - u) / 0.5);
     };
     const settle = smooth((t - 0.3) / 0.8) * smooth(left / 0.4);
-    const brush = smooth((t - 1) / 0.3) * smooth((4.6 - t) / 0.4) * settle,
+    const brush = o.sE < marks.r0 + 1 ? 0 : smooth((t - 1) / 0.3) * smooth((4.6 - t) / 0.4) * settle, // 降り出す前に入った人は、濡れていない
       check = o.still && s > marks.r3 + 30 ? 0 : smooth((3.4 - left) / 0.5) * smooth((left - 0.5) / 0.4);
     const calm = settle * (1 - brush) * (1 - check);
     const up = calm * beat(9.5 + 3 * chance(i, 21), 2, 2.6),
@@ -894,6 +909,7 @@ export class Shower {
 
   standing(p, path, s, marks) {
     const o = p.off,
+      kit = path?.game && SHIGOTO_AME[path.game.kind],
       { g0, g1, r0, r2, az } = marks;
     let m;
     if (p.kind === 'keep' || !o || s < o.sC || s >= o.sB) {
@@ -903,11 +919,11 @@ export class Shower {
         m = { x, y, yaw: yaw * RAD, travel: 0, speed: 0, stride: 0, chat: 1 };
       } else m = motionAt(path, p.table ? p.c0 + read(p.table, s) : p.c0 + s);
       if (path?.mizu) this.splash(m, p, s, marks);
-      else if (!p.table) {
-        const at = mix(g0 + 0.3 * (g1 - g0), g1, p.h);
-        this.skyward(m, (p.h < 0.75 ? 1 : 0) * smooth((s - at) / 0.6) * smooth((at + 3.2 - s) / 0.6), az, false, 0.25);
+      else if (!p.table || p.kind === 'keep') {
+        const at = p.table ? r0 + 2 + 8 * p.h : mix(g0 + 0.3 * (g1 - g0), g1, p.h);
+        this.skyward(m, (p.h < 0.75 ? 1 : 0) * smooth((s - at) / 0.6) * smooth((at + 3.2 - s) / 0.6), az, false, p.table ? 0 : 0.25);
       }
-      if (s >= r0 && s < r2 + 5 && !o) m.wet = true;
+      if (s >= r0 && s < r2 + 5 && !o && !p.table) m.wet = true;
       this.startle(m, p.i, s, marks);
       return m;
     }
@@ -917,7 +933,7 @@ export class Shower {
         w = p.table ? smooth(t / 0.7) * smooth((o.sA - s) / 0.4) : 0;
       m = { x: o.x, y: o.y, yaw: o.yaw, travel: o.travelA, speed: 0, stride: 0, chat: 1, act: null, off: true };
       if (o.stance) Object.assign(m, { stance: o.stance, seat: o.seat, depth: 1 - smooth(t / 0.7) });
-      this.skyward(m, w, az, chance(p.i, 30) < 0.55, 0.9);
+      this.skyward(m, w, az, !kit && chance(p.i, 30) < 0.55, kit ? 0.4 : 0.9);
       if (path?.maki) Object.assign(m, { act: undefined, nod: -1.2 * w, gesture: 0 });
     } else if (s < o.sE) m = { ...this.going(o, s, p), act: null };
     else if (s < o.sGo) m = { ...this.waiting(o, s, p, marks), act: null };
@@ -927,7 +943,17 @@ export class Shower {
       if (turn) Object.assign(m, { yaw: m.yaw + wrap(o.yaw - m.yaw) * turn, stride: 0, speed: 0 });
       if (o.stance) Object.assign(m, { stance: o.stance, seat: o.seat, depth: turn });
     }
-    if (path?.maki) m.act = undefined; // 手桶と柄杓を持ったまま入る
+    if (path?.maki) {
+      // 手桶と柄杓を持ったまま入る（道具は、手から消えない）。手を止めたときの姿から、提げた姿へ、なだらかに移り、戻って撒き始める前に、逆に移る
+      const was = motionAt(path, p.c0 + (p.table ? read(p.table, o.sC) : o.sC)),
+        tote = toteMaki(path, was, Math.min(s - o.sC, (o.sB ?? 1e9) - s));
+      Object.assign(m, tote.motion, { act: undefined, bow: (m.bow ?? 0) + tote.keep * (was.bow ?? 0), nod: (m.nod ?? 0) + tote.keep * (was.nod ?? 0), sway: (m.sway ?? 0) + tote.keep * (was.sway ?? 0) });
+    }
+    if (kit) {
+      // 稽古の道具は、持ったまま入る。手を止めたときの姿とは、始めと終わりの 0.7 秒で、なだらかにつなぐ
+      const w = smooth((s - o.sC) / 0.7) * smooth(((o.sB ?? 1e9) - s) / 0.7);
+      Object.assign(m, kit.moti(path, motionAt(path, p.c0 + read(p.table, o.sC)), w, m), { motsu: true });
+    }
     if (o.stance && s >= o.sA && s < o.sGo && !m.stance) m.stance = undefined;
     if (m.act === null || m.act === undefined || m.act === 'te') this.startle(m, p.i, s, marks);
     return m;
@@ -989,7 +1015,7 @@ export class Shower {
     if (!m.stance && !m.play) m.dip = Math.max(m.dip ?? 0, 0.05 * e);
     m.startled = e;
     // 軒下の人の半分は、耳をふさぐ
-    if (m.sheltered && m.act == null && w.free && chance(i, 35) < 0.5) {
+    if (m.sheltered && m.act == null && !m.motsu && w.free && chance(i, 35) < 0.5) {
       m.act = 'mimi';
       m.ears = e;
     }
@@ -1191,7 +1217,8 @@ const ROOFED = new Set(['sit', 'call', 'vend', 'forge', 'sledge', 'plane', 'saw'
  * （手の仕事の邪魔にならない。light。晴れ着の上にも重ねられる）。w は rainWho の返り値。
  */
 export function snowWear(i, body, w, path, act) {
-  if (act && ROOFED.has(act)) return null;
+  if ((act && ROOFED.has(act)) || path?.on) return null; // on は、縁・座敷・式台の上の人（屋根の下）
+  if (KEIKO.has(act) || KASANASHI.includes(act) || SHIGOTO_KASANASHI.includes(act)) return { rain: { foot: 'waragutsu', snow: 0.4 }, light: true }; // 寒稽古。木刀や槍が当たるので、笠はかぶらない
   // 肩を並べて歩く家族（初参りの参道。先頭がまん中、次の 2 人が右と左）は、傘どうし・隣の人に当たるので、右の大人だけが差す
   const abreast = path?.retsu != null && path.tomo == null;
   if (abreast && i - path.retsu === 1 && !w.kid) return { act: 'kasa', rain: { foot: 'ashida', snow: 0.75 }, light: true };

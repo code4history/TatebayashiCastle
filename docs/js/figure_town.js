@@ -269,6 +269,49 @@ export function incline(spec, x, y, z) {
   return [x, 0.8 + (y - 0.8) * c - z * s - q * sink, z * c + (y - 0.8) * s + 4 * q * (1 - q) * sink];
 }
 
+/** しぐさで曲げる腕でも、袂のある着物か（仕事着・襷掛け・稽古着は、筒袖のまま）。 */
+export const furisode = (spec, set) => !!set?.shape && !spec.hanten && !spec.tasuki && !spec.guards && !spec.buke;
+
+const STAND = { S: [0.185, 1.19, 0], E: [0.232, 0.964, 0.048] }; // ふだんの袖（figure.js の sleeves）の、肩と肘
+const unit = (v) => {
+  const l = Math.hypot(...v) || 1;
+  return v.map((q) => q / l);
+};
+/**
+ * 曲がる腕の、袂のある袖。ふだんの袖と同じ断面 rows を、しぐさの腕に合わせて置き直す: 肘より上は上腕の向きに、肘より下の袋は、肘から真下へ垂らす。
+ * 部位の hang に、頂点ごとの、垂れる所か（1・0）を控える。動かすのは people_arms.js と gait.js。
+ */
+export function tamoto(m, spec, s, set, cloth, rows, look) {
+  const start = m.positions.length,
+    hang = [];
+  m.loft(cloth, rows, look);
+  const S0 = STAND.S.map((v, i) => (i ? v : s * v)),
+    E0 = STAND.E.map((v, i) => (i ? v : s * v)),
+    E = set.elbow || [s * 0.243, 0.964, 0.024],
+    S = spec.tilt ? incline(spec, s * 0.174, 1.21, 0) : [s * 0.174, 1.21, 0];
+  const from = E0.map((v, i) => v - S0[i]),
+    to = E.map((v, i) => v - S[i]),
+    grow = Math.hypot(...to) / Math.hypot(...from);
+  // 上腕の向き from → to へ、いちばん小さく回す
+  const a = unit(from),
+    b = unit(to),
+    c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  m.transform(start, (x, y, z) => {
+    const low = y < E0[1] - 0.004;
+    hang.push(low ? 1 : 0);
+    if (low) return [E[0] + x - E0[0], E[1] + y - E0[1], E[2] + z - E0[2]];
+    const p = [x - S0[0], y - S0[1], z - S0[2]],
+      d = (n[0] * p[0] + n[1] * p[1] + n[2] * p[2]) / Math.max(1 + c, 1e-3);
+    return [
+      S[0] + grow * (p[0] * c + n[1] * p[2] - n[2] * p[1] + n[0] * d),
+      S[1] + grow * (p[1] * c + n[2] * p[0] - n[0] * p[2] + n[1] * d),
+      S[2] + grow * (p[2] * c + n[0] * p[1] - n[1] * p[0] + n[2] * d),
+    ];
+  });
+  m.parts.at(-1).hang = hang;
+}
+
 export function workArm(m, spec, s, set, cloth, skin, build) {
   const hand = set?.hand.slice() || [s * 0.223, 0.721, 0.168];
   if (set?.shape) hand[0] /= build;
@@ -282,8 +325,10 @@ export function workArm(m, spec, s, set, cloth, skin, build) {
     elbow = set?.elbow || [s * 0.243, 0.964, 0.024];
   const shoulder = spec.tilt ? incline(spec, s * 0.174, 1.21, 0) : [s * 0.174, 1.21, 0];
   const wrist = hand.map((v, i) => v + 0.22 * (elbow[i] - v));
-  m.oval(cloth, ...shoulder, 0.075, 0.059, 0.075);
-  m.rod(cloth, shoulder, elbow, 0.075, 0.062, 10);
+  if (!furisode(spec, set)) { // 袂のある人は、上腕を袖の筒（tamoto）がおおう
+    m.oval(cloth, ...shoulder, 0.075, 0.059, 0.075);
+    m.rod(cloth, shoulder, elbow, 0.075, 0.062, 10);
+  }
   m.oval(cloth, ...elbow, 0.063, 0.065, 0.065);
   m.rod(cloth, elbow, wrist, 0.063, 0.042, 10);
   if (spec.guards)

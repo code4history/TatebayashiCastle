@@ -1508,6 +1508,27 @@ export const RAINWEAR = {
   ],
 };
 
+// 武家の屋敷と馬場の人（庭の人は、降り出すと家へ入る。外を歩くときの装いは、近い役柄と同じ）
+Object.assign(RAINWEAR, {
+  okusama: RAINWEAR.onna,
+  gejo: RAINWEAR.onna,
+  genan: RAINWEAR.chugen,
+  hiyotori: RAINWEAR.hyakusho,
+  aruji: RAINWEAR.inkyo,
+  wakato: RAINWEAR.inkyo,
+  kijo: RAINWEAR.kiba,
+  kitsune: [{ w: 1, rain: {}, hand: null, act: null }],
+});
+
+// 城の仕事の人（外を歩くときの装いは、近い役柄と同じ。俵・枡・棹・鍬で両手がふさがる役は、傘を持たない）
+Object.assign(RAINWEAR, {
+  ashigaru: RAINWEAR.chugen.filter((q) => !q.hand),
+  masutori: RAINWEAR.hanten.filter((q) => !q.hand),
+  koage: RAINWEAR.kurumahiki,
+  ninsoku: RAINWEAR.hyakusho,
+  sendo: RAINWEAR.hyakusho,
+});
+
 // 同じ役柄でも体（as）によって背負い籠・帯・年齢が違う場合の専用配分
 const RAINWEAR_BODY = {
   'hyakusho/onna': [
@@ -1589,7 +1610,7 @@ export function rainOf(role, body, i = 0, opt = null) {
   if (sn > 0) {
     rain.snow = sn;
     // 雪の日は騎乗者を除き、裸足や草履（未指定）を藁沓へ切り替える（足駄は雪の日もそのまま履く）
-    const mounted = role === 'kiba' || role === 'hayauma';
+    const mounted = role === 'kiba' || role === 'hayauma' || role === 'kijo';
     if (!mounted && rain.foot !== 'ashida') rain.foot = 'waragutsu';
   }
   return { rain, hand: chosen.hand, act: chosen.act };

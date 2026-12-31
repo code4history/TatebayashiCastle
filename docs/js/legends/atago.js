@@ -3,7 +3,7 @@
 // 神主の居宅が全焼した。梢の火は、木挽が梯子を何本もつないで消した。のち、有志が金を出して、木を買い戻した。
 //
 // 主役は火。夕暮れに鋸を当て、風が出て、暮れ、梢が火を吐く。火は、まわりの人・幹・木立を照らす。明け方、焦げた木に、注連縄が張られる。
-// 舞台は、愛宕神社の塚の南東の空き地。原点 = 大杉の根もと、x = 東、y = 北。カメラは南から（塚と社と木立が、奥に見える）。風は、北西から（空っ風）。
+// 舞台は、愛宕神社の拝殿の北の空き地。原点 = 大杉の根もと、y = 塚のほう（西北西）、x = 興蔵寺のほう（北東）。下の「東・南」は、この舞台の右と手前。カメラは通りの側から（塚と社と木立が、奥に見える）。風は、奥の左から。
 //
 // 筋（秒。目安）:
 //   0〜4 夕暮れ。木挽 2 人が、大鋸を提げて、まっすぐ歩いて来る。商人が幹を指し、老女が手を合わせ、村の男が止める ／ 4〜8 向かい合って、同じ拍子で鋸を引く ／
@@ -27,7 +27,7 @@ const sin = (d) => Math.sin(d * RAD), cos = (d) => Math.cos(d * RAD);
 const TREE = 0.8; // 大杉の倍率（17.8 m。目通りの径は 2 m ほど。記録の「目通り二十尺五寸」に合わせる）
 const TOP = [0, 0, 14.0]; // 梢の火の根もと
 const HOUSE = [12.5, 4.5], HOUSE_YAW = 12, ROOF = [HOUSE[0], HOUSE[1], 3.6]; // 神主の居宅（風下）
-const SAW_S = 1.4, SAW_Y = -1.17, SAW_Z = 0.9, SAW_TILT = -0.68, STROKE = 0.2; // 大鋸の倍率・当てる線（幹の南の面）・高さ・刃の傾き・引く幅
+const SAW_S = 1.4, SAW_Y = -1.17, SAW_Z = 0.9, SAW_TILT = 0.68, STROKE = 0.2; // 大鋸の倍率・当てる線（幹の南の面）・高さ・刃の傾き・引く幅
 const MEN_X = 1.36, MEN_Y = -1.4; // 木挽の立つ所（東西に、向かい合う）
 const BASE = [2.55, -0.25], LEAN = 12.5; // 梯子の足（幹の東）。西へ 12.5 度もたせて上端を幹に当てる
 const LAD_UP = 90 + LEAN, CLIMB_TOP = 5.7, CLIMB_GAP = 1.65, PAIL_LAND = Math.sqrt((CLIMB_TOP + 1.2 - 0.16) / 4.9); // つないだ梯子（長さ 8.3 m）を立てた角・上の人の足の高さ（梯子にそって）・下の人との間・落とした桶が地面に着くまでの秒
@@ -360,7 +360,7 @@ function build() {
     return f;
   });
   const merchant = rigFigure({ role: 'shonin', id: 44, seed: 5, dress: dress(0x3a2f2a, 9, 0x6a5a30) });
-  merchant.group.userData.label = '商人';
+  Object.assign(merchant.group.userData, { label: '商人', indoor: '拝殿の軒の下を、逃げて通る' });
   const priest = rigFigure({ role: 'chonin', id: 7, seed: 3, dress: dress(0xe9e4d6, 0, 0x8f96b0) }); // 白い衣に、浅葱の帯・烏帽子
   priest.group.userData.label = '神主';
   wearEboshi(priest);
@@ -368,7 +368,7 @@ function build() {
   crone.group.userData.label = '老女';
   const villager = rigFigure({ role: 'hyakusho', id: 71, seed: 1, detail: false });
   villager.group.userData.label = '村の男';
-  const men = [0, 1, 2].map((i) => { const f = rigFigure({ role: ['chugen', 'chonin', 'shokunin'][i], id: 83 + i * 6, seed: (i + 2) % 6, detail: false }); f.group.userData.label = `町の男${i + 1}`; return f; });
+  const men = [0, 1, 2].map((i) => { const f = rigFigure({ role: ['chugen', 'chonin', 'shokunin'][i], id: 83 + i * 6, seed: (i + 2) % 6, detail: false }); Object.assign(f.group.userData, { label: `町の男${i + 1}`, indoor: '拝殿の軒の下に下がって、見上げる' }); return f; });
   const bmen = [0, 1].map((i) => { const f = rigFigure({ role: i ? 'shokunin' : 'hyakusho', id: 91 + i * 5, seed: i + 1, detail: false }); Object.assign(f.group.userData, { label: `桶の人${i + 1}`, air: true }); return f; });
   g.add(...kob.map((f) => f.group), merchant.group, priest.group, crone.group, villager.group, ...men.map((f) => f.group), ...bmen.map((f) => f.group));
 
@@ -676,7 +676,7 @@ function build() {
 
 export default {
   act: 'atago',
-  info: { dur: DUR, season: 'fuyu', stand: [12, 17], stage: [-933, 288, 0], ref: { a: [-951.1, 299.5], yaw: 74.9 }, reach: 1.2, clear: [[-933, 288, 36]] },
+  info: { dur: DUR, season: 'fuyu', stand: [12, 17], stage: [-919.6, 289.2, 305], ref: { a: [-921.0, 277.4], yaw: 55.0 }, reach: 1.2, clear: [[-919.6, 289.2, 30]] },
   state, cam, hero, build,
   times: { ARR, SAW0, WIND, STOP, FIRE, FALL, UP, SPARK, HFIRE, BUCKET, COLLAPSE, LADDER, PLANT, RAISE, UPRIGHT, CLIMB, CLIMB2, TOPT, THROW1, PASS, THROW2, OUT, DAWN, WRAP, TIE, PRAY, DUR, DIP },
 };

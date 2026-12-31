@@ -435,6 +435,7 @@ const mujina = {
 // ---------------------------------------------------------------- 熊野神社の甕
 
 const PIT = [0, 0, 0];
+const JARS = [[-1.42, 3.4], [-1.6, 4.35], [-1.6, 2.45]]; // 甕を並べる所（legends/kumano.js の JAR）
 const kumano = {
   uses: ['hikari', 'kaze', 'ashi:tsuchi.zori', 'ashi:tsuchi.waraji', 'niwatori', 'suzume', 'uguisu', 'kuwa:kawaki', 'kachin', 'kameoku', 'rin'],
   hush: 0.12,
@@ -442,10 +443,10 @@ const kumano = {
     steps('bozu', 2, (s) => s.monk.s, { k: 0.6 }), steps('chonin', 6, (s) => s.dig[0].s, { k: 0.6 }), steps('shokunin', 9, (s) => s.dig[1].s, { k: 0.6 }), steps('chugen', 14, (s) => s.dig[2].s, { k: 0.6 }),
     [over((s) => s.sky.dawn, 0.25), () => [{ id: 'niwatori', at: [70, 50, 0] }, { id: 'suzume', at: [-7, 6, 5], dt: 3.6 }]], [times(8.6, 32.6), (e) => ({ id: 'uguisu', at: [-24, 16, 5], k: 0.8 })],
     [each(3, (i) => lands((s, t) => (t < 19.5 ? s.dig[i].up : null), 0.05)), (e, s) => ({ id: 'kuwa', at: PIT, k: 0.9, v: { kind: 'kawaki' } })], [over((s) => s.clink, 0.95), () => ({ id: 'kachin', at: PIT })], // 鍬の先が、甕に当たる
-    [each(3, (i) => over((s) => (s.jars[i].carried ? 1 : 0), 0.5)), () => ({ id: 'kameoku', at: PIT, k: 0.35 })], [each(3, (i) => over((s) => s.jars[i].lower, 0.97)), (e) => ({ id: 'kameoku', at: [[-0.95, -2.1], [0, -1.88], [0.95, -2.1]][e.who].concat(0) })],
-    [over((s) => s.bless, 0.1), () => ({ id: 'rin', at: [0, -1.9, 0.5], k: 0.8 })],
+    [each(3, (i) => over((s) => (s.jars[i].carried ? 1 : 0), 0.5)), () => ({ id: 'kameoku', at: PIT, k: 0.35 })], [each(3, (i) => over((s) => s.jars[i].lower, 0.97)), (e) => ({ id: 'kameoku', at: JARS[e.who].concat(0) })],
+    [over((s) => s.bless, 0.1), () => ({ id: 'rin', at: JARS[0].concat(0.5), k: 0.8 })],
   ],
-  beds: (s) => ({ kaze: { level: 0.12, leaf: 0.5 }, hikari: { at: [0, 0, 1.2], level: clamp(0.6 * s.dream + 0.3 * s.bless) } }),
+  beds: (s) => ({ kaze: { level: 0.12, leaf: 0.5 }, hikari: { at: s.bless > 0 ? [7, 3.9, 1.2] : [0, 0, 1.2], level: clamp(0.6 * s.dream + 0.3 * s.bless) } }), // 夢の光は掘る所、終わりの光は社の口
 };
 
 // ---------------------------------------------------------------- 青梅天神の梅投げ
@@ -502,8 +503,57 @@ const ocha = {
   beds: (s) => ({ kaze: { level: 0.12 + 0.22 * (s.wind - 0.25) / 0.75, leaf: s.eve ? 0.15 : 0.45 }, mizu: { kind: 'numa', level: s.eve ? 0.3 : 0.45, wind: 0.2 * s.wind + 0.1 }, yu: { at: HOKORA, level: 0.75 * s.steam }, hikari: { at: HOKORA, level: 0.55 * s.glow } }),
 };
 
+// ---------------------------------------------------------------- 空を飛ぼうとした医者
+
+/** 翼の打ち下ろし（塀の上で広げてから、落ちるまで）。 */
+const beat = (s) => ((s.R.mode === 'top' || s.R.mode === 'air') && s.R.wings.fold < 0.4 ? s.R.wings.flap : null);
+const tobu = {
+  uses: ['kaze', 'suzume', 'fude', 'habataki', 'kinu', 'kigoto', 'nigiwai', 'ashi:tsuchi.zori', 'ashi:tsuchi.geta', 'ashi:oku', 'hyu', 'taoru', 'konoha', 'hibari', 'hikoki'],
+  hush: 0.12, crowd: (s) => (s.three ? (1 - s.veil) * clamp(0.1 + 0.3 * mean(s.folk, (q) => Math.max(0.5 * q.talk, 0.6 * q.awe, q.laugh))) * (s.later > 0 ? 0 : 1) : 0), // 塀の下に集まった人のざわめき（笑い声は、素材が無いので鳴らさない）
+  hits: [
+    [times(0.7, 2.7, 8.2), (e) => ({ id: 'suzume', at: [[-1.4, 3.9, 0.9], [-1.4, 3.9, 0.9], [-4.8, 0.4, 1.8]][e.n], k: [0.8, 0.6, 0.6][e.n], v: { times: [3, 2, 2][e.n] } })],
+    [times(1.7, 2.6, 3.5), () => ({ id: 'fude', at: [-0.2, 5.1, 0.8], k: 0.7 })], // 弘が書き付ける
+    [under((s) => (s.birds[0].inPan ? 1 : 0), 0.5), () => [{ id: 'habataki', at: [-1.4, 3.8, 1.1], k: 0.35 }, { id: 'suzume', at: [-1.2, 3.2, 1.7], dt: 0.5, k: 0.8, v: { times: 3 } }]],
+    [dip((s) => (s.R.mode === 'bench' && s.R.spread > 0.5 ? s.R.beat : null), -0.4), (e, s) => ({ id: 'kinu', at: [s.R.s.x, s.R.s.y, 1.3], k: 0.5 })], // 袖で、雀をまねる
+    [dip((s) => (s.two ? s.R.reach : null), 0.1), (e, s) => [{ id: 'kinu', at: [s.R.s.x, s.R.s.y - 0.6, 0.9], k: 0.32 }, s.R.n % 3 === 0 && { id: 'kigoto', at: [s.R.s.x, s.R.s.y - 0.7, 0.8], k: 0.18, dt: 0.12 }]], // 羽を結び、竹の骨を継ぐ
+    [lap((s) => (s.R.mode === 'climb' && s.R.moving ? s.R.h / 0.3 : null)), () => ({ id: 'kigoto', at: [-4.0, -0.4, 0.8], k: 0.32 })], // 梯子の段
+    [under((s) => (s.R.mode === 'top' ? s.R.wings.fold : null), 0.6), () => ({ id: 'habataki', at: [-4.8, -0.4, 2.6], k: 1 })], // 翼を広げる
+    [dip(beat, 0), (e, s) => ({ id: 'habataki', at: [s.at[0], s.at[1], s.at[2] + 1.4], k: s.R.mode === 'air' ? 1 : 0.75 })],
+    [begins((s, t) => (s.R.mode === 'air' ? t : null)), () => [{ id: 'kigoto', at: [-4.8, -0.4, 1.7], k: 0.6 }, { id: 'habataki', at: [-1.5, -2.6, 0.6], dt: 0.05, k: 0.7 }, { id: 'habataki', at: [-4.6, 2.2, 2.2], dt: 0.22, k: 0.5 }, { id: 'hyu', at: [-3, -0.3, 2.4], dt: 0.2, k: 0.8 }]], // 塀を蹴る。雀が、いっせいに飛び立つ
+    [begins((s, t) => (s.R.mode === 'down' ? t : null)), (e, s) => [{ id: 'taoru', at: [s.at[0], s.at[1], 0] }, { id: 'konoha', at: [s.at[0], s.at[1], 0.3], dt: 0.18, k: 0.9 }, { id: 'suzume', at: [-2, 14, 9], dt: 1.5, k: 0.8, v: { times: 2 } }]],
+    steps('wakato', 224, (s) => (s.three ? s.H.s : null), { k: 0.5 }), steps('okusama', 231, (s) => (s.three ? s.F.s : null), { k: 0.6 }), steps('aruji', 236, (s) => (s.three ? s.S.s : null), { k: 0.6 }),
+    [over((s) => s.R.pluck ?? null, 0.4), (e, s) => ({ id: 'kinu', at: [s.at[0], s.at[1], 1.2], k: 0.4 })], [over((s) => s.R.let ?? null, 0.3), (e, s) => ({ id: 'hyu', at: [s.at[0], s.at[1], 1.6], k: 0.5 })],
+    [times(39.4), () => ({ id: 'hibari', at: [20, 60, 40], k: 0.6, till: 47 })],
+  ],
+  beds: (s) => ({ kaze: { level: 0.14 + 0.2 * (s.hane === null ? 0 : clamp(s.hane / 2)) + (s.R.mode === 'air' ? 0.25 : 0), leaf: 0.45 }, ashi: s.folk[0].back > 0.2 && s.folk[0].back < 0.95 ? { at: [3, 0, 0], kind: 'oku', level: 0.3 } : null, hikoki: s.plane ? { at: s.plane, level: clamp(s.later / 1.6) } : null }),
+};
+
+// ---------------------------------------------------------------- 長澤理玄の種痘
+
+const YARD5 = [-195.6, -338.5]; // 金山の種痘所の庭（shuto.js の SITE）
+const far = (at) => [at[0] + YARD5[0], at[1] + YARD5[1], at[2]];
+const shuto = {
+  uses: ['kaze', 'nigiwai', 'ashi:tsuchi.zori', 'ashi:tsuchi.geta', 'suzume', 'uguisu', 'kami:sawaru', 'rin', 'hyu', 'hibari', 'kaeru', 'tobi'],
+  hush: 0.12, crowd: (s) => (s.act3 ? 0.16 : s.act4 && !s.over ? 0.32 * (1 - s.veil) : 0), // 見に来た人と、種痘所の列
+  hits: [
+    steps('wakato', 215, (s) => (s.act4 ? null : s.R.s), { k: 0.7 }), steps('wakato', 224, (s) => (s.act4 ? null : s.H.s), { k: 0.5 }),
+    ...[['okusama', 300], ['aruji', 311], ['inkyo', 322]].map(([role, id], i) => steps(role, id, (s) => (s.act1 ? s.pairs[i].parent.s : null), { k: 0.6 })), ...[305, 316, 327].map((id, i) => steps('kodomo', id, (s) => (s.act1 ? s.pairs[i].kid.s : null), { k: 0.45 })),
+    steps('kodomo', 341, (s) => (s.A.on ? s.A.s : null), { k: 0.8 }), steps('aruji', 347, (s) => (s.D.on ? s.D.s : null), { k: 1 }), steps('wakato', 352, (s) => (s.O ? s.O.s : null), { k: 0.7 }),
+    [times(0.8), () => ({ id: 'uguisu', at: [26, 30, 5], k: 0.7 })], [times(4.2, 24.0), (e) => ({ id: 'suzume', at: [-6, 6, 4], k: 0.6, v: { times: 3 } })],
+    [over((s) => (s.act1 ? s.R.box : null), 0.4), (e, s) => ({ id: 'kami', at: [s.R.s.x, s.R.s.y, 1.2], k: 0.7, v: { kind: 'sawaru' } })], // 風車に目が留まる
+    [over((s) => (s.act2 ? s.R.lure : null), 0.5), () => ({ id: 'kami', at: [-0.6, 5.2, 1.0], k: 0.7, v: { kind: 'sawaru' } })], [over((s) => (s.act2 ? s.R.give : null), 0.5), (e, s) => ({ id: 'kami', at: [s.R.s.x, s.R.s.y, 0.9], k: 0.6, v: { kind: 'sawaru' } })],
+    [over((s) => s.glint, 0.6), (e, s) => ({ id: 'rin', at: s.act4 ? far([-0.3, 3, 1]) : [-0.2, 3.5, 0.9], k: s.act2 ? 0.45 : 0.28, v: { step: 6 } })], // 小刀が、ちょんと当たる
+    [over((s) => (s.act2 ? s.A.cry : null), 0.5), (e, s) => ({ id: 'kami', at: [s.A.s.x + 0.3, s.A.s.y, 0.1], k: 0.8, v: { kind: 'sawaru' } })], // 風車を落とす
+    [dip((s) => (s.D.on && s.D.rage > 0.3 ? -s.D.swing : null), -0.7), (e, s) => ({ id: 'hyu', at: [s.D.s.x, s.D.s.y, 1.6], k: 0.75 })], // 箒を振り下ろす
+    [each(4, (i) => over((s) => (s.act4 && s.queue[i].wheel ? 1 : 0), 0.5)), () => ({ id: 'kami', at: far([0, 2.6, 0.9]), k: 0.5, v: { kind: 'sawaru' } })],
+    steps('aruji', 560, (s) => (s.G && !s.over ? { ...s.G.s, x: s.G.s.x + YARD5[0], y: s.G.s.y + YARD5[1] } : null), { k: 0.8 }), steps('gejo', 566, (s) => (s.M && s.M.on && !s.over ? { ...s.M.s, x: s.M.s.x + YARD5[0], y: s.M.s.y + YARD5[1] } : null), { k: 0.6 }),
+    [begins((s, t) => (s.over ? t : null)), () => [{ id: 'hibari', at: far([20, -110, 40]), dt: 0.4, k: 0.8 }, { id: 'tobi', at: far([90, -150, 60]), dt: 3.4, k: 0.6 }]],
+  ],
+  beds: (s) => ({ kaze: { level: s.over ? 0.3 : 0.12, leaf: 0.4 }, kaeru: s.over ? { at: far([25, -90, 0]), level: 0.35 } : null }),
+};
+
 /** 景の名 → 音の表。 */
-export const SOUNDS = { kane, tenno, shishi, shishi2, atago, seiryu, katahaashi, tsutsuji, ryunoi, kame, yoi, obiki, mujina, kumano, aoume, ichigami, ocha };
+export const SOUNDS = { kane, tenno, shishi, shishi2, atago, seiryu, katahaashi, tsutsuji, ryunoi, kame, yoi, obiki, mujina, kumano, aoume, ichigami, ocha, tobu, shuto };
 
 // ---------------------------------------------------------------- 表を、時刻の順に読む
 

@@ -5,8 +5,10 @@
 // - 頂点の属性 _OBJECTID（objects.json の n）と _EV（[平面の根拠, 立体の根拠, 0, 0]。正規化していない 8 ビット）。
 //   three.js の読み込みでは、名前が小文字（_objectid・_ev）になる。ここで tbOid・tbEv に付け替える。
 // - 法線の無い面は、面ごとの平らな陰影にする。
+// - 木や石仏は、細かい形と粗い形の両方が入っている。どちらを描くかは、近さで決める（swap.js・world.js の look）。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Swap } from './swap.js';
 
 const loader = new GLTFLoader();
 
@@ -16,7 +18,7 @@ const loader = new GLTFLoader();
  * @param {import('./materials.js').Materials} o.materials
  * @param {boolean} o.overview 全域の粗い版か
  * @param {(tile: string) => number[]|null} [o.tileUV] タイルの名前 → マスクの上の位置（[u, v]）。知らないタイルは null
- * @returns {Promise<{root: THREE.Object3D, meshes: THREE.Mesh[], triangles: number, dispose: () => void}>}
+ * @returns {Promise<{root: THREE.Object3D, meshes: THREE.Mesh[], triangles: number, spots: number[][], dispose: () => void}>} triangles は、全部を近くで見るときの数
  */
 export async function loadModel(buffer, o) {
   const gltf = await loader.parseAsync(buffer, '');
@@ -47,6 +49,7 @@ export async function loadModel(buffer, o) {
       mesh.material = convert(mesh.material, g, layer, o);
       mesh.userData.layer = layer;
       mesh.userData.overview = false;
+      if (g.userData.swap) mesh.userData.swap = new Swap(g.index.array, g.userData.swap);
       mesh.receiveShadow = true;
       mesh.castShadow = layer === 'castle' || layer === 'town';
       mesh.matrixAutoUpdate = false;
@@ -54,11 +57,12 @@ export async function loadModel(buffer, o) {
     });
   }
   let triangles = 0;
-  for (const m of meshes) triangles += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  for (const m of meshes) triangles += (m.userData.swap ? m.userData.swap.fineCount : m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
   return {
     root,
     meshes,
     triangles,
+    spots: scene.userData.spots || [],
     dispose() {
       for (const m of meshes) {
         m.geometry.dispose();

@@ -21,7 +21,9 @@ import ryunoi from './ryunoi.js';
 import seiryu from './seiryu.js';
 import shishi from './shishi.js';
 import shishi2 from './shishi2.js';
+import shuto from './shuto.js';
 import tenno from './tenno.js';
+import tobu from './tobu.js';
 import tsutsuji from './tsutsuji.js';
 import yoi from './yoi.js';
 
@@ -41,7 +43,9 @@ export const SCENES = {
   seiryu,
   shishi,
   shishi2,
+  shuto,
   tenno,
+  tobu,
   tsutsuji,
   yoi,
 };

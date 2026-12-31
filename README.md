@@ -12,13 +12,14 @@ A 3D historical reconstruction of late-Edo Tatebayashi Castle and Castle Town (1
 
 ## 主な機能 / Features
 
-- **「どこまでが資料か」の可視化（根拠色分け）**: 2,464 オブジェクトすべてに平面・立体の根拠階級（絵図／文献・調査図／推定／仮の値／現代測量）を記録し、色分けとクリック詳細で確認できます。
-- **見どころ 85 件**: 城内・城下町・寺社・伝説の 4 つに分けて、上からと、立った目の高さから見られます。
-- **伝説 17 景**: 「善導寺の竜の井」「狐の尾曳き」「法泉寺の金の亀」「天王祭」「獅子頭の渡御」など、館林に伝わる話を、その場所で 30〜45 秒の短い場面にして見せます。もとの本と頁を添えています。
+- **「どこまでが資料か」の可視化（根拠色分け）**: 3,640 オブジェクトすべてに平面・立体の根拠階級（絵図／文献・調査図／推定／仮の値／現代測量）を記録し、色分けとクリック詳細で確認できます。
+- **見どころ 123 件**: 「場所」（城内・城下町・寺社の紹介 68 件）と「場面」（伝説 19 景と、城と町の人の 36 の場面）に分けて、上からと、立った目の高さから見られます。
+- **伝説 19 景**: 「善導寺の竜の井」「狐の尾曳き」「法泉寺の金の亀」「天王祭」「獅子頭の渡御」「空を飛ぼうとした医者」など、館林に伝わる話を、その場所で 30〜65 秒の短い場面にして見せます。もとの本と頁を添えています。
+- **城と町の人の 36 の場面（演出）**: 登城の列・玄関の取次・白洲・扶持米の渡し・弓と鉄炮の稽古・時の太鼓・狂言の稽古・藩医の診察など。選ぶと、始まりから見られます。
 - **季節と空模様**: 春・夏・秋・冬・雪を選べます（選ばなければ、開いた日の季節）。冬の西風、夏の夕立と雷、雪、年の暮れと正月の行事も出ます。
-- **町の音**: 「音」を押すと、風・水・時の鐘・足音・職人の道具・鳥と虫・人のざわめきが、見ている所に合わせて鳴ります（押すまで鳴りません）。
+- **町の音**: 「音」を押すと、風・水・時の鐘と太鼓・足音・職人の道具・弓と鉄炮・鳥と虫・人のざわめきが、見ている所に合わせて鳴ります（押すまで鳴りません）。
 - **全体の地図**: 画面の隅の小さな地図に、いま見ている所と、向いている方が出ます。押すと、そこへ移れます。
-- **町の人（演出）**: 昼は約 870 人が歩き、働き、遊びます。人の数・役柄・男女・着物・動きは町の性格から置いた演出で、館林の資料の裏づけはありません（建物や地形の根拠の色分けとは別の扱いです）。
+- **町の人（演出）**: 昼は約 1,900 人が歩き、働き、遊びます。人の数・役柄・男女・着物・動きは町の性格から置いた演出で、館林の資料の裏づけはありません（建物や地形の根拠の色分けとは別の扱いです）。
 - **日・英・中の 3 言語切替**: 画面上部の言語メニュー（`日本語` / `EN` / `中文`）または `#lang=en` / `#lang=zh` で切り替えられます。出典の書誌と、絵図の字・人の名は、日本語のまま出します。
 - **現地モード（GPS＋コンパス）**: スマートフォンで「現地」ボタンを押すと、現在地と端末コンパスの方位・傾きに合わせて、その場所の幕末の景色を見回せます（範囲外からもコンパス連動の試用が可能）。
 - **Google Maps / OpenStreetMap 連携**: いま見ている地点と同じ場所を、ほかの地図で開けます。
@@ -31,18 +32,19 @@ A 3D historical reconstruction of late-Edo Tatebayashi Castle and Castle Town (1
 
 ## オープンデータ（CC0 1.0） / Open Data
 
-すべての `.glb`・テクスチャ `.png` ファイルにはバージョン番号を付けて公開しています。最新は `v3` です（前の版のデータも `docs/data/v1/`・`docs/data/v2/` と GitHub Release [v1](https://github.com/code4history/TatebayashiCastle/releases/tag/v1)・[v2](https://github.com/code4history/TatebayashiCastle/releases/tag/v2) に残しています）。
+すべての `.glb`・テクスチャ `.png` ファイルにはバージョン番号を付けて公開しています。最新は `v4` です。前の版は、GitHub Release の [v1](https://github.com/code4history/TatebayashiCastle/releases/tag/v1)・[v2](https://github.com/code4history/TatebayashiCastle/releases/tag/v2)・[v3](https://github.com/code4history/TatebayashiCastle/releases/tag/v3) に残しています（`v2`・`v3` のデータは、`docs/data/v2/`・`docs/data/v3/` からも読めます）。
 
-| ファイル（`v3`） | 内容 | 入手先 |
+| ファイル（`v4`） | 内容 | 入手先 |
 |---|---|---|
-| `docs/data/v3/overview_v3.glb` / `tatebayashi-castle-overview-v3.glb` | 全域概観 GLB | [GitHub Release v3](https://github.com/code4history/TatebayashiCastle/releases/tag/v3) |
-| `docs/data/v3/textures/*_v3.png` / `tatebayashi-castle-textures-v3.zip` | テクスチャ全 23 種 | [GitHub Release v3](https://github.com/code4history/TatebayashiCastle/releases/tag/v3) |
-| `docs/data/v3/tiles/*_v3.glb` / `tatebayashi-castle-tiles-v3.zip` | 高精細 128 m タイル GLB 全 368 枚＋遠景タイル＋属性 JSON＋全体の地図の絵 | [GitHub Release v3](https://github.com/code4history/TatebayashiCastle/releases/tag/v3) |
-| `tatebayashi-castle-viewer-v3.html` | オフライン単一ファイル HTML ビューワー（約 92 MB。町の人・伝説・音を含む） | [GitHub Release v3](https://github.com/code4history/TatebayashiCastle/releases/tag/v3) |
+| `docs/data/v4/overview_v4.glb` / `tatebayashi-castle-overview-v4.glb` | 全域概観 GLB | [GitHub Release v4](https://github.com/code4history/TatebayashiCastle/releases/tag/v4) |
+| `docs/data/v4/textures/*_v4.png` / `tatebayashi-castle-textures-v4.zip` | テクスチャ全 38 種 | [GitHub Release v4](https://github.com/code4history/TatebayashiCastle/releases/tag/v4) |
+| `docs/data/v4/tiles/*_v4.glb` / `tatebayashi-castle-tiles-v4.zip` | 高精細 128 m タイル GLB 全 368 枚＋遠景タイル＋属性 JSON＋全体の地図の絵 | [GitHub Release v4](https://github.com/code4history/TatebayashiCastle/releases/tag/v4) |
+| `tatebayashi-castle-viewer-v4.html` | オフライン単一ファイル HTML ビューワー（約 189 MB。町の人・伝説・音を含む） | [GitHub Release v4](https://github.com/code4history/TatebayashiCastle/releases/tag/v4) |
 
 - 形式: glTF 2.0 バイナリ（`.glb`）、単位はメートル（m）、Y-up（+X=東、−Z=北、+Y=上）
-- 座標系: 原点付近を中心とした横メルカトル図法（GRS80、詳細は `docs/data/v3/manifest.json`）
-- 町の人の配置と経路（`docs/data/v3/people.json`）は演出のデータで、史料に基づく復元ではありません。
+- 座標系: 原点付近を中心とした横メルカトル図法（GRS80、詳細は `docs/data/v4/manifest.json`）
+- ほかの 3D ソフトで使うときは、Release の zip のタイルをお使いください。`docs/data/v4/tiles/` の GLB はビューワー用で、木・石仏・門などに、近くで見る細かい形と、離れて見る粗い形の両方が入っています（ふつうの道具で開くと、重なって見えます）。zip のタイルは、細かい形だけにしてあります。
+- 町の人の配置と経路（`docs/data/v4/people.json`）は演出のデータで、史料に基づく復元ではありません。
 - 人・小物・伝説の登場人物などの形と動きは、GLB ではなく、ビューワーのプログラム（`docs/js/` の `figure*.js`・`people*.js`・`street_props*.js`・`legend*.js`・`legends/` ほか）が作ります。音も同じく、`docs/js/sound*.js` が計算で作ります。
 
 ## 権利とライセンス / Licenses

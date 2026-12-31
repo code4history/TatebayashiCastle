@@ -1,10 +1,12 @@
-import { townHead, townGear, workArm, incline } from './figure_town.js';
+import { townHead, townGear, workArm, tamoto, furisode, incline } from './figure_town.js';
 import { rainHead, rainFoot, rainHem, rainWear, rainGear, rainLift, rainSnow } from './figure_rain.js';
 import { hareWear } from './figure_hare.js';
+import { bukeWear } from './figure_buke.js';
 // 町の人の基準姿勢。特定の実在人物や所蔵品を写したものではない。
 import { FigureMesh } from './figure_mesh.js';
 import { HAIR, STRAW, WOOD } from './people_roles.js';
 import { horse } from './horse.js';
+import { saddleUp } from './people_uma.js';
 
 const ivory = 0xeee3ca,
   ink = 0x251d1e,
@@ -13,26 +15,49 @@ const sides = [-1, 1];
 
 const headAngles = [-0.24, 0.13, -0.06, 0.32, -0.16, 0.05];
 
+/**
+ * 粗い形（離れて見る人）の顔。眉・目・鼻・口を、頭の面のすぐ前に、平らな面で置く（39 面）。
+ * 線は、細かい形より太くする（離れると、細い線は消えて、のっぺらぼうに見える）。on(x, y) は、頭の面の前後の位置。
+ */
+function farFace(m, on, skin, spec) {
+  // 横に渡る帯。pts は [横, 高さ, 太さの割合] を、横の小さい順に
+  const band = (color, r, out, pts) => m.strip(color, pts.map(([x, y, t = 1]) => [y + r * t, y - r * t].map((q) => [x, q, on(x, q) + out])));
+  for (const s of sides) {
+    const put = (color, r, out, pts) => band(color, r, out, s > 0 ? pts : pts.map(([x, ...q]) => [-x, ...q]).reverse());
+    // 外の端は、頭の面の折れ目（横 5.3 cm）まで。越えると、まん中が面に埋まる
+    put(spec.elderly ? 0x6f6a62 : ink, 0.0037, 0.003, [[0.011, 1.4915, 0.8], [0.033, 1.4985], [0.0525, 1.4945, 0.6]]);
+    put(0xf3dfc8, 0.006, 0.0022, [[0.015, 1.4705, 0.15], [0.033, 1.4705], [0.0525, 1.4715, 0.15]]);
+    put(ink, 0.0068, 0.003, [[0.0262, 1.471, 0.5], [0.0335, 1.4712], [0.0408, 1.4714, 0.5]]);
+    put(ink, 0.0023, 0.0036, [[0.014, 1.4725, 0.7], [0.033, 1.4775], [0.0525, 1.4753, 0.8]]);
+  }
+  // 鼻: 眉間から、とがった先へ。下の面は陰になる
+  const [top, tip, ...wings] = [[0, 1.488, 0.002], [0, 1.434, 0.017], [-0.013, 1.4275, 0.002], [0.013, 1.4275, 0.002]].map(([x, y, out]) => [x, y, on(x, y) + out]);
+  for (const [a, b, c, light] of [[top, wings[0], tip, 0.97], [top, tip, wings[1], 0.97], [wings[0], wings[1], tip, 0.7]]) {
+    const k = m.vertex(a, skin, light);
+    m.vertex(b, skin, light);
+    m.vertex(c, skin, light);
+    m.indices.push(k, k + 1, k + 2);
+  }
+  band(spec.wideObi ? 0x963e36 : 0x83483b, 0.0036, 0.0025, [[-0.0205, 1.4065, 0.5], [0, 1.4035], [0.0205, 1.4065, 0.5]]);
+}
+
 function head(m, spec, seed, skin, young) {
   const start = m.positions.length,
     female = spec.wideObi;
   const hair = spec.hair,
     cheek = spec.elderly ? 0.073 : female || young ? 0.085 : 0.08;
   // 顎・口もと・頬骨・額・頭頂。正面にわずかに顎を出す。
-  m.loft(
-    skin,
-    [
-      [1.367, 0.029, 0.041, 0, 0.051, 0.72],
-      [1.39, 0.057, 0.075, 0, 0.024, 0.88],
-      [1.437, cheek, 0.093, 0, 0.011],
-      [1.47, 0.083, 0.099, 0, 0.003],
-      [1.51, 0.084, 0.101],
-      [1.558, 0.074, 0.09],
-      [1.59, 0.043, 0.056],
-      [1.599, 0.015, 0.02],
-    ],
-    { count: 18 },
-  );
+  const skull = [
+    [1.367, 0.029, 0.041, 0, 0.051, 0.72],
+    [1.39, 0.057, 0.075, 0, 0.024, 0.88],
+    [1.437, cheek, 0.093, 0, 0.011],
+    [1.47, 0.083, 0.099, 0, 0.003],
+    [1.51, 0.084, 0.101],
+    [1.558, 0.074, 0.09],
+    [1.59, 0.043, 0.056],
+    [1.599, 0.015, 0.02],
+  ];
+  m.loft(skin, skull, { count: 18 });
   for (const s of sides) {
     m.oval(skin, s * 0.081, 1.446, -0.002, 0.014, 0.024, 0.015);
     if (m.detail) {
@@ -78,7 +103,7 @@ function head(m, spec, seed, skin, young) {
       ],
       0.0028,
     );
-  }
+  } else farFace(m, (x, y) => m.front(skull, 18, x, y), skin, spec);
   // 男の子の 3 人に 1 人は、頭を剃って、てっぺんと耳の上に毛を残す（芥子坊主。豊雅『風流十二月 四月』の子の頭）。
   const keshi = young && !female && hair === 'short' && seed % 3 === 2;
   if (keshi) {
@@ -117,6 +142,12 @@ function head(m, spec, seed, skin, young) {
         m.oval(HAIR, 0, 1.397, -0.091, 0.089, 0.116, 0.053);
       } else if (young) {
         m.oval(HAIR, 0, 1.532, 0.079, 0.08, 0.038, 0.038);
+        if (hair === 'wakashu') {
+          // 武家の少年。前髪を残し、後ろの髪を束ねて、小さな髷を前へ折る（剃った頭の子にはしない）
+          m.rod(HAIR, [0, 1.558, -0.112], [0, 1.624, -0.066], 0.027, 0.016);
+          m.rod(ivory, [0, 1.609, -0.077], [0, 1.622, -0.067], 0.019);
+          m.rod(HAIR, [0, 1.624, -0.068], [0, 1.627, 0.018], 0.016, 0.024, 8);
+        }
       }
     }
   }
@@ -186,14 +217,15 @@ function garment(m, spec, seed, cloth, skin, ride, dress) {
   const obi = dress?.obi ?? spec.obi ?? 0x38302c;
   const tuck = !!spec.rain?.tuck && !ride && !short && !pants;
   const hem = short ? 0.625 : tuck ? (female ? 0.44 : 0.49) : female ? 0.073 : 0.112;
-  const stagger = [0.07, -0.052, 0.037, -0.083, 0.017, -0.031][seed];
+  const stagger = [0.07, -0.052, 0.037, -0.083, 0.017, -0.031][seed],
+    wide = ride ? 1 / spec.h : 1; // 背丈の低い乗り手も、馬の胴をまたぐ幅まで脚を開く
   for (const s of sides) {
-    const x = s * (ride ? 0.33 : female ? 0.064 : 0.099),
+    const x = s * (ride ? 0.33 * wide : female ? 0.064 : 0.099),
       z = ride ? 0.145 : s * stagger;
     m.part(ride ? 'body' : 'leg', s, z);
     if (ride) {
-      m.rod(pants, [s * 0.124, 0.835, 0], [s * 0.334, 0.57, 0.24], 0.117, 0.104, 10);
-      m.rod(pants, [s * 0.334, 0.59, 0.24], [x, 0.218, z], 0.096, 0.072, 10);
+      m.rod(pants, [s * 0.124, 0.835, 0], [s * 0.334 * wide, 0.57, 0.24], 0.117, 0.104, 10);
+      m.rod(pants, [s * 0.334 * wide, 0.59, 0.24], [x, 0.218, z], 0.096, 0.072, 10);
     } else if (short) {
       m.loft(
         spec.legs ?? ivory,
@@ -500,7 +532,22 @@ function sleeves(m, spec, seed, cloth, skin, ride, dress) {
       high ? 1.286 : grip || ride ? 1.044 : folded ? 0.921 + s * 0.019 : 0.723,
       high ? 0.258 : grip || ride ? 0.294 : folded ? 0.22 : 0.197,
     ];
+    const seam = formal ? 0.584 : spec.legs ? 0.827 : 0.713;
+    // 袖の下に布の重みを残し、肘から手首を通る袖口へつなぐ。
+    const bag = [
+      [seam, 0.043, 0.069, s * 0.229, 0.04, 0.57],
+      [seam + 0.027, 0.066, 0.104, s * 0.229, 0.046, 0.82],
+      [0.944, 0.074, 0.112, s * 0.232, 0.032],
+      [1.112, 0.071, 0.104, s * 0.209, 0.011],
+      [1.214, 0.059, 0.089, s * 0.177, 0],
+      [1.259, 0.039, 0.058, s * 0.154, 0],
+    ];
+    // 袖の柄は、人ごとの着物があれば身ごろと同じにする。
+    const look = dress
+      ? { count: 12, pleats: 0.028, fabric: dress.fabric, tint: dress.tint, gain: dress.gain }
+      : { count: 12, pleats: 0.028, fabric: formal ? (seed % 2 ? 3 : 2) : 1 };
     if (spec.hanten || spec.tasuki || set?.shape) {
+      if (furisode(spec, set)) tamoto(m, spec, s, set, cloth, bag, look);
       hands.push(workArm(m, spec, s, set, cloth, skin, BUILDS[seed]));
       continue;
     }
@@ -512,23 +559,7 @@ function sleeves(m, spec, seed, cloth, skin, ride, dress) {
       : [hx + (s * 0.242 - hx) * 0.19, hy + (0.977 - hy) * 0.16, hz * 0.81];
     // 肘を前へ出すしぐさは、袖の袋から出る二の腕を足す。
     if (set?.elbow) m.rod(cloth, [s * 0.185, 1.215, 0], elbow, 0.068, 0.078, 10);
-    const seam = formal ? 0.584 : spec.legs ? 0.827 : 0.713;
-    // 袖の下に布の重みを残し、肘から手首を通る袖口へつなぐ。
-    m.loft(
-      cloth,
-      [
-        [seam, 0.043, 0.069, s * 0.229, 0.04, 0.57],
-        [seam + 0.027, 0.066, 0.104, s * 0.229, 0.046, 0.82],
-        [0.944, 0.074, 0.112, s * 0.232, 0.032],
-        [1.112, 0.071, 0.104, s * 0.209, 0.011],
-        [1.214, 0.059, 0.089, s * 0.177, 0],
-        [1.259, 0.039, 0.058, s * 0.154, 0],
-      ],
-      // 袖の柄は、人ごとの着物があれば身ごろと同じにする。
-      dress
-        ? { count: 12, pleats: 0.028, fabric: dress.fabric, tint: dress.tint, gain: dress.gain }
-        : { count: 12, pleats: 0.028, fabric: formal ? (seed % 2 ? 3 : 2) : 1 },
-    );
+    m.loft(cloth, bag, look);
     if (young && !set) m.part('forearm', s);
     m.rod(cloth, elbow, wrist, 0.078, 0.065, 10);
     if (folded)
@@ -884,10 +915,22 @@ function mount(m, spec, seed, hand, build) {
       z = ride ? 0 : 0.28;
     const target = [x - 0.119, 1.44, z + 1.076];
     m.part('rein');
-    const grip = hand.map((a, i) => a * spec.h * (i === 0 ? build : 1) + (ride && i === 1 ? 0.566 : 0));
-    m.line(0x61412b, [grip, [(grip[0] + target[0]) / 2, ride ? 1.375 : 0.997, (grip[2] + target[2]) / 2], target], 0.01);
+    const grip = hand.map((a, i) => a * spec.h * (i === 0 ? build : 1) + (ride && i === 1 ? saddleUp(spec.h) : 0));
+    if (!spec.tazuna) m.line(0x61412b, [grip, [(grip[0] + target[0]) / 2, ride ? 1.375 : 0.997, (grip[2] + target[2]) / 2], target], 0.01); // tazuna: 左右の手綱を、道具の側（people_bugei_props.js）が毎こま張る人
     horse(m, x, z, seed, ride);
   }
+}
+
+/** 馬上の人の脚と鐙（名前は胴や腕と同じ body）に、low の印を付ける。体をかがめても、鐙に置いたままにする（gait.js）。 */
+function markLegs(g) {
+  const { parts } = g.userData,
+    p = g.attributes.position.array;
+  parts.forEach((q, n) => {
+    if (q.name !== 'body' || !q.side) return;
+    let low = Infinity;
+    for (let a = q.start + 1; a < (parts[n + 1]?.start ?? p.length); a += 3) low = Math.min(low, p[a]);
+    if (low < 1) q.low = true;
+  });
 }
 
 /** 肌の色と、横幅の体格比（人の番号 seed 0〜5 ごと）。 */
@@ -911,6 +954,7 @@ export function figureGeometry(spec, seed, detail = true, dress = null) {
   const hands = sleeves(m, spec, seed, cloth, skin, ride, dress);
   if (spec.rain) rainWear(m, spec, seed, cloth, skin, ride, hands);
   if (spec.hare) hareWear(m, spec, seed, cloth, skin, ride, hands, dress);
+  if (spec.buke) bukeWear(m, spec, seed, hands, young, skin);
   // 年寄りの背は腰から丸め、顎の高さから上は前を向いたままにする。
   if (spec.elderly)
     m.transform(0, (x, y, z) => {
@@ -919,17 +963,19 @@ export function figureGeometry(spec, seed, detail = true, dress = null) {
     });
   const k = spec.h,
     build = BUILDS[seed],
-    lift = spec.rain ? rainLift(spec) : 0;
-  m.transform(0, (x, y, z) => [x * k * build, (y + lift) * k + (ride ? 0.566 : 0), z * k]);
+    lift = spec.rain ? rainLift(spec) : 0,
+    seat = ride ? saddleUp(k) : 0;
+  m.transform(0, (x, y, z) => [x * k * build, (y + lift) * k + seat, z * k]);
   const start = m.positions.length;
   m.part('body');
   townGear(m, spec, seed, skin, build);
   gear(m, spec);
   props(m, spec);
   if (spec.rain) rainGear(m, spec, seed, build);
-  m.transform(start, (x, y, z) => [x * k * build, (y + lift) * k + (ride ? 0.566 : 0), z * k]);
+  m.transform(start, (x, y, z) => [x * k * build, (y + lift) * k + seat, z * k]);
   mount(m, spec, seed, hands[1], build);
   const g = m.geometry();
+  if (ride) markLegs(g);
   if (spec.rain?.snow) rainSnow(g, spec);
   return g;
 }

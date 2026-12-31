@@ -32,10 +32,32 @@ export class FigureMesh {
     return this.positions.length / 3 - 1;
   }
 
+  /** 1 周の角の数。粗い形では半分にする。 */
+  around(count) {
+    return this.detail ? count : Math.max(6, Math.round(count / 2));
+  }
+
+  /** loft の正面の、横 x・高さ y の点の前後の位置。粗い形の平らな面も、そのとおりに追う（面のすぐ前に物を置くため）。 */
+  front(rows, count, x, y) {
+    const n = this.around(count),
+      at = ([, w, d, x0 = 0, z0 = 0]) => {
+        const u = Math.min(1, Math.abs(x - x0) / w);
+        let i = 0;
+        while (i + 2 <= n / 4 && Math.sin((TAU * (i + 1)) / n) < u) i++;
+        const [a, b] = [i, i + 1].map((q) => (TAU * q) / n),
+          k = Math.min(1, (u - Math.sin(a)) / (Math.sin(b) - Math.sin(a)));
+        return z0 + d * (Math.cos(a) + (Math.cos(b) - Math.cos(a)) * k);
+      };
+    let j = 1;
+    while (j < rows.length - 1 && rows[j][0] < y) j++;
+    const k = Math.max(0, Math.min(1, (y - rows[j - 1][0]) / (rows[j][0] - rows[j - 1][0])));
+    return at(rows[j - 1]) * (1 - k) + at(rows[j]) * k;
+  }
+
   // 断面の指定は [高さ, 横半径, 奥行半径, 横ずれ, 前後ずれ, 明るさ]。端は別の法線で閉じる。
   // fabric は柄の段。tint は柄を貼る面だけの頂点の色、gain はその明るさの倍率（people_roles.js の dressOf）。
   loft(color, rows, { count = 12, pleats = 0, fabric = 0, phase = 0, tint = null, gain = 1 } = {}) {
-    const n = this.detail ? count : Math.max(6, Math.round(count / 2));
+    const n = this.around(count);
     const start = this.positions.length / 3;
     const stride = n + 1;
     for (const [j, [y, w, d, x = 0, z = 0, light = 1]] of rows.entries()) {
@@ -270,7 +292,10 @@ const PATTERNS = {
 };
 
 // 同じ布見本を全員で使う。柄は people_roles.js の FABRICS の段に並ぶ。無地の部品は端の白を参照する。
+// 作るのに時間が掛かり（8 MB の絵）、町の人・伝説の人・的の皮が別々に作っていたので、1 枚を使い回す。
+let swatch = null;
 export function textile() {
+  if (swatch) return swatch;
   const pixels = new Uint8Array(WIDE * TALL * 4).fill(255);
   for (const [name, { band }] of Object.entries(FABRICS)) {
     const p = PATTERNS[name];
@@ -295,5 +320,5 @@ export function textile() {
   // 横は 1 周 512 画素と細かいので、離れても縦の柄がつぶれないように、ななめの見え方に合わせて拾う。
   tex.anisotropy = 4;
   tex.needsUpdate = true;
-  return tex;
+  return (swatch = tex);
 }

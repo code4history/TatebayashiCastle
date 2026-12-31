@@ -5,7 +5,10 @@
 // - 根拠資料の名（source）は訳さない。
 // - 本文の「推定」「仮」などの区別は、訳でも落とさない。史実を足さない。
 
+import { SCENE_I18N } from './scenes_i18n.js';
+
 export const SPOT_I18N = {
+  ...SCENE_I18N,
   castle: {
     en: {
       name: 'The Whole Castle and Jonuma Marsh',
@@ -39,21 +42,21 @@ export const SPOT_I18N = {
   sannomaru: {
     en: {
       name: 'Sannomaru Palace (Third Bailey)',
-      text: 'The residence of the domain lord at the end of the Edo period (the Sannomaru Residence). It is built following the surviving floor plan. The roof shape follows a votive tablet (ema) of Meiji 6 (1873) and the assessment in the city history; the eave height is provisional.',
+      text: 'The residence of the domain lord after he moved here from the second bailey (the Sannomaru Residence). It is built following the surviving floor plan. A map drawn up for repairs in Kaei 1 (1848) still marks this bailey "samurai residences". The roof shape follows a votive tablet (ema) of Meiji 6 (1873) and the assessment in the city history; the eave height is provisional.',
     },
     zh: {
       name: '三之丸御殿',
-      text: '幕末时期藩主的住所（三之丸御住居）。按照现存的平面图建造。屋顶形状依据明治6年（1873年）的绘马和市史的推断，檐高则为暂定值。',
+      text: '藩主从二之丸迁来后的住所（三之丸御住居），按照现存的平面图建造。嘉永元年（1848年）的修缮申请图中，三郭仍写作“侍屋敷”（武士宅邸）。屋顶形状依据明治6年（1873年）的绘马和市史的推断，檐高则为暂定值。',
     },
   },
   ninomaru: {
     en: {
       name: 'Ninomaru Palace (Second Bailey)',
-      text: 'A palace used as the domain government office. The floor plan shows a west-facing entrance leading on to the great hall, the Jodan-no-ma (raised audience room), the chief retainers\' room and more. Its position is an estimate, obtained by matching the storehouse on the plan with the "money storehouse" on the castle map.',
+      text: 'The palace that held the domain offices and the lord\'s residence. A map drawn up for repairs in Kaei 1 (1848) marks the second bailey "residence". The floor plan shows a west-facing entrance leading on to the great hall, the Jodan-no-ma (raised audience room), the chief retainers\' room and more. Its position is an estimate, obtained by matching the storehouse on the plan with the "money storehouse" on the castle map.',
     },
     zh: {
       name: '二之丸御殿',
-      text: '这座御殿曾是藩的办公机构（藩厅）。平面图上，从朝西的入口依次可见大厅、上段之间（设有高台的房间）和家老的房间等。复原位置是将平面图上的土仓与古地图上的“金藏”（金库）对照后推定的。',
+      text: '这座御殿设有藩的办公机构，也是藩主的居所。嘉永元年（1848年）的修缮申请图在二郭处写有“居所”。平面图上，从朝西的入口依次可见大厅、上段之间（设有高台的房间）和家老的房间等。复原位置是将平面图上的土仓与古地图上的“金藏”（金库）对照后推定的。',
     },
   },
   yagura: {
@@ -109,21 +112,21 @@ export const SPOT_I18N = {
   tenno: {
     en: {
       name: 'Tenno Shrine of Soto-kaboshi',
-      text: 'A tutelary shrine of the retainers, moved from Kasugai-guchi within Yamagata Castle when the Akimoto family entered Tatebayashi in Koka 3 (1846), as a pair with the Tenno Shrine of Soto-bangi (merged in Meiji 43, 1910). A provisional shrine building stands where the Akimoto map draws a torii and a small shrine.',
+      text: 'A tutelary shrine of the retainers, moved from Kasugai-guchi within Yamagata Castle in Koka 3 (1846) and merged into another shrine in Meiji 43 (1910). It forms a pair with the Tenno Shrine of Soto-bangi. The worship hall measured 2 by 2.5 ken (about 3.6 × 4.5 m). The place follows the Akimoto map; the size follows a survey of 1875.',
     },
     zh: {
       name: '外加法师的天王社',
-      text: '弘化3年（1846年）秋元家入主馆林时，藩士的这座守护神社从山形城内的鍄口（Kasugai-guchi）随外伴木天王社一同迁来，两社为一对。明治43年（1910年）并祀。模型在秋元图所绘鸟居和小祠的位置暂设社殿。',
+      text: '藩士的守护神社，弘化3年（1846年）由山形城内的鍄口（Kasugai-guchi）迁来，明治43年（1910年）并祀，与外伴木的天王社为一对。拜殿面阔2间、进深2间半（约3.6×4.5米）。位置依据秋元图，尺寸依据明治8年（1875年）的调查。',
     },
   },
   bangi_tenno: {
     en: {
       name: 'Tenno Shrine of Soto-bangi',
-      text: 'A tutelary shrine of the retainers, moved in Koka 3 (1846) from Tokamachi-guchi within Yamagata Castle as a pair with the Tenno Shrine of Soto-kaboshi (Kensho Inari was enshrined in the same hall; merged in Meiji 43, 1910). A provisional shrine building has been added at the position shown on the Akimoto map.',
+      text: 'A tutelary shrine of the retainers, moved in Koka 3 (1846) from Tokamachi-guchi within Yamagata Castle as a pair with the Tenno Shrine of Soto-kaboshi (Kensho Inari was enshrined in the same hall; merged in Meiji 43, 1910). The shrine building put up the next year measured 9 shaku (2.7 m) on each side. The place follows the small shrine and torii drawn on the Akimoto map.',
     },
     zh: {
       name: '外伴木的天王社',
-      text: '藩士的守护神社。弘化3年（1846年）从山形城内的十日町口随外加法师天王社一同迁来，两社为一对。同殿还供奉显照稻荷，明治43年（1910年）并祀。模型按秋元图的位置暂设社殿。',
+      text: '藩士的守护神社。弘化3年（1846年）从山形城内的十日町口随外加法师天王社一同迁来，两社为一对。同殿还供奉显照稻荷，明治43年（1910年）并祀。次年供奉时的社殿为9尺见方（约2.7米）。位置依据秋元图所绘的小祠和鸟居。',
     },
   },
   otsuji: {
@@ -389,21 +392,21 @@ export const SPOT_I18N = {
   horinji: {
     en: {
       name: 'Horin-ji Temple Main Hall',
-      text: 'The main hall of a Soto Zen temple, with a surviving ridge plaque dated Kansei 5 (1793). An irimoya (hip-and-gable) building 8.5 ken square (about 15.5 m); the wide veranda, one-bay entrance canopy and ridge height of about 12 m are modeled from measured drawings.',
+      text: 'A Soto Zen temple. The main hall, with a surviving ridge plaque dated Kansei 5 (1793), still stands on this spot. Its size comes from measured drawings, and the roof is returned to its original thatch. The three stone Jizo on the approach and King Enma in the precinct are also still where you see them.',
     },
     zh: {
       name: '法轮寺 本堂',
-      text: '曹洞宗寺院的本堂，留有宽政5年（1793年）的上梁题记木牌。建筑为歇山顶，平面呈正方形，每边8间半（约15.5米）。宽檐廊、一开间的入口门廊和约12米的屋脊高度均依据实测图复原。',
+      text: '曹洞宗寺院。留有宽政5年（1793年）上梁题记木牌的本堂，至今仍矗立在此处。规模依据实测图复原，屋顶恢复为原来的茅草顶。门前的3尊地藏和境内的阎魔大王，如今也仍在原处。',
     },
   },
   obiki: {
     en: {
       name: 'Obiki Inari Shrine',
-      text: 'The tutelary shrine of the Inari Bailey. The honden (main sanctuary) at the back, a three-bay nagare-zukuri of the late 18th century (with chidori gable, curved eave gable and one-bay canopy), is modeled from measured specifications; the haiden (worship hall) in front is placed provisionally from the Akimoto map and a votive tablet.',
+      text: 'The shrine that guarded the unlucky northeast quarter of Tatebayashi Castle. From just inside the bailey gate you walk to the shrine through a row of red torii and between stone lanterns given by a lord, by retainers and by a stonemason. The vermilion main sanctuary at the back, a three-bay nagare-zukuri of the late 18th century, still stands today.',
     },
     zh: {
       name: '尾曳稻荷社',
-      text: '稻荷郭的守护神社。后方正殿为18世纪后期的三开间流造，带有千鸟破风、檐部唐破风和一开间门廊，按实测规格复原。前方拜殿依据秋元图和绘马暂定布置。',
+      text: '守护馆林城鬼门（东北方）的神社。从郭门内侧起，穿过一列红色鸟居，走过大名、家臣和石匠奉纳的石灯笼之间，便到社殿。后方朱漆的正殿是18世纪后期的三开间流造，至今仍在。',
     },
   },
   nagara: {
@@ -419,27 +422,27 @@ export const SPOT_I18N = {
   atago: {
     en: {
       name: 'Atago Shrine',
-      text: 'A one-bay irimoya honden of the mid-18th century (frontage 1.05 m) standing on a round burial mound at the west end of Kobiki-cho. The small subsidiary shrine halfway up and the old cedars around it are estimates based on the present state and gazetteers.',
+      text: 'The guardian shrine of all Tatebayashi. The sanctuary on the round burial mound dates from the mid-18th century and still stands. The neighboring temple, Kozo-ji, administered the shrine, and more than ten cedars several hundred years old are said to have towered here. The layout follows a precinct drawing of Meiji 28 (1895).',
     },
     zh: {
       name: '爱宕神社',
-      text: '木挽町西端的圆坟顶上有一座18世纪中期的神社正殿，为单开间歇山顶建筑，正面宽1.05米。半坡上的附属小祠和周围的古杉，依据现状及地名志推定。',
+      text: '馆林全城的总镇守。圆坟上的正殿建于18世纪中期，至今尚存。相邻的兴藏寺负责管理本社，相传这里曾耸立着十几棵树龄数百年的古杉。布局依据明治28年（1895年）的境内图。',
     },
   },
   inari_hachiman: {
     en: {
       name: 'Inari and Hachiman Shrines (Sotoku-in)',
-      text: 'Shrines east of Sotoku-in, drawn on the Kaei and Akimoto maps (merged into Atago Shrine in Meiji 41, 1908; no longer extant). They are said to have been established with divided spirits from the two shrines within the castle. Shape and dimensions are provisional.',
+      text: 'Shrines enshrining the deities of Obiki Inari and the Hachiman Shrine inside the castle. It was hard for the priests of Sotoku-in, who served both, to go into the castle every morning and evening, so in Kanbun 7 (1667) they set up these shrines in their own precincts. They were merged into Atago Shrine in Meiji 41 (1908).',
     },
     zh: {
       name: '稻荷、八幡两社（惣德院）',
-      text: '嘉永图和秋元图都绘有神社，位于惣德院东侧。明治41年（1908年）并入爱宕神社，原社已不存。相传祭祀的是从城内两座神社分请来的神灵。形制和尺寸为暂定。',
+      text: '分祀城内尾曳稻荷和八幡宫的神社。负责管理两社的惣德院，因早晚入城奉事不便，遂于宽文7年（1667年）在自己境内设社。明治41年（1908年）并入爱宕神社。',
     },
   },
   daimyo_inari: {
     en: {
-      name: 'Ju-Inari (Daimyo-koji)',
-      text: 'A combined hall of three shrines invited from Yamagata by Akimoto Yukitomo in Koka 3 (1846) (from the east: Hachiman, Ju-Inari, Akiba; no longer extant). The worship hall, three-sided corridor, old cedars and cherry trees are modeled from the drawings in "Obiki no Ato."',
+      name: 'Kotobuki Inari (Daimyo-koji)',
+      text: 'A combined hall of three shrines invited from Yamagata by Akimoto Yukitomo in Koka 3 (1846) (from the east: Hachiman, Kotobuki Inari, Akiba; no longer extant). The worship hall, three-sided corridor, old cedars and cherry trees are modeled from the drawings in "Obiki no Ato."',
     },
     zh: {
       name: '寿稻荷（大名小路）',
@@ -459,11 +462,11 @@ export const SPOT_I18N = {
   taianji: {
     en: {
       name: 'Taian-ji Temple (Takajo-machi)',
-      text: 'The temple that held the memorial tablets of the successive Akimoto lords (Tendai sect, temple stipend of 100 koku; abolished after the domain was dissolved). The Akimoto map draws a cross-shaped outline. The proportions of its arms are taken from the map, and its orientation is matched to the neighboring residences. The position and the form of the hall are estimates.',
+      text: 'A Tendai temple opened in Koka 3 (1846), when the Akimoto moved here from Yamagata, to enshrine the memorial tablets of their successive lords. Retainers of samurai rank always came to worship on the lords\' memorial days. The Akimoto map encloses the temple in a cross-shaped line, so the model takes it as a hall with a wing on either side.',
     },
     zh: {
       name: '泰安寺（鹰匠町）',
-      text: '供奉秋元家历代牌位的天台宗寺院，享有寺禄100石（日本旧制米粮单位），废藩后停办。秋元图勾勒出十字形轮廓，模型按图确定各臂比例，朝向与周围宅邸一致。位置和堂宇形制为推定。',
+      text: '弘化3年（1846年）秋元家从山形移封至此时开设、供奉其历代牌位的天台宗寺院。相传每逢藩主忌日，士分以上的家臣必来参拜。秋元图用十字形的线围住此寺，因此模型把它复原为左右带翼的堂宇。',
     },
   },
   renjaku_kannon: {
@@ -479,41 +482,41 @@ export const SPOT_I18N = {
   tenno_yagoe: {
     en: {
       name: 'Tenno Shrine of Yagoe-cho (Enzo-in)',
-      text: 'One of the three Tenno shrines of the towns, divided from the market deity of Renjaku-cho. It was enshrined in the precincts of Enzo-in, its betto temple, and a portable shrine went out at the Tenno Festival on the 7th day of the 6th lunar month. The position follows the Akimoto map; the shape of the building is provisional.',
+      text: 'One of the three Tenno shrines of the towns, divided from the market deity of Renjaku-cho. The priest of Enzo-in administered it, and a portable shrine went out from here at the Tenno Festival on the 7th day of the 6th lunar month. The place and the direction it faces follow the vermilion shrine drawn on the Kaei map.',
     },
     zh: {
       name: '谷越町的天王社（圆藏院）',
-      text: '当地三座天王社之一，所祀神灵从连雀町的市集守护神分请而来。神社设在负责管理的圆藏院内。农历六月初七的天王祭会抬出神轿。位置依据秋元图，社殿形制为暂定。',
+      text: '当地三座天王社之一，所祀神灵从连雀町的市集守护神分请而来。由圆藏院住持负责管理，农历六月初七的天王祭从这里抬出神轿。位置和朝向依据嘉永图所绘的朱红色神社。',
     },
   },
   tenno_ashikaga: {
     en: {
       name: 'Tenno Shrine of Ashikaga-cho (Mitsuzo-in)',
-      text: 'One of the three Tenno shrines of the towns, divided from the market deity of Renjaku-cho. It was enshrined in the precincts of Mitsuzo-in, its betto temple, and its subsidiary Kotohira shrine still remains on the old site. The position follows the Akimoto map; the shape of the building is provisional.',
+      text: 'One of the town\'s three Tenno shrines, dedicated to Gozu Tenno and branched from the market deity of Renjaku-cho. The temple Mitsuzo-in administered it. It was merged into Nagara Shrine around 1910, and today\'s Kotohira Shrine was built on the site. The hall is modeled on the present one.',
     },
     zh: {
       name: '足利町的天王社（密藏院）',
-      text: '当地三座天王社之一，所祀神灵从连雀町的市集守护神分请而来。神社设在负责管理的密藏院内，附属的琴平社至今仍在原址。位置依据秋元图，社殿形制为暂定。',
+      text: '城下町三天王之一，祭祀从连雀町市神分出的牛头天王，由密藏院负责管理。明治末年并入长良神社，今天的琴平神社就建在其旧址上。社殿的形制参照现在的社殿。',
     },
   },
   tenno_tate: {
     en: {
       name: 'Tenno Shrine of Tatsu-machi (Zaimoku-cho, Hossho-in)',
-      text: 'One of the three Tenno shrines of the towns, divided from the market deity of Renjaku-cho. Although it was the Tenno of Tatsu-machi, it stood in the precincts of its betto temple, Hossho-in in Zaimoku-cho. The position and shape of the building are estimates.',
+      text: 'One of the town\'s three Tenno shrines, dedicated to Gozu Tenno and branched from the market deity of Renjaku-cho. It belonged to Tatsu-machi, but its temple, Hossho-in, was in Zaimoku-cho, so the shrine stood in that precinct. The layout follows a road map of Kansei 12 (1800).',
     },
     zh: {
       name: '竖町的天王社（材木町法性院）',
-      text: '当地三座天王社之一，所祀神灵从连雀町的市集守护神分请而来。它属于竖町，社殿设在材木町的法性院内，由该院管理。位置和社殿形制均为推定。',
+      text: '城下町三天王之一，祭祀从连雀町市神分出的牛头天王。虽属竖町，但负责管理的法性院在材木町，因此神社也在该寺境内。布局依据宽政12年（1800年）的《馆林道见取绘图》。',
     },
   },
   aoume: {
     en: {
       name: 'Aoume Tenmangu Shrine (Hodo-ji)',
-      text: 'A Tenjin shrine that styled itself one of the "four shrines of Japan." Its betto temple (the temple that administered the shrine) was Hodo-ji, and in Kan\'ei 18 (1641) the precinct was enlarged and a main approach gate opened onto Yagoe-cho. The worship hall, offering hall, main sanctuary and a marker post of Kansei 6 (1794) are modeled.',
+      text: 'A Tenjin shrine that styled itself one of the "four shrines of Japan." It was run by the temple Hodo-ji, which enlarged the grounds in Kan\'ei 18 (1641) and opened a main approach onto Yagoe-cho. The approach passes a marker post of Kansei 6 (1794) and a stone torii, crosses a bridge, and runs straight through the votive tablet hall of the same year to the worship hall.',
     },
     zh: {
       name: '青梅天满宫（宝幢寺）',
-      text: '这座天神社号称“日本四社”之一，由宝幢寺管理。宽永18年（1641年）扩大神社用地，向谷越町开了大门。模型包括拜殿、币殿、正殿和宽政6年（1794年）的标柱。',
+      text: '这座天神社号称“日本四社”之一，由宝幢寺管理。宽永18年（1641年）扩大神社用地，向谷越町开了大门。参道经过宽政6年（1794年）的标柱和石鸟居，跨过桥，穿过同年建成的绘马殿，通向拜殿。',
     },
   },
   kanayama: {
@@ -539,11 +542,11 @@ export const SPOT_I18N = {
   daijingu: {
     en: {
       name: 'Daijingu Shrine (Shin-konya-cho)',
-      text: 'The tutelary shrine of Shin-konya-cho, a Shinmei-gu. Following a record that, when it was rebuilt in Bunsei 11 (1828), a thatched main sanctuary and worship hall and a tile-roofed offering hall stood as separate buildings, the three buildings and a torii are placed by estimation.',
+      text: 'The guardian shrine of Shin-konya-cho, dedicated to the deities of Ise. The thatched sanctuary and worship hall and the tiled offering hall between them were rebuilt in Bunsei 11 (1828). It is placed on the lot the Kaei map marks as owned by the neighborhood; the present shrine is just to the east.',
     },
     zh: {
       name: '太神宫（新绀屋町）',
-      text: '新绀屋町的守护神社，也称神明宫。据文政11年（1828年）重建时的记载，草顶正殿、草顶拜殿和瓦顶币殿分为三栋，并排而立。模型据此推定布置了三栋社殿和鸟居。',
+      text: '新绀屋町的守护神社，祭祀伊势的神明。文政11年（1828年）重建的茅草顶正殿、拜殿与瓦顶币殿前后排列。位置推定为嘉永图上标注“町内持”的地块，现在的神社就在东侧不远处。',
     },
   },
   jishoin_yakushi: {
@@ -568,12 +571,12 @@ export const SPOT_I18N = {
   },
   seiryu: {
     en: {
-      name: 'Seiryu Shrine & Seiryu Well (Sakana-cho)',
-      text: 'Seiryu Gongen, enshrined facing east in the precincts of Fukuju-in in Sakana-cho. The one-bay nagare-zukuri main sanctuary with its shelter building, the torii and the Seiryu Well, which is said to connect to Jonuma and to have spouted water, are placed by estimation.',
+      name: 'Seiryu Gongen Shrine and Well (Sakana-cho)',
+      text: 'A shrine and well in the precincts of Fukuju-in. In Enpo 4 (1676) water is said to have shot more than three meters out of the well, and Seiryu Gongen was enshrined here. Keishoin, mother of the shogun Tsunayoshi, was a devotee, and the shrine received land worth 10 koku. The well is where it still stands today.',
     },
     zh: {
-      name: '清龙神社与青龙之井（肴町）',
-      text: '清龙权现曾奉祀于肴町福寿院境内，朝东。模型推定布置了单开间流造正殿、保护正殿的罩屋、鸟居和青龙井。相传井与城沼相通，曾有水喷涌而出。',
+      name: '清龙权现与青龙之井（肴町）',
+      text: '福寿院境内的神社和水井。相传延宝4年（1676年）井水喷涌一丈多高，于是在此祭祀清龙权现。将军纲吉的生母桂昌院笃信此神，神社获赐10石朱印地。水井位于现存水井的位置。',
     },
   },
   yoake_inari: {
@@ -609,51 +612,51 @@ export const SPOT_I18N = {
   yokomachi_inari: {
     en: {
       name: 'Inari Shrine of Yoko-machi (Ichigyo-in)',
-      text: 'An Inari shrine that the Kaei map draws on the east edge of the Ichigyo-in lot; it still stands on the same spot (now Honcho). A one-bay nagare-zukuri shrine of the late 18th to early 19th century under a shelter, facing west. Its dimensions are estimates.',
+      text: 'The Inari shrine of Yoko-machi (now Hon-cho). Its sanctuary, from around 1800, still stands on this spot, facing west, and the Kaei map draws a shrine here too. It was administered by Ichigyo-in, the temple just to the north.',
     },
     zh: {
       name: '横町的稻荷社（一行院）',
-      text: '嘉永图在一行院地块的东缘画有这座稻荷社。神社至今仍在原处（今属本町），为18世纪末至19世纪初的单开间流造，外有罩屋，朝西。尺寸为推定。',
+      text: '横町（今本町）的稻荷神社。18世纪末至19世纪初的正殿至今仍朝西矗立在原处，嘉永图上也在这里画有神社。由北邻的一行院负责管理。',
     },
   },
   nagara_daishuku: {
     en: {
       name: 'Nagara Shrine of Daishuku-cho (Fudo-in)',
-      text: 'The tutelary shrine of Daishuku-cho. It is said to have been built in the precincts of Fudo-in in Genroku 1 (1688), using the old shrine building taken over from the Nagara Shrine of Daikan-cho (facing south). Its position and form are estimates.',
+      text: 'The guardian shrine of Daishuku-cho. In Genroku 9 (1696) the old sanctuary of the Nagara Shrine in Daikan-cho was handed down and moved into the precincts of Fudo-in. That mid-17th-century sanctuary still stands on this spot.',
     },
     zh: {
       name: '台宿町的长良神社（不动院）',
-      text: '台宿町的镇守。相传元禄元年（1688年）承接代官町长良神社的旧社殿，建于不动院境内（朝南）。位置与形状为推定。',
+      text: '台宿町的守护神社。元禄9年（1696年），将代官町长良神社的旧社殿让与此地，移入不动院境内。17世纪中期的正殿至今仍在原处。',
     },
   },
   kumano: {
     en: {
       name: 'Kumano Shrine (Enmei-in, Daishuku-cho)',
-      text: 'Kumano Shrine, enshrined facing west in the precincts of Enmei-in, just west of the Horin-ji cemetery. Its history tells that three unglazed earthenware jars were dug up in the southeast of the precincts in Genroku 8 (1695). The forms of the shelter building and the main sanctuary are provisional.',
+      text: 'A shrine in the precincts of Enmei-in. In Genroku 8 (1695) a priest was told in a dream to dig in the southeast corner; three unglazed jars came out, and the shrine was founded to honor them. The sanctuary, from the end of the 17th century, still stands on this spot, facing west.',
     },
     zh: {
       name: '熊野神社（延命院，台宿町）',
-      text: '熊野神社曾位于法轮寺墓地西侧的延命院内，朝西。相传元禄8年（1695年），境内东南挖出了三只素陶瓮。正殿及其罩屋的形制为暂定。',
+      text: '延命院境内的神社。相传元禄8年（1695年），住僧受梦中启示在境内东南角挖掘，挖出3只素烧陶瓮，遂在此祭祀。17世纪末的正殿至今仍朝西矗立在原处。',
     },
   },
   hosenji_kannon: {
     en: {
       name: 'Hosen-ji Kannon-do (Tsukaba-cho)',
-      text: 'A fire in Bunka 8 (1811) destroyed the Shoden Hall, the Myoken shrine and other buildings, leaving only the Kannon Hall. In the Kaei era the temple had no resident priest (it has one today). Descendants of Kiyomasa, elder brother of Sakakibara Yasumasa, are buried in its cemetery. The tale of the temple\'s golden turtle is under "Legends" in the Highlights.',
+      text: 'The only hall of the temple to survive the fire of Bunka 8 (1811). It is thought to date from around the end of the 18th century, and it still stands on the same spot. In the cemetery are the graves of descendants of the elder brother of Sakakibara Yasumasa. The tale of the temple\'s golden turtle is under "Legends" in the Highlights.',
     },
     zh: {
       name: '法泉寺 观音堂（塚场町）',
-      text: '文化8年（1811年）的火灾烧毁了圣天堂、妙见宫等建筑，仅观音堂留存。嘉永年间没有住持（现有住持）。墓地里有榊原康政之兄清政后代的墓。寺宝金龟的故事见“看点”中的“传说”。',
+      text: '文化8年（1811年）的火灾中，寺内唯一幸存的堂宇。据推测建于18世纪末前后，至今仍在原处。墓地里有榊原康政之兄的后代的墓。寺宝金龟的故事见“看点”中的“传说”。',
     },
   },
   nogi: {
     en: {
       name: 'Nogi Shrine (Hon-konya-cho)',
-      text: 'The tutelary shrine of Hon-konya-cho. Being small, it is not marked on the Kaei map, but after the merger of Meiji 43 (1910) it was re-enshrined on the old site (Nakacho 5-46, a plot held in common by the town on the Kaei map). Its shape is an estimate.',
+      text: 'The guardian shrine of Hon-konya-cho, said to have been founded in the Kanbun era (1661-73) and cared for by the neighboring temple Toko-ji. It was merged into Nagara Shrine around 1910 and later returned to its original place. It is modeled on the three small shrines that stand there today.',
     },
     zh: {
       name: '野木神社（本绀屋町）',
-      text: '本绀屋町的镇守神社。因规模小，嘉永图上未记载，但在明治43年（1910年）合祀之后又于旧地（仲町5-46，嘉永图上为町内共有地块）重新奉祀。形状为推定。',
+      text: '本绀屋町的守护神社。相传创建于宽文年间（1661～73年），由相邻的东光寺看护。明治末年并入长良神社，后来又回到原址。形制参照现存的三座小祠。',
     },
   },
   sakakibara: {
@@ -795,6 +798,26 @@ export const SPOT_I18N = {
     zh: {
       name: '杜鹃冈的由来',
       text: '城主的侧室阿辻带侍女在城沼泛舟，船到了水面中央就不动了。众人以为龙神看中了船上某个人，便各自把随身物品投入水中，求问神意。只有阿辻的物品被拖到水底，阿辻便投水。据说城主在城沼南岸种下了她喜爱的杜鹃花。另有一说，她因不堪正室的嫉妒，与侍女一同投水。',
+    },
+  },
+  legend_tobu: {
+    en: {
+      name: 'The Doctor Who Tried to Fly',
+      text: 'Nagasawa Rigen, a physician of the domain, held that there was no reason a person could not fly. He took a sparrow, worked out its weight and its feathers, made wings in the same proportion and leapt from the top of a board fence some six feet high. He fell and was hurt, and everyone laughed that he was too fond of strange things. When airplanes appeared, Okanoya Shigezane wrote, people at last admired his foresight.',
+    },
+    zh: {
+      name: '想要飞上天的医生',
+      text: '藩医长泽理玄认为，人没有理由不能飞上天。他量了麻雀的体重和羽毛，按同样的比例做成翅膀，从约六尺高的木板墙上纵身跃出。结果他摔下来受了伤，大家笑他太爱猎奇。冈谷繁实写道，后来飞机问世，人们才佩服他的卓见。',
+    },
+  },
+  legend_shuto: {
+    en: {
+      name: 'Nagasawa Rigen’s Vaccinations',
+      text: 'Around Kaei 4 (1851) the domain physician Nagasawa Rigen began vaccinating against smallpox in Tatebayashi. People were afraid and none would come, so he waylaid children on the road to vaccinate them, and angry parents chased him. The senior official Okanoya Samanosuke set an example with his own children, and in time people brought theirs willingly. Later Rigen built a vaccination house at Kanayama. When a visitor lamented that it turned its back on the splendid view, he laughed that a view has nothing to do with vaccination. The red pinwheels are a toy also seen in prints made to ward off smallpox.',
+    },
+    zh: {
+      name: '长泽理玄的种痘',
+      text: '嘉永4年（1851年）前后，藩医长泽理玄开始在馆林推行预防天花的种痘。人们心存恐惧，无人响应，他便在路上拦住孩子接种，结果被愤怒的父母追赶。中老冈谷瑳磨介让自己的孩子率先接种作为示范，后来人们都主动带孩子前来。理玄日后在金山建了种痘所，有人惋惜房屋背对绝景，他笑着说，景色与种痘毫不相干。孩子们手里的红色风车，是当时防痘版画中也画过的玩具。',
     },
   },
   legend_ocha: {
@@ -987,7 +1010,7 @@ export const PLACE_NAMES_I18N = {
   '金山神社': n('Kanayama Shrine', '金山神社'),
   '野木神社': n('Nogi Shrine', '野木神社'),
   '太神宮': n('Daijingu Shrine', '太神宫'),
-  '壽稲荷': n('Ju-Inari Shrine', '寿稻荷'),
+  '壽稲荷': n('Kotobuki Inari Shrine', '寿稻荷'),
   '宵稲荷': n('Yoi Inari Shrine', '宵稻荷'),
   '天王': n('Tenno Shrine', '天王社'),
   '連雀子育て観音': n('Renjaku Child-Rearing Kannon', '连雀育儿观音'),

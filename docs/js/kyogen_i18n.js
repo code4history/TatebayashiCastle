@@ -1,0 +1,67 @@
+// 狂言の稽古の字幕の、英語と中国語。日本語の字は people_yukari_serifu.js（録音の字）と people_yukari_koe.js。番号は、台本（docs/kyogen-daihon.md）と同じ。
+import { getLang } from './i18n.js';
+
+/** 言う人の名（役の名）。 */
+export const YAKU = {
+  naomoto: { ja: '直幹', en: 'Naomoto', zh: '直干' },
+  futari: { ja: '二人', en: 'Both', zh: '二人' },
+  sosha: { ja: '奏者', en: 'Official', zh: '奏者' },
+  sado: { ja: '佐渡の百姓', en: 'Farmer from Sado', zh: '佐渡的农民' },
+  echigo: { ja: '越後の百姓', en: 'Farmer from Echigo', zh: '越后的农民' },
+  taro: { ja: '太郎冠者', en: 'Taro Kaja', zh: '太郎冠者' },
+  jiro: { ja: '次郎冠者', en: 'Jiro Kaja', zh: '次郎冠者' },
+  aruji: { ja: '主', en: 'Master', zh: '主人' },
+  furugitsune: { ja: '古狐', en: 'Old fox', zh: '老狐狸' },
+  ryoshi: { ja: '猟師', en: 'Hunter', zh: '猎人' },
+};
+const pair = (en, zh) => ({ en, zh });
+/** せりふの訳。 */
+export const SERIFU_I18N = {
+  礼1: pair('Today we shall rehearse only the judgement scene of “The Fox of Sado”.', '今天只练《佐渡狐》里判定的那一段。'),
+  礼2: pair('Understood.', '遵命。'),
+  礼3: pair('That will do for now.', '先练到这里。'),
+  礼4: pair('We are much obliged.', '多谢指教。'),
+  礼5: pair('Next, only the smoking-out scene of “The Fox Mound”.', '接下来，只练《狐冢》里烟熏的那一段。'),
+  礼6: pair('Tonight, only the scene in “Trapping the Fox” where the fox is caught.', '今晚只练《钓狐》里狐狸落入圈套的那一段。'),
+  型1: pair('Once more, from the stance. Over here.', '再来一次，从架势开始。到这边来。'),
+  型2: pair('Your hips are too high. Lower them a little.', '腰太高了，再沉下去一些。'),
+  型3: pair('Elbows out… That’s it.', '把手肘张开……对，就是这样。'),
+  型4: pair('Watch closely.', '好好看着。'),
+  型5: pair('Good. Don’t forget it.', '很好，别忘了。'),
+  休2: pair('Once your hips are settled, the words will follow.', '只要腰稳住了，台词自然会跟上来。'),
+  佐16: pair('Well then, what does a fox look like?', '那么，狐狸是什么样子的？'),
+  佐17: pair('First, its face is longer and thinner than a dog’s, and its ears stand up, like so.', '先说脸，比狗还要细长；耳朵嘛，是这样竖着的。'),
+  佐18: pair('And the eyes?', '那么，眼睛呢？'),
+  佐19: pair('The eyes are slits, cut upright.', '眼睛是竖着裂开的。'),
+  佐20: pair('The mouth?', '嘴呢？'),
+  佐21: pair('The mouth is split all the way to the ears.', '嘴一直裂到耳根。'),
+  佐22: pair('And what about the tail?', '尾巴怎么样？'),
+  佐23: pair('The tail is… like this…', '尾巴嘛……是这样……'),
+  佐24: pair('What is that supposed to be?', '那算什么呀？'),
+  佐25: pair('What about the tail? Out with it, out with it!', '尾巴怎么样？快说，快说！'),
+  佐26: pair('Ah, that’s it, that’s it! The tail is bushy, thick and long.', '哦，对了对了！尾巴蓬蓬松松，又粗又长。'),
+  佐27: pair('Then it is settled: there are foxes on Sado.', '如此说来，佐渡有狐狸，已成定论。'),
+  塚13: pair('They say foxes hate the smoke of pine needles. I’ll smoke them out!', '听说狐狸最怕松叶的烟熏。熏它一熏！'),
+  塚14: pair('Come on, show your tail! Yelp, yelp!', '来来，把尾巴露出来！叫，快叫！'),
+  塚15: pair('Say “kon-kon”!', '快学狐狸叫“空空”！'),
+  塚16: pair('Cough, cough… What are you doing, what are you doing?', '咳、咳……你这是干什么，干什么？'),
+  塚17: pair('Look, look, how it hates it!', '瞧瞧，它可真受不了，真受不了！'),
+  塚18: pair('Ha, ha ha ha ha ha!', '哈，哈哈哈哈哈！'),
+  塚19: pair('Now I’ll smoke this one too. Come on, yelp, yelp!', '那么，把这一个也熏一熏。来来，叫，快叫！'),
+  塚20: pair('Say “kun”! Won’t you show your tail?', '快叫一声“坤”！还不把尾巴露出来？'),
+  塚21: pair('You rascal, how do you like that? And this?', '你这家伙，这下怎么样？这样又如何？'),
+  塚22: pair('Cough, cough… Taro Kaja, you wretch! Heaven will punish you for treating your master so!', '咳、咳……好你个太郎冠者，竟敢这样对待主人，要遭报应的！'),
+  塚23: pair('Ha, ha ha ha ha ha!', '哈，哈哈哈哈哈！'),
+  釣12: pair('Kwai!', '呱咿！'),
+  釣13の1: pair('There, it’s caught!', '瞧，套住了！'),
+  釣13の2: pair('You hateful creature!', '你这可恨的东西！'),
+  釣13の3: pair('How dare you come disguised as the priest Hakuzosu and trick me!', '竟敢变成伯藏主的模样来蒙骗我！'),
+  釣13の4: pair('You rascal, how do you like that? And this?', '你这家伙，这下怎么样？这样又如何？'),
+  釣13の5: pair('Now I’ll finish you off!', '看我这就结果了你！'),
+  釣14: pair('Kwai, kwai, kwai!', '呱咿，呱咿，呱咿！'),
+  釣15: pair('Oh no! It has slipped the trap!', '哎呀，不好！它挣脱了圈套！'),
+  釣16の1: pair('Hey! Is anyone there? The old fox is getting away!', '喂，喂，有人吗？老狐狸往那边逃了！'),
+  釣16の2: pair('I won’t let you go! I won’t let you go!', '休想逃！休想逃！'),
+};
+/** せりふ 1 つの、いまの言語での { na: 言う人, ji: 字 }。 */
+export const honyaku = ({ id, role, text }, lang = getLang()) => ({ na: YAKU[role]?.[lang] ?? YAKU[role]?.ja ?? '', ji: (lang !== 'ja' && SERIFU_I18N[id]?.[lang]) || text });

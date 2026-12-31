@@ -44,6 +44,15 @@ export function steedPoint(s, ride, [x, y, z], out = [0, 0, 0]) {
     }
     const e = w - 0.3;
     [u, w] = [u * Math.cos(b) + e * Math.sin(b), 0.3 + e * Math.cos(b) - u * Math.sin(b)];
+  } else if (s.fly && w < -0.65 && y < 1.0) {
+    // 走る馬の尾: 根もとから後ろへなびく（先ほど大きく持ち上がる）。左右の振れ（tail）も重ねる
+    const k = clamp((1.0 - y) / 0.35),
+      a = s.fly * k * (1 - 0.34 * clamp((0.75 - y) / 0.35)), // 先は、弧を描いて垂れる
+      dy = y - 1.0,
+      dz = w + 0.8;
+    y = 1.0 + dy * Math.cos(a) - dz * Math.sin(a);
+    w = -0.8 + dz * Math.cos(a) + dy * Math.sin(a);
+    u += 0.3 * (s.tail ?? 0) * k;
   } else if (s.tail && w < -0.65) {
     const far = clamp((-w - 0.65) / 0.22) * clamp((1.25 - y) / 0.85);
     u += 0.42 * s.tail * far;
@@ -52,6 +61,23 @@ export function steedPoint(s, ride, [x, y, z], out = [0, 0, 0]) {
   out[0] = u + ox + (s.lean ?? 0);
   out[1] = y;
   out[2] = w + oz;
+  return out;
+}
+
+// ---- 動いている馬（馬場の騎馬。people_bugei.js が決める motion.uma）----
+// motion.uma = { phase: 完歩の位相, bound: 1 完歩の長さ（m）, w: [常歩, 速歩, 駈歩] の割合（合わせて 1）, lead: 駈歩で先に出る前脚の側（1 = 左）,
+//   y: 体の上下（m）, pitch: 前後の揺れ（ラジアン。正 = 前が上がる）, seat: 乗り手の腰の [上下, 前後]（m）, ほかに nod・turn・tail・fly（尾のなびき）は steedPoint と同じ }
+/** 乗る人を鞍の上に置くための持ち上げ（m）。背丈の比 k が小さい人ほど、高く持ち上げる（腰が鞍に沈まないように）。 */
+export const saddleUp = (k) => 0.566 + 0.77 * (1 - k);
+/** 動いている馬の体の点が移る先: 首と尾の動きのあと、腹のまん中を軸に前後へ揺れ、上下する。 */
+export function umaPoint(u, p, out = [0, 0, 0]) {
+  steedPoint(u, true, p, out);
+  const c = Math.cos(u.pitch ?? 0),
+    s = Math.sin(u.pitch ?? 0),
+    dy = out[1] - 1,
+    z = out[2];
+  out[1] = 1 + dy * c + z * s + (u.y ?? 0);
+  out[2] = z * c - dy * s;
   return out;
 }
 
